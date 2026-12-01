@@ -316,7 +316,7 @@ function customCell(column,value) {
 async function loadCustomData() {
   if (workspaceOffline?.limited) {
     customData=workspaceOffline.savedTables || customData;
-    if (view==='Tables') render();
+    if (view==='Tables' || (view==='Projects' && projectDetail)) render();
     return;
   }
   if (customLoad) return customLoad;
@@ -329,7 +329,7 @@ async function loadCustomData() {
       customError=error.message;
       if (view==='Tables') notice.textContent=customError;
     }
-    if (view==='Tables') render();
+    if (view==='Tables' || (view==='Projects' && projectDetail)) render();
   })();
   try {await customLoad;}
   finally {customLoad=null;}

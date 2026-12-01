@@ -77,7 +77,6 @@ function projectView() {
     .sort((a,b)=>(a.date || '9999').localeCompare(b.date || '9999') || a.title.localeCompare(b.title));
   const phases=projectPhases(project);
   const done=tasks.filter(task=>task.format==='done').length;
-  const linkedNotes = records.filter(record=>record.type==='note' && record.project_id===project.id);
   const heading = '<section class="panel project-summary"><button type="button" class="desk-link detail-back" data-project-list>Back to projects</button><div class="project-toolbar">'+
     select('activeProject','Project',project.id,list.map(item=>[item.id,item.title]))+
     '<div class="module-actions"><button class="primary" data-new="projectTask" data-parent="'+project.id+'">+ Add task</button>'+
@@ -94,15 +93,56 @@ function projectView() {
   if (filters.projectLayout==='phases') content=projectPhaseView(project,phases,tasks);
   else if (filters.projectLayout==='board') content=projectBoard(tasks,phaseName);
   else if (filters.projectLayout==='timeline') content='<section class="panel">'+projectTimeline(tasks)+'</section>';
-  else content='<section class="panel">'+table(['Task','Phase','Due date','Status'],tasks.map(task=>[
-    projectTaskButton(task),escape(phaseName(task) || 'Unassigned'),escape(task.date || '—'),statusControl(task)
-  ]),'Project tasks')+'</section>';
-  const notes = '<details class="panel project-disclosure"'+projectDisclosure(project.id+'-notes')+'><summary>Linked notes'+(linkedNotes.length?' · '+linkedNotes.length:'')+'</summary>'+
-    linkedNotes.map(documentRow).join('')+'<button class="small" data-new="note" data-project="'+project.id+'">+ Add note</button></details>';
-  return heading+content+notes;
+  else content=projectTaskTable(project,tasks,phaseName,done);
+  return heading+content+projectResources(project);
 }
 function projectTaskButton(task) {
   return '<button type="button" class="desk-link project-task-name" data-edit="'+task.id+'" aria-label="Edit '+escape(task.title)+'">'+escape(task.title)+'</button>';
+}
+function projectTaskTable(project,tasks,phaseName,done) {
+  const rows=tasks.map(task=>[
+    projectTaskButton(task),'<span class="project-table-phase">'+escape(phaseName(task) || 'Unassigned')+'</span>',
+    task.date?'<time datetime="'+escape(task.date)+'">'+escape(shortDay(task.date))+'</time>':'<span class="hint">—</span>',
+    '<div class="project-table-status" data-status="'+escape(task.format)+'">'+statusControl(task)+'</div>'
+  ]);
+  return '<section class="panel project-table"><div class="section-head"><div><h2>'+deskIcon('Tables')+' Project tasks</h2>'+
+    '<p class="hint">'+done+' of '+tasks.length+' done</p></div><button type="button" class="small" data-new="projectTask" data-parent="'+
+    project.id+'">Add task</button></div>'+
+    (rows.length?table(['Task','Phase','Due date','Status'],rows,'Project tasks'):'<p class="empty">Add a task to start planning.</p>')+'</section>';
+}
+function projectResources(project) {
+  const notes=arrangedList(records.filter(record=>record.type==='note' && record.project_id===project.id),'note');
+  const tableData=customData || workspaceOffline?.savedTables;
+  const relationColumns=new Set(tableData?.columns.filter(column=>column.kind==='project')
+    .map(column=>column.table_id+'/'+column.id));
+  const linkedRows=new Map();
+  for (const cell of tableData?.cells || []) {
+    if (cell.value!==project.id || !relationColumns.has(cell.table_id+'/'+cell.column_id)) continue;
+    if (!linkedRows.has(cell.table_id)) linkedRows.set(cell.table_id,new Set());
+    linkedRows.get(cell.table_id).add(cell.row_id);
+  }
+  const tables=(tableData?.tables || []).filter(item=>linkedRows.has(item.id));
+  const card=(icon,title,detail,action,id)=>'<button type="button" class="project-resource-card" '+action+'="'+id+'">'+
+    '<span class="card-icon">'+deskIcon(icon)+'</span><span class="project-resource-text"><strong>'+escape(title)+'</strong>'+
+    '<small>'+escape(detail)+'</small></span>'+deskIcon('chevron')+'</button>';
+  const noteCards=notes.map(note=>{
+    const text=readRich(note.body).map(node=>richText(node)).join(' ').replace(/\s+/g,' ').trim();
+    return card('Notes',note.title,text.length>110?text.slice(0,110)+'…':text || 'Open note','data-open-project-note',note.id);
+  }).join('');
+  const tableCards=tables.map(item=>{
+    const count=linkedRows.get(item.id).size;
+    return card('Tables',item.title,count+' linked '+(count===1?'row':'rows'),'data-open-project-table',item.id);
+  }).join('');
+  const tableEmpty=customError?'<p class="hint">Tables could not be loaded. <button type="button" class="desk-link" data-custom-retry>Retry</button></p>':
+    !tableData?'<p class="hint">'+(workspaceOffline?.limited?'Reconnect to find linked tables.':'Loading linked tables…')+'</p>':
+      '<p class="hint">Link a row to this project using a Project column in Library.</p>';
+  return '<div class="project-resources">'+
+    '<section class="panel project-resource-panel"><div class="section-head"><h2>'+deskIcon('Notes')+' Linked notes</h2>'+
+    '<button type="button" class="small" data-new="note" data-project="'+project.id+'">Add note</button></div>'+
+    (noteCards || '<p class="hint">Project notes will appear here.</p>')+'</section>'+
+    '<section class="panel project-resource-panel"><div class="section-head"><h2>'+deskIcon('Tables')+' Linked tables</h2>'+
+    '<button type="button" class="desk-link" data-view="Tables">Open Library</button></div>'+
+    (tableCards || tableEmpty)+'</section></div>';
 }
 function projectPhaseView(project,phases,tasks) {
   const group=(title,id,items)=>{
@@ -154,14 +194,6 @@ function projectBoard(items,phaseName) {
 function statusControl(item) {
   return '<select data-project-status="'+item.id+'" aria-label="Status for '+escape(item.title)+'">'
     +statuses.map(([key,name])=>'<option value="'+key+'"'+(key===item.format?' selected':'')+'>'+name+'</option>').join('')+'</select>';
-}
-function documentRow(record) {
-  const excerpt = readRich(record.body).map(node=>richText(node)).join(' ').replace(/\s+/g,' ').trim();
-  const details = [record.date && dayLabel(record.date),byId(record.parent)?.title,byId(record.project_id)?.title].filter(Boolean);
-  return '<article class="row"><div class="row-info"><strong>'+escape(record.title)+'</strong>'
-    +(details.length?'<small>'+details.map(escape).join(' · ')+'</small>':'')
-    +(excerpt?'<p class="document-excerpt">'+escape(excerpt.slice(0,150))+(excerpt.length>150?'…':'')+'</p>':'')
-    +'</div>'+editButton(record)+'</article>';
 }
 function filteredNotes() {
   const query=noteQuery.trim().toLowerCase();

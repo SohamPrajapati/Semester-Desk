@@ -45,6 +45,8 @@ npx wrangler deploy --config portable/wrangler.jsonc
 
 For an **existing** database, apply only the migrations it’s missing, in order, before deploying. Test sign-in with an invited address and confirm an uninvited address is denied.
 
+The admin inbox uses `portable/migrations/0017_account_signup_notifications.sql` to record the first successful sign-in per invited account.
+
 ## Optional Google sign-in
 
 Follow Supabase’s Google provider setup. Place the Google **G** logo in `portable/google-g.png`, set `GOOGLE_SIGN_IN_ENABLED=1` in the local Worker configuration, and rebuild and deploy. [Supabase Google setup](https://supabase.com/docs/guides/auth/social-login/auth-google) · [Google sign-in branding](https://developers.google.com/identity/branding-guidelines)

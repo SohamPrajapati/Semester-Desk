@@ -347,18 +347,20 @@ function universityView() {
   const terms=semesterChoices();
   if (!terms.length) return '<section class="panel"><p class="empty">Add a semester, then add your modules and deadlines.</p></section>';
   const all=filters.universitySemester==='all';
-  const current=terms.find(({term})=>term.id===filters.universitySemester) || terms[0];
+  const activeId=selectedSemester(null);
+  const current=terms.find(({term})=>term.id===filters.universitySemester) ||
+    terms.find(({term})=>term.id===activeId) || terms[0];
   const term=current.term;
   filters.universitySemester=all?'all':term.id;
   const everyModule=modules();
   const subjects=all?everyModule:everyModule.filter(record=>record.parent===term.id);
   const credits=subjects.reduce((sum,record)=>sum+(dataFor(record).scale==='india'?0:dataFor(record).credits || 0),0);
+  const indiaCredits=subjects.reduce((sum,record)=>sum+(dataFor(record).scale==='india'?dataFor(record).credits || 0:0),0);
   const subjectIds=new Set(subjects.map(record=>record.id));
   const assignments=records.filter(record=>record.type==='assignment' && subjectIds.has(record.parent));
   const semesterMetrics=all?gradeMetrics(everyModule,true):[...gradeMetrics(subjects),...gradeMetrics(everyModule,true)];
   const completed=assignments.filter(item=>liveDeadlineStatus(item)==='Done').length;
-  const picker=semesterPicker('universitySemester',all?'all':term.id,'Select semester','all')
-    .replace('>Select semester<select','><span class="semester-context">'+deskIcon('University')+' Semester</span><select');
+  const picker=semesterPicker('universitySemester',all?'all':term.id,'Semester','all');
   const boards=(items)=>'<div class="module-grid">'+items.map(subject=>{
       const exams=records.filter(record=>record.type==='assessment'&&record.parent===subject.id);
       const classes=[...new Set(records.filter(record=>record.type==='class'&&record.parent===subject.id).map(record=>record.format))];
@@ -384,14 +386,26 @@ function universityView() {
     }).join('')+'</div>';
   const results=all?terms.map(({term,label})=>{
     const items=subjects.filter(record=>record.parent===term.id);
-    return '<section class="semester-group"><h2>'+escape(label)+'</h2>'+
+    return '<section class="semester-group"><div class="semester-group-heading"><h3>'+escape(label)+'</h3>'+
+      '<span class="desk-chip">'+items.length+' '+(items.length===1?'module':'modules')+'</span></div>'+
       (items.length?boards(items):'<p class="hint">No modules yet.</p>')+'</section>';
   }).join(''):subjects.length?boards(subjects):'<section class="panel"><p class="empty">Add a module to this semester.</p></section>';
-  return '<section class="panel semester-summary academic-summary"><div class="semester-picker">'+
-    '<div class="semester-picker-row">'+picker+
+  const period=semesterPeriod(term.title);
+  const ordinal=period?current.label.split(' · ')[0]:'Semester';
+  const status=period?(today<period.start?'Upcoming':today<period.end?'Current':'Past'):'';
+  const range=period?shortDay(period.start)+' – '+shortDay(shift(period.end,-1)):'';
+  const description=all?terms.length+' '+(terms.length===1?'semester':'semesters'):range;
+  const creditMetrics=indiaCredits?[...(credits?[['ECTS',credits]]:[]),['India credits',indiaCredits]]:[['ECTS',credits]];
+  return '<section class="panel semester-summary academic-summary" aria-labelledby="semester-overview-title">'+
+    '<div class="semester-overview-head"><div class="semester-heading"><span class="card-icon">'+deskIcon('University')+'</span>'+
+    '<div><div class="semester-title-meta"><span>'+(all?'Academic overview':escape(ordinal))+'</span>'+
+    (!all && status?'<span class="desk-chip">'+status+'</span>':'')+'</div>'+
+    '<h2 id="semester-overview-title">'+escape(all?'All semesters':period?.title || term.title)+'</h2>'+
+    (description?'<small>'+escape(description)+'</small>':'')+'</div></div><div class="semester-picker-row">'+picker+
     (all?'':'<button type="button" class="small" data-edit="'+term.id+'">Edit semester</button>')+'</div></div>'+
-    deskMetrics([...semesterMetrics,['Modules',subjects.length],['ECTS',credits],['Assignments done',completed+' / '+assignments.length]],'semester-metrics')+
-    '</section>'+results;
+    '<div class="semester-overview-stats">'+deskMetrics(semesterMetrics,'semester-metrics semester-grades')+
+    deskMetrics([['Modules',subjects.length],...creditMetrics,['Assignments done',completed+' / '+assignments.length]],'semester-metrics')+
+    '</div></section><div class="semester-modules"><h2>Modules</h2>'+results+'</div>';
 }
 
 function moduleDetails(id) {
@@ -646,7 +660,7 @@ function render() {
   const moduleAction=$('#add-module');
   moduleAction.hidden=!(view==='University' && semesters().length);
   moduleAction.disabled=!ready;
-  moduleAction.dataset.parent=byId(filters.universitySemester)?.id || (filters.universitySemester==='all'?'':semesterChoices()[0]?.term.id || '');
+  moduleAction.dataset.parent=byId(filters.universitySemester)?.id || (filters.universitySemester==='all'?'':selectedSemester(null));
   sectionNavigation();
   applyTheme();
   updateAvatar();
@@ -974,6 +988,16 @@ document.addEventListener('click',event=>{
   }
   if ('documentList' in data) returnDeskScreen(s=>s.view===view && !s.documentDetail,()=>documentDetail=false);
   if ('projectList' in data) returnDeskScreen(s=>s.view==='Projects' && !s.projectDetail,()=>projectDetail=false);
+  if (data.openProjectNote) changeDeskScreen(()=>{
+    view='Notes';
+    noteQuery='';
+    filters.noteModule=filters.noteProject='';
+    rememberLibraryDocument(data.openProjectNote);
+  });
+  if (data.openProjectTable) changeDeskScreen(()=>{
+    selectCustomTable(data.openProjectTable);
+    view='Tables';
+  });
   if (data.command) applyRichCommand(data.command);
   if ('retryDiary' in data) loadDiary();
   if ('diaryPrompt' in data) {diaryPromptIndex=(diaryPromptIndex+1)%diaryPrompts.length;render();$('[data-diary-prompt]')?.focus();}
@@ -1251,9 +1275,9 @@ document.addEventListener('change',async event=>{
 });
 $('#theme-shortcut').addEventListener('click',async event=>{
   const button=event.currentTarget;
-  const dark=currentTheme()==='night' || (currentTheme()==='system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const dark=isDarkTheme(currentTheme());
   button.disabled=true;
-  try {await saveAppearance(dark?preferredLightTheme:'night');}
+  try {await saveAppearance(dark?preferredLightTheme:preferredLightTheme==='aurora-light'?'aurora-dark':'night');}
   catch(error) {notice.textContent=error.message;}
   finally {workspaceOffline?.updateControls();applyTheme();}
 });

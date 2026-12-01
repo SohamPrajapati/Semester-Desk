@@ -71,7 +71,7 @@ function refreshDeskHistory() {
 
 }
 function loadDeskDestination() {
-  if (view==='Tables') loadCustomData();
+  if (view==='Tables' || (view==='Projects' && projectDetail)) loadCustomData();
   if (workspaceOffline?.limited) return;
   if (view==='Diary') loadDiary();
   if (view==='Sharing') loadSharing();
@@ -101,7 +101,7 @@ function changeDeskScreen(update) {
   if (before.view!==next.view) {
     window.scrollTo(0,0);
     loadDeskDestination();
-  }
+  } else if (view==='Projects' && projectDetail && !before.projectDetail) loadDeskDestination();
 }
 function returnDeskScreen(matches,fallback) {
   const previous=history.state?.semesterDesk?.previous;

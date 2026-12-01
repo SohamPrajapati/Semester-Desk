@@ -19,9 +19,9 @@ Browse a fictional student’s timetable, coursework, projects, and notes. Try c
 | --- | --- |
 | **Today and Plan** | See what’s due, find your next class, schedule study blocks, and track habits. |
 | **University** | Organize modules by semester, plan assignments and assessments, and track grades privately. |
-| **Projects** | Group tasks into phases, see progress and upcoming dates, and switch between board, table, and timeline views. |
+| **Projects** | Group tasks into phases, switch between board, table, and timeline views, and open linked notes and research tables from the project. |
 | **Library** | Write notes, keep a private diary, and organize resources in linked tables. |
-| **Sharing** | Share semester, module, and project bundles with invited friends. Choose which sections to copy from academic bundles and how to handle matching items. |
+| **Sharing** | Share semester, module, and project bundles with invited friends. Choose what to copy and how to handle matching items. The site admin gets an inbox alert when an invited account first signs in. |
 | **Offline and backup** | Read saved sections offline, edit supported items, and export a workspace backup. |
 
 ## Self-host Semester Desk

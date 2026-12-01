@@ -13,6 +13,7 @@ const [html,rich,planner,sharing,reminders,calendarExport,diaryProtection,tables
 const [polish,habits,extras,icons,design,navigation,semester,inbox,resource] = await Promise.all(['worker/polish.css','worker/habits.js','worker/planning-extras.js','worker/desk-icons.js','worker/desk-design.css','worker/navigation.js','worker/semester.js','worker/inbox.js','worker/url.js'].map(path=>readFile(path,'utf8')));
 const [shareConfig,listUI,listAPI,listOrder,shareCopy]=await Promise.all(
   ['worker/share-config.js','worker/list-layouts.js','worker/list-layouts.mjs','worker/list-order.js','worker/shared-copy.mjs'].map(path=>readFile(path,'utf8')));
+const auroraStyles=await readFile('worker/aurora.css','utf8');
 const fontStyles=(await Promise.all([
   ['DM Sans','400 700','dm-sans'],['DM Serif Display','400','dm-serif-display']
 ].map(async ([family,weight,name])=>{
@@ -20,7 +21,7 @@ const fontStyles=(await Promise.all([
   return '@font-face{font-family:"'+family+'";font-style:normal;font-weight:'+weight+
     ';font-display:swap;src:url(data:font/woff2;base64,'+asset.toString('base64')+') format("woff2")}';
 }))).join('\n');
-const page = html.replace('</style>',fontStyles+polish+design+'</style>')+[rich,planner,shareConfig,sharing,reminders,calendarExport,diaryProtection,workspaceTools,habits,extras,icons,semester,resource,navigation,client,tablesUI,tablesTools,listOrder,listUI,inbox].join('\n')+'</script></body></html>';
+const page = html.replace('</style>',fontStyles+polish+design+auroraStyles+'</style>')+[rich,planner,shareConfig,sharing,reminders,calendarExport,diaryProtection,workspaceTools,habits,extras,icons,semester,resource,navigation,client,tablesUI,tablesTools,listOrder,listUI,inbox].join('\n')+'</script></body></html>';
 if (process.argv.includes('--demo')) {
   const [sample,adapter,styles,icon]=await Promise.all(
     ['demo/sample.js','demo/workspace.js','demo/styles.css','portable/favicon.svg'].map(path=>readFile(path,'utf8')));
@@ -43,7 +44,7 @@ if (process.argv.includes('--demo')) {
     'portable/account.mjs','portable/email-link.mjs','portable/account-pages.mjs','portable/account-pages.css',
     'portable/passkeys.mjs','portable/passkeys-client.js','node_modules/@simplewebauthn/browser/dist/bundle/index.umd.min.js'
   ].map(path=>readFile(path,'utf8')));
-  const accountBundle='const portalStyles='+JSON.stringify(fontStyles+portalCSS)+';\n'+
+  const accountBundle='const portalStyles='+JSON.stringify(fontStyles+portalCSS+auroraStyles)+';\n'+
     'const passkeyBrowserLibrary='+JSON.stringify(passkeyLibrary)+';\nconst passkeyScript='+JSON.stringify(passkeyClient)+
     ';\n'+portal+'\n'+passkeys;
   const [signInPage,signInCSS,googleSignInIcon,googleSans]=await Promise.all([

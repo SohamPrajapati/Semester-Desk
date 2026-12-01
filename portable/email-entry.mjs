@@ -185,7 +185,10 @@ async function createWorkspaceSession(env,workspaceId,email,configured,passkey=n
     env.DB.prepare(`INSERT INTO email_sessions (token_hash,user_id,email,expires_at)
       SELECT ?,?,?,? WHERE (? OR EXISTS (SELECT 1 FROM email_invites WHERE email=?))
         AND (? IS NULL OR EXISTS (SELECT 1 FROM desk_passkeys WHERE id=? AND workspace_id=? AND email=?))`)
-      .bind(hash,workspaceId,email,now+sessionLifetime,configured?1:0,email,passkey,passkey,workspaceId,email)
+      .bind(hash,workspaceId,email,now+sessionLifetime,configured?1:0,email,passkey,passkey,workspaceId,email),
+    env.DB.prepare(`INSERT INTO site_account_signups (workspace_id,email,signed_in_at)
+      SELECT user_id,email,? FROM email_sessions WHERE token_hash=? AND user_id<>?
+      ON CONFLICT(workspace_id) DO NOTHING`).bind(now,hash,env.INVITE_ADMIN_ID ?? '')
   ]);
   return created.meta.changes ? sessionCookie+'='+token+cookieOptions+'; Max-Age='+sessionLifetime : null;
 }
@@ -358,6 +361,13 @@ export default {
       if (url.pathname.startsWith('/auth/passkeys/')) return await passkeyAuthRequest(request,url,env);
       if (url.pathname.startsWith('/auth/')) return await authRequest(request,url,env);
       const identity=await identityFor(request,env);
+      if (identity && url.pathname==='/api/workspace/account-signups') {
+        if (!inviteAdmin(env,identity)) return fail('This inbox is available to the site admin.',403);
+        if (request.method!=='GET') return fail('Method unavailable.',405);
+        const {results}=await env.DB.prepare(`SELECT workspace_id AS id,email,signed_in_at AS signedInAt
+          FROM site_account_signups WHERE signed_in_at IS NOT NULL ORDER BY signed_in_at DESC,workspace_id LIMIT 50`).all();
+        return json({signups:results});
+      }
       if (identity && url.pathname==='/api/workspace/supabase-reminder') return await supabaseReminderAPI(request,env,identity);
       if (identity && request.method==='GET' && url.pathname==='/offline-shell') {
         return new Response(appPage.replace('data-workspace=""','data-cached-shell'),{

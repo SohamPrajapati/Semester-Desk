@@ -4,12 +4,15 @@ let syncNotice=null;
 let siteAdmin=false;
 let dashboardReminder=null;
 let dashboardReminderLoad;
+let accountSignups=[];
+let accountSignupLoad;
 
 function initializeInbox(workspace='') {
   if (inboxWorkspace===workspace) return;
   inboxWorkspace=workspace;
   inboxSeen.clear();
   dashboardReminder=null;
+  accountSignups=[];
   syncNotice=readTableDisplay('inbox-sync');
   if (!workspace) return;
   const seen=readTableDisplay('inbox-seen');
@@ -27,6 +30,13 @@ function inboxItems() {
   const items=[];
   if (siteAdmin && dashboardReminder?.issue && dashboardReminder.incidentAt) {
     items.push({id:'supabase:'+dashboardReminder.incidentAt,kind:'supabase'});
+  }
+  if (siteAdmin) {
+    for (const signup of accountSignups) {
+      const time=new Date(signup.signedInAt*1000);
+      items.push({id:'signup:'+signup.id,kind:'signup',icon:'account',title:'New account',
+        detail:signup.email+' · '+shortDay(dateKey(time))+' at '+berlinClock.format(time)+' Berlin time'});
+    }
   }
   const sync=$('#sync-indicator');
   const mode=sync.dataset.sync;
@@ -107,6 +117,8 @@ function updateInbox() {
   if (!dialog.open) return;
   const offline=Boolean(workspaceOffline?.limited);
   const content=items.map(({kind,target,icon,title,detail})=>kind==='supabase'?supabaseReminderCard(offline):
+    kind==='signup'?'<div class="inbox-row inbox-signup">'+deskIcon(icon)+'<span><strong>'+escape(title)+'</strong><small>'+
+      escape(detail)+'</small></span></div>':
     '<button type="button" class="inbox-row" data-inbox-action="'+kind+'"'+(target?' data-inbox-target="'+escape(target)+'"':'')+
     (offline && kind!=='sync'?' disabled data-disabled-reason="Reconnect to open this item."':'')+'>'+deskIcon(icon)+
     '<span><strong>'+escape(title)+'</strong><small>'+escape(detail)+'</small></span>'+deskIcon('chevron')+'</button>').join('') ||
@@ -133,6 +145,15 @@ function refreshInbox() {
   if (ready && !workspaceOffline?.limited && !document.hidden) {
     loadSharing();
     refreshDashboardReminder();
+    if (siteAdmin && !accountSignupLoad) {
+      const workspace=inboxWorkspace;
+      accountSignupLoad=api('/account-signups').then(({signups})=>{
+        if (siteAdmin && inboxWorkspace===workspace) {
+          accountSignups=signups;
+          updateInbox();
+        }
+      }).catch(()=>{}).finally(()=>{accountSignupLoad=undefined;});
+    }
   }
   updateInbox();
 }

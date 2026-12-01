@@ -8,6 +8,7 @@ function readDemoWorkspace() {
 
 const demoData=readDemoWorkspace();
 const demoInbox=sampleShares();
+const demoSignups=[{id:demoId(95),email:'maya.chen@example.com',signedInAt:Math.floor(Date.now()/1000)-3600}];
 let demoResetting=false;
 
 function saveDemoWorkspace() {
@@ -139,8 +140,10 @@ function readDemoRoute(path,id) {
       return {
         workspace:demoWorkspace,records:demoData.records.filter(record=>record.type!=='diary'),
         completions:demoData.completions,listLayouts:demoData.listLayouts,
-        reminderMinutes:demoData.reminderMinutes,canManageSite:false
+        reminderMinutes:demoData.reminderMinutes,canManageSite:true
       };
+    case '/account-signups':
+      return {signups:demoSignups};
     case '/diary':
       return {entries:demoData.records.filter(record=>record.type==='diary'),encryption:null};
     case '/custom-data':

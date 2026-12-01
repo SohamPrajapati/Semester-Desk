@@ -188,14 +188,18 @@ function moduleAssessmentSummary(module,assessments,legacy){
 }
 const appearanceDialog=()=>$('#appearance-dialog');
 function currentTheme(){ return dataFor(byId(workspaceAppearanceId)).theme || 'system'; }
+const lightThemes=['indigo','forest','aurora-light'];
+const isDarkTheme=theme=>['night','aurora-dark'].includes(theme) ||
+  (theme==='system' && matchMedia('(prefers-color-scheme: dark)').matches);
 let preferredLightTheme='indigo';
 function applyTheme(){
   const theme=currentTheme();
   const savedLight=dataFor(byId(workspaceAppearanceId)).lightTheme;
-  if (['indigo','forest'].includes(theme)) preferredLightTheme=theme;
-  else if (['indigo','forest'].includes(savedLight)) preferredLightTheme=savedLight;
+  if (theme==='aurora-dark') preferredLightTheme='aurora-light';
+  else if (lightThemes.includes(theme)) preferredLightTheme=theme;
+  else preferredLightTheme=lightThemes.includes(savedLight)?savedLight:'indigo';
   document.documentElement.dataset.theme=theme;
-  const dark=theme==='night' || (theme==='system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const dark=isDarkTheme(theme);
   const button=$('#theme-shortcut');
   const action=dark?'Switch to light theme':'Switch to dark theme';
   button.innerHTML=deskIcon(dark?'Today':'moon');
@@ -204,7 +208,7 @@ function applyTheme(){
   if (!button.hasAttribute('data-sync-disabled')) button.disabled=!ready;
 }
 async function saveAppearance(theme) {
-  const lightTheme=['indigo','forest'].includes(theme)?theme:preferredLightTheme;
+  const lightTheme=theme==='aurora-dark'?'aurora-light':lightThemes.includes(theme)?theme:preferredLightTheme;
   const setting={id:workspaceAppearanceId,type:'appearance',title:'Appearance',body:JSON.stringify({theme,lightTheme})};
   await api('/record',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(setting)});
   records=records.filter(record=>record.id!==workspaceAppearanceId).concat(setting);

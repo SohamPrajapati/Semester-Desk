@@ -20,7 +20,7 @@ function sampleWorkspace(date) {
   ]);
   const moduleBody=(credits,code,grade=null)=>body({credits,code,grade,scale:'btu',include:true});
   const term=demoId(10), database=demoId(12), networks=demoId(13), design=demoId(14), project=demoId(41);
-  const plan=demoId(45), test=demoId(46), resourceTable=demoId(70);
+  const plan=demoId(45), test=demoId(46), resourceTable=demoId(70), researchTable=demoId(76);
   const morning=(Number(berlinClock.format(new Date()).slice(0,2))<8?'09:30':'12:30');
   const records=[
     {id:workspaceProfileId,type:'profile',title:'Profile',body:body({first:'Jordan',last:'Lee'})},
@@ -29,7 +29,7 @@ function sampleWorkspace(date) {
     record(11,'semester',previousName),
     record(12,'module','Database Systems',{parent:term,format:'MCA',weekday:'4',time:'18:00',body:moduleBody(6,'CS204')}),
     record(13,'module','Computer Networks',{parent:term,format:'MAP',body:moduleBody(6,'CS216')}),
-    record(14,'module','Interaction Design',{parent:term,format:'Other',body:moduleBody(5,'UX201')}),
+    record(14,'module','Interaction Design',{parent:term,format:'Other',body:moduleBody(5,'UX201',2)}),
     record(15,'module','Programming Foundations',{parent:demoId(11),format:'MAP',body:moduleBody(6,'CS101',1.7)}),
     record(20,'class','Database Systems',{parent:database,weekday:weekday(0),time:morning,end_time:morning==='09:30'?'11:00':'14:00',format:'Lecture',location:'Room C.12'}),
     record(21,'class','Computer Networks',{parent:networks,weekday:weekday(1),time:'10:00',end_time:'11:30',format:'Lab',location:'Lab 2'}),
@@ -55,20 +55,26 @@ function sampleWorkspace(date) {
     record(60,'habit','Review lecture notes',{date:relative(-21),body:body({group:'Study',mode:'daily',days:[0,1,2,3,4,5,6],goal:7,tracking:'check'})})
   ];
   const table={
-    tables:[{id:resourceTable,title:'Study Resources'}],
+    tables:[{id:resourceTable,title:'Study Resources'},{id:researchTable,title:'Room Finder Research'}],
     columns:[
       {id:demoId(71),table_id:resourceTable,title:'Link',kind:'url'},
       {id:demoId(72),table_id:resourceTable,title:'Topic',kind:'text'},
-      {id:demoId(73),table_id:resourceTable,title:'Reviewed',kind:'checkbox'}
+      {id:demoId(73),table_id:resourceTable,title:'Reviewed',kind:'checkbox'},
+      {id:demoId(77),table_id:researchTable,title:'Project',kind:'project'},
+      {id:demoId(78),table_id:researchTable,title:'Finding',kind:'text'}
     ],
     rows:[
       {id:demoId(74),table_id:resourceTable,title:'PostgreSQL tutorial'},
-      {id:demoId(75),table_id:resourceTable,title:'MDN HTTP overview'}
+      {id:demoId(75),table_id:resourceTable,title:'MDN HTTP overview'},
+      {id:demoId(79),table_id:researchTable,title:'Student interviews'}
     ],
     cells:[
       [74,71,'https://www.postgresql.org/docs/current/tutorial.html'],[74,72,'Databases'],[74,73,'true'],
       [75,71,'https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview'],[75,72,'Networks']
-    ].map(([row,column,value])=>({table_id:resourceTable,row_id:demoId(row),column_id:demoId(column),value})),
+    ].map(([row,column,value])=>({table_id:resourceTable,row_id:demoId(row),column_id:demoId(column),value})).concat([
+      {table_id:researchTable,row_id:demoId(79),column_id:demoId(77),value:project},
+      {table_id:researchTable,row_id:demoId(79),column_id:demoId(78),value:'Show accessibility and room availability together.'}
+    ]),
     views:[]
   };
   return {
