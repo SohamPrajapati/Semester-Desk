@@ -1,0 +1,101 @@
+import {execFileSync} from 'node:child_process';
+import {copyFile,mkdir,mkdtemp,readFile,readdir,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {dirname,join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const files=['.gitignore','README.md','LICENSE','THIRD-PARTY-NOTICES.md','build.mjs','package.json','package-lock.json','drizzle/meta/_journal.json'];
+const directories=[
+  ['worker',/^[\w-]+\.(?:js|mjs|css|html)$/],
+  ['worker/fonts',/^(?:dm-sans|dm-serif-display|google-sans)[\w-]*\.(?:woff2|txt)$/],
+  ['portable',/^(?:[\w-]+\.(?:js|mjs|css)|README\.md|app-icon\.png|favicon\.svg|wrangler\.example\.jsonc)$/],
+  ['portable/migrations',/^\d{4}_[\w_]+\.sql$/],
+  ['drizzle',/^\d{4}_[\w_]+\.sql$/],
+  ['scripts',/^[\w-]+\.mjs$/]
+];
+async function sourcePaths(directory) {
+  const sources=[...files];
+  for (const [prefix,pattern] of directories) {
+    const entries=await readdir(join(directory,prefix),{withFileTypes:true}).catch(error=>{
+      if (error.code==='ENOENT') return [];
+      throw error;
+    });
+    for (const entry of entries) if (entry.isFile() && pattern.test(entry.name)) sources.push(prefix+'/'+entry.name);
+  }
+  return sources.sort();
+}
+async function localJSON(path) {
+  try {return JSON.parse(await readFile(join(root,path),'utf8'));}
+  catch (error) {if (error.code!=='ENOENT') throw error; return {};}
+}
+async function exportSource(destination) {
+  const live=await localJSON('portable/wrangler.jsonc');
+  const hosted=await localJSON('.openai/hosting.json');
+  const blocked=[hosted.project_id,...Object.values(live.vars || {}),...(live.d1_databases || []).map(db=>db.database_id)]
+    .filter(value=>typeof value==='string' && value.length>=12);
+  const sources=await sourcePaths(root);
+  for (const path of sources) {
+    const content=await readFile(join(root,path));
+    if (path.endsWith('.woff2') || path.endsWith('.png')) continue;
+    const text=content.toString('utf8');
+    if (blocked.some(value=>text.includes(value)) || /-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sb_secret_|gh[pousr]_)[a-zA-Z0-9_-]{20,}/.test(text))
+      throw Error('A private deployment value was found in '+path+'.');
+  }
+  const exportList=new Set(sources);
+  for (const path of await sourcePaths(destination)) if (!exportList.has(path)) await rm(join(destination,path));
+  for (const path of sources) {
+    const target=join(destination,path);
+    await mkdir(dirname(target),{recursive:true});
+    await copyFile(join(root,path),target);
+  }
+}
+function command(file,args,options={}) {
+  return execFileSync(file,args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','inherit'],...options});
+}
+const args=process.argv.slice(2);
+if (args[0]==='--export') {
+  if (!args[1]) throw Error('Choose a directory for the source export.');
+  const destination=resolve(args[1]);
+  if (destination===root) throw Error('Choose a separate source export directory.');
+  await mkdir(destination,{recursive:true});
+  await exportSource(destination);
+  console.log('Source exported to '+destination);
+} else {
+  const settings=await localJSON('.release.local.json');
+  const repository=settings.repository;
+  const branch=settings.branch || 'main';
+  if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\.git$/.test(repository || '')) throw Error('Set your GitHub repository in .release.local.json.');
+  command('git',['check-ref-format','--branch',branch]);
+  command('npm',['run','build:email'],{stdio:'inherit'});
+  command(process.execPath,['--check','portable/dist/index.mjs'],{stdio:'inherit'});
+  const git=(params,cwd=root)=>command('git',['-c','credential.helper=','-c','credential.helper=!gh auth git-credential',...params],{cwd});
+  const checkout=await mkdtemp(join(tmpdir(),'semester-desk-source-'));
+  try {
+    git(['clone','--branch',branch,'--single-branch','--depth','1',repository,checkout]);
+    const head=git(['rev-parse','HEAD'],checkout).trim();
+    if (settings.publishedCommit && settings.publishedCommit!==head)
+      throw Error('GitHub has commits outside the last release. Review them before publishing this working copy.');
+    await exportSource(checkout);
+    git(['add','--all'],checkout);
+    if (git(['status','--porcelain'],checkout).trim()) {
+      const account=JSON.parse(command('gh',['api','user']));
+      const email=account.id+'+'+account.login+'@users.noreply.github.com';
+      const text=args.filter(arg=>arg!=='--source-only').join(' ') || 'Release Semester Desk';
+      git(['-c','user.name=Semester Desk release','-c','user.email='+email,'commit','-m',text],checkout);
+      git(['push','origin','HEAD:refs/heads/'+branch],checkout);
+    }
+    settings.publishedCommit=git(['rev-parse','HEAD'],checkout).trim();
+    await writeFile(join(root,'.release.local.json'),JSON.stringify(settings,null,2)+'\n');
+    console.log('GitHub source '+settings.publishedCommit);
+  } finally {await rm(checkout,{recursive:true,force:true});}
+  if (!args.includes('--source-only')) {
+    const env=settings.wranglerConfigHome?{...process.env,XDG_CONFIG_HOME:settings.wranglerConfigHome}:process.env;
+    try {
+      const deploy=command(settings.wrangler || 'wrangler',['deploy','--config','portable/wrangler.jsonc'],{env,stdio:['ignore','pipe','pipe']});
+      console.log(deploy.split('\n').filter(line=>/^(Uploaded|Deployed|Current Version ID:)/.test(line)).join('\n'));
+    } catch {
+      throw Error('The source was published. Cloudflare rejected the deployment. Check the Worker configuration and local Wrangler sign-in, then retry.');
+    }
+  }
+}

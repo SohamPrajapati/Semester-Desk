@@ -1,0 +1,73 @@
+.auth-page{
+  display:grid;align-items:center;min-height:100vh;min-height:100dvh;
+  background:radial-gradient(ellipse at 15% 15%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 60%),var(--canvas);
+  padding:clamp(16px,4vw,52px);
+}
+.portal.auth-shell{
+  display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1fr);
+  align-items:stretch;width:100%;max-width:940px;padding:7px;
+  background:var(--paper);border:1px solid var(--line);border-radius:26px;
+  box-shadow:0 16px 62px color-mix(in srgb,var(--ink) 10%,transparent);
+}
+.auth-brand-panel{
+  position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;
+  gap:52px;min-height:488px;padding:clamp(24px,4vw,44px);border-radius:20px;
+  color:#f6f5ff;background:linear-gradient(145deg,#17213c 0%,#253569 60%,#303a76 100%);
+}
+.auth-brand-panel::before,.auth-brand-panel::after{
+  content:"";position:absolute;z-index:-1;width:420px;height:420px;border-radius:50%;
+  border:1px solid rgb(212 223 255 / .2);pointer-events:none;
+}
+.auth-brand-panel::before{right:-195px;top:-240px;box-shadow:0 0 0 34px rgb(206 215 255 / .06),0 0 0 80px rgb(206 215 255 / .04)}
+.auth-brand-panel::after{right:-267px;top:-190px}
+.auth-mark{display:block;flex:none;width:54px;height:54px;border:1px solid rgb(232 239 255 / .22);border-radius:15px}
+.auth-brand-panel .auth-name{color:#fff;margin:0;font:400 clamp(2.6rem,5.8vw,4.35rem)/.99 "DM Serif Display",Georgia,serif;letter-spacing:-.035em}
+.auth-brand-panel .auth-name span{color:#a3e9d6;display:block}
+.auth-brand-panel .auth-description{max-width:28ch;margin:17px 0 0;color:#e3e9f8;font-size:.95rem;line-height:1.55}
+.auth-content{display:grid;align-items:center;padding:clamp(22px,5vw,54px);min-width:0}
+.auth-card{width:100%;max-width:365px;margin:auto;min-width:0}
+.auth-shell .auth-heading{margin:0 0 24px}
+.auth-shell .auth-heading h1{font:700 clamp(1.85rem,4vw,2.6rem)/1.08 "DM Sans",system-ui,sans-serif;letter-spacing:-.042em}
+.auth-heading p{font-size:.95rem;margin-top:8px}
+.auth-options{display:grid;gap:10px}
+.auth-shell .portal-google,.auth-shell .auth-option{
+  display:grid;grid-template-columns:18px minmax(0,1fr) 18px;gap:10px;align-items:center;
+  width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;
+  text-align:center;text-decoration:none;font-size:.92rem;line-height:1.4;font-weight:650;
+}
+.auth-option svg,.portal-google img{display:block;width:18px;height:18px}
+.auth-shell .portal-google{
+  min-height:50px;color:light-dark(#1f1f1f,#e3e3e3);background:light-dark(#fff,#131314);
+  border-color:light-dark(#747775,#8e918f);
+  font:500 .875rem/1.42 "Google Sans",Arial,sans-serif;
+}
+.portal-google img{object-fit:contain}
+.auth-shell .portal-google:hover{background:light-dark(#f4f6fa,#222329)}
+.auth-shell .auth-option{color:var(--ink);background:var(--paper);cursor:pointer}
+.auth-shell .auth-option:hover{background:var(--canvas)}
+.auth-shell summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.auth-email summary{list-style:none}
+.auth-email summary::-webkit-details-marker{display:none}
+.auth-email[open]{border:1px solid var(--line);border-radius:11px;background:var(--paper)}
+.auth-shell .auth-email[open] summary{border:0;border-radius:10px 10px 0 0;background:var(--canvas)}
+.auth-email[open] summary svg:last-child{transform:rotate(180deg)}
+.auth-email :is(form,#email-instructions){padding:12px}
+.auth-email form{display:grid;gap:10px}
+.auth-email input{min-height:45px}
+.auth-email #send-email{width:100%;min-height:44px;border-radius:9px}
+.auth-email #email-instructions h2{margin:0}
+.auth-email #email-instructions p{font-size:.875rem}
+.auth-shell #email-restart{display:block;margin-top:12px}
+.auth-card .auth-claimed{margin:0 0 12px;padding:9px 11px;border-radius:9px;background:var(--tint);color:var(--ink);font-size:.875rem}
+.auth-card #auth-message{font-size:.875rem;margin:10px 0 0}
+.auth-card #auth-message:empty{margin:0}
+@media(max-width:720px){
+  .portal.auth-shell{max-width:480px;grid-template-columns:minmax(0,1fr);border-radius:22px}
+  .auth-brand-panel{min-height:0;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;padding:19px 17px;border-radius:16px}
+  .auth-mark{width:45px;height:45px;border-radius:12px}
+  .auth-brand-panel .auth-name{font-size:clamp(1.4rem,5vw,2.1rem);letter-spacing:-.02em;line-height:1.08}
+  .auth-brand-panel .auth-name span{display:inline}
+  .auth-brand-panel .auth-description{font-size:.8125rem;margin:4px 0 0;max-width:34ch}
+  .auth-content{padding:22px clamp(12px,4vw,24px) 21px}
+  .auth-shell .auth-heading{margin-bottom:16px}
+}

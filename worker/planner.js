@@ -1,0 +1,484 @@
+const statuses = [['todo','To do'],['doing','In progress'],['done','Done']];
+const projectItem = record => record.type==='projectTask';
+const projects = () => records.filter(record=>record.type==='project');
+const optionsFor = (items,none) => [['',none],...items.map(item=>[item.id,item.title])];
+let noteQuery = '';
+let activeDocumentId='';
+let documentDetail=false;
+let projectDetail=false;
+let diaryPromptIndex=0;
+const diaryPrompts=['What gave you energy today?','What would you like to do differently tomorrow?','What is one thing you understand better now?'];
+let diaryEntries = [];
+let diaryLoaded = false;
+let diaryRequest;
+
+const projectPhases = project => dataFor(project).phases || [];
+const projectViews = [['phases','Phases'],['board','Board'],['table','Table'],['timeline','Timeline']];
+const projectDisclosures = new Map();
+function projectDisclosure(key,open=false) {
+  return ' data-project-disclosure="'+key+'"'+((projectDisclosures.get(key) ?? open)?' open':'');
+}
+document.addEventListener('toggle',event=>{
+  const disclosure=event.target;
+  if(disclosure.isConnected && disclosure.dataset.projectDisclosure)
+    projectDisclosures.set(disclosure.dataset.projectDisclosure,disclosure.open);
+},true);
+
+function projectStats(project) {
+  const tasks=records.filter(record=>projectItem(record) && record.parent===project.id);
+  const done=tasks.filter(task=>task.format==='done').length;
+  const next=tasks.filter(task=>task.format!=='done' && task.date).map(task=>task.date).sort()[0];
+  return {total:tasks.length,done,next,inProgress:tasks.some(task=>task.format==='doing')};
+}
+function projectOverview(list) {
+  const summaries=list.map(project=>({project,...projectStats(project)}));
+  const scope=filters.projectScope;
+  const shown=summaries.filter(({project})=>scope==='all' || Boolean(project.parent)===(scope==='module'));
+  const metrics=deskMetrics([
+    ['Projects',list.length],['Open tasks',summaries.reduce((sum,p)=>sum+p.total-p.done,0)],
+    ['Tasks done',summaries.reduce((sum,p)=>sum+p.done,0)]
+  ]);
+  return metrics+'<section class="panel project-overview"><div class="section-head"><h2>'+deskIcon('Projects')+' Your projects</h2>'+
+    '<div class="project-modes project-scope" role="group" aria-label="Project type">'+
+    [['all','All projects'],['personal','Personal'],['module','Module-linked']].map(([key,title])=>
+      '<button type="button" class="small" data-project-scope="'+key+'" aria-pressed="'+String(scope===key)+'">'+title+'</button>'
+    ).join('')+'</div></div>'+
+    (shown.length?'<div class="project-library">'+shown.map(({project,total,done,next,inProgress})=>
+      '<button type="button" class="project-tile" data-jump-project="'+project.id+'" aria-label="Open '+escape(project.title)+'">'+
+      '<span class="project-tile-top"><span class="card-icon">'+deskIcon('Projects')+'</span>'+
+      '<span class="project-tile-status" data-status="'+(total>0 && done===total?'done':inProgress?'doing':'todo')+'">'+
+      (total>0 && done===total?'Done':inProgress?'In progress':'To do')+'</span></span>'+
+      '<strong>'+escape(project.title)+'</strong><small>'+escape(byId(project.parent)?.title || 'Personal project')+'</small>'+
+      '<span class="project-tile-progress"><progress aria-label="Tasks complete" value="'+done+'" max="'+Math.max(1,total)+'"></progress>'+
+      '<small>'+done+' of '+total+' done</small></span>'+
+      '<span class="project-tile-footer"><span>'+deskIcon('Calendar')+(next?'Next due '+escape(shortDay(next)):'No open deadlines')+
+      '</span>'+deskIcon('chevron')+'</span></button>'
+    ).join('')+'</div>':'<p class="empty">No projects in this view.</p>')+'</section>';
+}
+function todayProject() {
+  const candidates=projects().map(project=>({project,...projectStats(project)}))
+    .filter(item=>item.total>item.done)
+    .sort((a,b)=>Number(b.inProgress)-Number(a.inProgress)||(a.next || '9999').localeCompare(b.next || '9999'));
+  const current=candidates[0];
+  if (!current) return '';
+  const {project,total,done,next}=current;
+  return '<section class="panel today-project"><div class="section-head"><h2>'+deskIcon('Projects')+' Current project</h2>'+
+    '<button type="button" class="desk-link" data-jump-project="'+project.id+'">Open project</button></div>'+
+    '<div class="current-project-summary"><h3>'+escape(project.title)+'</h3>'+
+    '<p class="hint">'+done+' of '+total+' tasks done'+(next?' · Next due '+escape(shortDay(next)):'')+'</p>'+
+    '<progress aria-label="Project progress" value="'+done+'" max="'+total+'"></progress></div></section>';
+}
+function projectView() {
+  const list = projects();
+  if (!list.length) return '<section class="panel"><p class="empty">Create a project to start planning.</p></section>';
+  const project=byId(filters.activeProject);
+  if (!projectDetail || project?.type!=='project') return projectOverview(list);
+  const tasks = records.filter(record=>projectItem(record) && record.parent===project.id)
+    .sort((a,b)=>(a.date || '9999').localeCompare(b.date || '9999') || a.title.localeCompare(b.title));
+  const phases=projectPhases(project);
+  const done=tasks.filter(task=>task.format==='done').length;
+  const linkedNotes = records.filter(record=>record.type==='note' && record.project_id===project.id);
+  const heading = '<section class="panel project-summary"><button type="button" class="desk-link detail-back" data-project-list>Back to projects</button><div class="project-toolbar">'+
+    select('activeProject','Project',project.id,list.map(item=>[item.id,item.title]))+
+    '<div class="module-actions"><button class="primary" data-new="projectTask" data-parent="'+project.id+'">+ Add task</button>'+
+    '<button class="small" data-share-record="'+project.id+'">Share</button></div></div>'+
+    '<div class="section-head"><div><h2>'+escape(project.title)+'</h2><p class="hint">'+done+' of '+tasks.length+' tasks done'+
+    (project.parent?' · '+escape(byId(project.parent)?.title || ''):'')+'</p></div>'+
+    '<div class="project-progress"><progress aria-label="Project progress" value="'+done+'" max="'+Math.max(1,tasks.length)+'"></progress>'+
+    editButton(project)+'</div></div>'+
+    '<div class="project-modes" role="group" aria-label="Project views">'+projectViews.map(([key,name])=>
+      '<button type="button" class="small" data-project-mode="'+key+'" aria-pressed="'+String(filters.projectLayout===key)+'">'+name+'</button>'
+    ).join('')+'</div></section>';
+  const phaseName=task=>phases.find(phase=>phase.id===dataFor(task).phase)?.title;
+  let content;
+  if (filters.projectLayout==='phases') content=projectPhaseView(project,phases,tasks);
+  else if (filters.projectLayout==='board') content=projectBoard(tasks,phaseName);
+  else if (filters.projectLayout==='timeline') content='<section class="panel">'+projectTimeline(tasks)+'</section>';
+  else content='<section class="panel">'+table(['Task','Phase','Due date','Status'],tasks.map(task=>[
+    projectTaskButton(task),escape(phaseName(task) || 'Unassigned'),escape(task.date || '—'),statusControl(task)
+  ]),'Project tasks')+'</section>';
+  const notes = '<details class="panel project-disclosure"'+projectDisclosure(project.id+'-notes')+'><summary>Linked notes'+(linkedNotes.length?' · '+linkedNotes.length:'')+'</summary>'+
+    linkedNotes.map(documentRow).join('')+'<button class="small" data-new="note" data-project="'+project.id+'">+ Add note</button></details>';
+  return heading+content+notes;
+}
+function projectTaskButton(task) {
+  return '<button type="button" class="desk-link project-task-name" data-edit="'+task.id+'" aria-label="Edit '+escape(task.title)+'">'+escape(task.title)+'</button>';
+}
+function projectPhaseView(project,phases,tasks) {
+  const group=(title,id,items)=>{
+    const complete=items.filter(item=>item.format==='done').length;
+    return '<details class="phase-group"'+projectDisclosure(project.id+'-'+(id || 'unassigned'),true)+'><summary><span><strong>'+escape(title)+'</strong><small>'+
+      complete+' of '+items.length+' done</small></span><progress aria-label="'+escape(title)+' progress" value="'+complete+'" max="'+Math.max(1,items.length)+'"></progress></summary>'+
+      items.map(item=>'<div class="row phase-task"><input type="checkbox" class="check" data-planned="true" data-check="'+item.id+
+        '" data-date="'+(item.date || '')+'" aria-label="Complete '+escape(item.title)+'"'+(item.format==='done'?' checked':'')+
+        '><div class="row-info">'+projectTaskButton(item)+(item.date?'<small>'+escape(dayLabel(item.date))+'</small>':'')+
+        '</div>'+(item.format==='doing'?'<span class="desk-chip">In progress</span>':'')+'</div>').join('')+
+      '<button class="small phase-task-add" data-new="projectTask" data-parent="'+project.id+'" data-phase="'+id+'">+ Add task</button></details>';
+  };
+  const names=new Set(phases.map(phase=>phase.id));
+  const unassigned=tasks.filter(task=>!names.has(dataFor(task).phase));
+  return '<section class="panel project-phases"><div class="section-head"><h2>'+deskIcon('phases')+' Phases</h2>'+
+    '<button type="button" class="small" data-edit="'+project.id+'">'+(phases.length?'Manage phases':'+ Add phase')+'</button></div>'+
+    phases.map(phase=>group(phase.title,phase.id,tasks.filter(task=>dataFor(task).phase===phase.id))).join('')+
+    (unassigned.length || !phases.length?group('Unassigned','',unassigned):'')+'</section>';
+}
+function projectTimeline(items) {
+  const dated=items.filter(item=>item.date);
+  if(!dated.length) return '<p class="empty">No dated items yet.</p>';
+  return dated.map((item,i)=> (i===0 || dated[i-1].date!==item.date?'<h3 class="timeline-date">'+escape(dayLabel(item.date))+'</h3>':'')+
+    '<div class="row"><div class="row-info"><strong>'+escape(item.title)+'</strong><small>'+
+    escape(label[item.type]+' · '+(statuses.find(([key])=>key===item.format)?.[1] || 'To do'))+
+    '</small></div>'+editButton(item)+'</div>').join('');
+}
+function projectBoard(items,phaseName) {
+  return '<div class="project-board">'+statuses.map(([key,name])=>{
+    const tasks=items.filter(item=>item.format===key);
+    return '<section class="board-column" data-status="'+key+'"><h2><span class="board-status-dot"></span>'+name+
+      ' <span class="desk-chip">'+tasks.length+'</span></h2>'+
+      (tasks.length?tasks.map(item=>
+        '<button type="button" class="board-card" data-edit="'+item.id+'" aria-label="Edit '+escape(item.title)+'">'+
+        '<span class="board-card-title"><strong>'+escape(item.title)+'</strong>'+deskIcon('pencil')+'</span>'+
+        '<span class="hint">'+escape([phaseName(item),item.date && dayLabel(item.date)].filter(Boolean).join(' · ') || 'No due date')+'</span></button>'
+      ).join(''):'<p class="empty">No tasks</p>')+'</section>';
+  }).join('')+'</div>';
+}
+function statusControl(item) {
+  return '<select data-project-status="'+item.id+'" aria-label="Status for '+escape(item.title)+'">'
+    +statuses.map(([key,name])=>'<option value="'+key+'"'+(key===item.format?' selected':'')+'>'+name+'</option>').join('')+'</select>';
+}
+function documentRow(record) {
+  const excerpt = readRich(record.body).map(node=>richText(node)).join(' ').replace(/\s+/g,' ').trim();
+  const details = [record.date && dayLabel(record.date),byId(record.parent)?.title,byId(record.project_id)?.title].filter(Boolean);
+  return '<article class="row"><div class="row-info"><strong>'+escape(record.title)+'</strong>'
+    +(details.length?'<small>'+details.map(escape).join(' · ')+'</small>':'')
+    +(excerpt?'<p class="document-excerpt">'+escape(excerpt.slice(0,150))+(excerpt.length>150?'…':'')+'</p>':'')
+    +'</div>'+editButton(record)+'</article>';
+}
+function filteredNotes() {
+  const query=noteQuery.trim().toLowerCase();
+  return arrangedList(records.filter(record=>record.type==='note'
+    && (!filters.noteModule || record.parent===filters.noteModule)
+    && (!filters.noteProject || record.project_id===filters.noteProject)
+    && (!query || [record.title,...readRich(record.body).map(node=>richText(node))].join(' ').toLowerCase().includes(query))),'note');
+}
+function selectedDocument(entries) {
+  return entries.find(entry=>entry.id===activeDocumentId) || entries[0];
+}
+function documentContext(record,dateFormatter=shortDay) {
+  return [record.date && dateFormatter(record.date),byId(record.parent)?.title,byId(record.project_id)?.title]
+    .filter(Boolean).map(escape).join(' · ');
+}
+function documentPicker(entries){
+  const active=selectedDocument(entries)?.id;
+  const key=view==='Diary'?'diary':'note';
+  const pinned=new Set(listLayouts[key]?.pinned);
+  const online=!workspaceOffline?.limited;
+  return entries.length?entries.map(record=>{
+    const context=documentContext(record);
+    const isPinned=pinned.has(record.id);
+    return '<div class="document-list-item" data-order-item="'+record.id+'" data-order-group="'+(isPinned?'pinned':'normal')+'">'+
+      (key==='note' && online && entries.length>1?listMoveHandle(record):'')+
+      '<button type="button" class="document-pick" data-select-document="'+record.id+
+      '" aria-pressed="'+String(record.id===active)+'"><strong>'+escape(record.title)+'</strong>'+
+      (context?'<small>'+context+'</small>':'')+'</button>'+
+      (online?'<button type="button" class="document-pin" data-list-pin aria-pressed="'+isPinned+'" aria-label="Pin '+escape(record.title)+
+        '" title="'+(isPinned?'Unpin':'Pin to top')+'">'+deskIcon('pin')+'</button>':
+        isPinned?'<span class="document-pin" title="Pinned">'+deskIcon('pin')+'</span>':'')+'</div>';
+  }).join(''):'<p class="empty">No entries match.</p>';
+}
+const documentDrafts=new Map();
+const documentWrites=new Map();
+const documentErrors=new Map();
+const documentTimers=new Map();
+const documentBodyStates=new WeakMap();
+function documentRecord(id,type) {
+  return type==='diary'?diaryEntries.find(entry=>entry.id===id):byId(id);
+}
+function noteRecordFields(record) {
+  return {title:record.title,parent:record.parent || '',project_id:record.project_id || '',body:record.body || '[]'};
+}
+function documentFields(record) {
+  return record.type==='diary'?{title:record.title,date:record.date,body:record.body || '[]',cipher:record.cipher || ''}:noteRecordFields(record);
+}
+function noteLinkSelect(name,title,value,items,blank,groupFor) {
+  const groups=new Map();
+  const option=(id,label)=>'<option value="'+escape(id)+'"'+(id===value?' selected':'')+'>'+escape(label)+'</option>';
+  for (const item of items) {
+    const group=groupFor(item);
+    if (!groups.has(group)) groups.set(group,[]);
+    groups.get(group).push(option(item.id,item.title));
+  }
+  return '<label>'+title+'<select name="'+name+'">'+option('',blank)+Array.from(groups,([group,list])=>
+    '<optgroup label="'+escape(group)+'">'+list.join('')+'</optgroup>').join('')+'</select></label>';
+}
+const noteModuleSelect=(name,value,blank)=>noteLinkSelect(name,'Module',value,modules(),blank,
+  module=>byId(module.parent)?.title || 'Modules');
+const noteProjectSelect=(name,value,blank)=>noteLinkSelect(name,'Project',value,projects(),blank,
+  project=>project.parent?'Module projects':'Personal projects');
+function documentEditor(record,diary=false) {
+  if (!record) return '<p class="empty">'+(diary?'Write your first diary entry.':'Select or add a note.')+'</p>';
+  const id=record.id;
+  const draft=documentDrafts.get(id);
+  const fields=draft?.value || documentFields(record);
+  const error=documentErrors.get(id);
+  const kind=diary?'entry':'note';
+  return '<form class="note-editor" data-document-form="'+id+'" data-kind="'+record.type+'">'+
+    '<div class="note-editor-head"><button type="button" class="desk-link document-back" data-document-list>Back to '+(diary?'entries':'notes')+'</button>'+
+      '<label class="note-title"><span class="screen-reader">'+(diary?'Entry':'Note')+' title</span><input name="title" value="'+escape(fields.title)+'" maxlength="180" required></label>'+
+      '<button type="submit" class="primary note-save"'+(!draft || documentWrites.has(id) || error?.conflict?' disabled':'')+'>Save<span class="screen-reader"> '+kind+'</span></button></div>'+
+    (diary?'<label class="diary-date">Entry date<input name="date" type="date" required value="'+escape(fields.date)+'"></label>':
+      '<div class="note-links" role="group" aria-label="Note organization">'+
+      noteModuleSelect('parent',fields.parent,'No module')+noteProjectSelect('project_id',fields.project_id,'No project')+'</div>')+
+    editorMarkup(fields.body,diary?'diary-body':'note-body')+
+    '<div class="note-footer"><span role="status" data-document-status></span>'+
+      '<div class="note-footer-actions"><button type="button" class="desk-link" data-document-reload="'+id+'"'+
+      (error?.conflict?'':' hidden')+'>Load latest</button>'+
+      (diary?'':'<button type="button" class="desk-link" data-share-record="'+id+'">'+deskIcon('sharing')+' Share note</button>')+
+      '<button type="button" class="desk-link" data-delete-document="'+id+'">Delete '+kind+'</button></div></div></form>';
+}
+function editorForm(id) {
+  return id ? $('[data-document-form="'+id+'"]') : $('[data-document-form]');
+}
+function statusForDocument(id) {
+  const draft=documentDrafts.get(id);
+  if (documentWrites.has(id)) return 'Saving…';
+  if (draft && !draft.value.title) return 'Enter a title to save.';
+  if (draft?.type==='diary' && !draft.value.date) return 'Enter a valid date to save.';
+  const error=documentErrors.get(id);
+  if (error) return error.message;
+  if (draft) return 'Changes pending';
+  return workspaceOffline?.hasPending(id)?'Saved on this device':'Saved';
+}
+function updateDocumentStatus(form) {
+  if (!form) return;
+  const id=form.dataset.documentForm;
+  const draft=documentDrafts.get(id);
+  const error=documentErrors.get(id);
+  const button=form.querySelector('.note-save');
+  const valid=Boolean(draft?.value.title) && form.checkValidity();
+  button.disabled=!draft || !valid || documentWrites.has(id) || Boolean(error?.conflict);
+  button.dataset.disabledReason=error?.conflict?'Load the latest version first.':documentWrites.has(id)?'Saving…':
+    draft && !valid?'Complete the required fields.':'No unsaved changes.';
+  const status=form.querySelector('[data-document-status]');
+  const message=statusForDocument(id);
+  if (status.textContent!==message) status.textContent=message;
+  form.querySelector('[data-document-reload]').hidden=!error?.conflict;
+}
+function documentBodySignature(field) {
+  return field.innerHTML+'|'+Array.from(field.querySelectorAll('input[type=checkbox]'),input=>input.checked?'1':'0').join('');
+}
+function initializeDocumentEditor() {
+  const form=editorForm();
+  if (!form) return;
+  const field=form.querySelector('.rich-body');
+  documentBodyStates.set(field,{signature:documentBodySignature(field),
+    body:documentDrafts.get(form.dataset.documentForm)?.value.body || documentFields(documentRecord(form.dataset.documentForm,form.dataset.kind)).body});
+  updateDocumentStatus(form);
+}
+function scheduleDocumentSave(id) {
+  clearTimeout(documentTimers.get(id));
+  documentTimers.delete(id);
+  if (documentDrafts.has(id) && !documentErrors.get(id)?.conflict) {
+    documentTimers.set(id,setTimeout(()=>saveDocument(id),750));
+  }
+}
+function captureDocumentDraft(form=editorForm(),edited=true) {
+  if (!form) return;
+  const {documentForm:id,kind:type}=form.dataset;
+  const record=documentRecord(id,type);
+  if (!record) return;
+  const existing=documentDrafts.get(id);
+  const base=existing?.base || documentFields(record);
+  const field=form.querySelector('.rich-body');
+  const signature=documentBodySignature(field);
+  const bodyState=documentBodyStates.get(field);
+  const body=bodyState?.signature===signature?bodyState.body:JSON.stringify(Array.from(field.childNodes,node=>richNode(node)));
+  const value={title:form.elements.title.value.trim(),body};
+  if (type==='diary') {
+    value.date=form.elements.date.value;
+    value.cipher=base.cipher;
+  } else {
+    value.parent=form.elements.parent.value;
+    value.project_id=form.elements.project_id.value;
+  }
+  if (!sameDocumentFields(base,value) || documentWrites.has(id)) {
+    documentDrafts.set(id,{type,base,value});
+    if (edited && !documentErrors.get(id)?.conflict) documentErrors.delete(id);
+  } else {
+    documentDrafts.delete(id);
+    documentErrors.delete(id);
+  }
+  updateDocumentStatus(form);
+  if (edited) scheduleDocumentSave(id);
+}
+function sameDocumentFields(a,b) {
+  return Object.keys(a).every(key=>key==='cipher' || a[key]===b[key]);
+}
+function refreshDocumentList(type) {
+  const list=type==='diary'?$('#diary-results'):$('#note-results');
+  if (!list || list.contains(document.activeElement)) return;
+  list.innerHTML=documentPicker(type==='diary'?arrangedList(diaryEntries.filter(entry=>!entry.unreadable),'diary'):filteredNotes());
+}
+function saveDocument(id) {
+  clearTimeout(documentTimers.get(id));
+  documentTimers.delete(id);
+  if (documentWrites.has(id)) return documentWrites.get(id);
+  const draft=documentDrafts.get(id);
+  if (!draft || !draft.value.title || documentErrors.get(id)?.conflict) return;
+  const {type,base,value}=draft;
+  const record=documentRecord(id,type);
+  if (!record || (type==='diary' && !value.date)) return;
+  const payload={...record,...value,editing:true};
+  const operation=(async()=>{
+    try {
+      if (type==='diary') {
+        payload.diaryBase=base;
+        const saved=await saveDiaryForm(payload);
+        value.cipher=saved.cipher || '';
+      } else {
+        await api('/record',{method:'PUT',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({...payload,noteBase:base})});
+      }
+      const current=documentRecord(id,type);
+      if (current) Object.assign(current,value);
+      const latest=documentDrafts.get(id);
+      if (latest && !sameDocumentFields(value,latest.value)) {
+        if (type==='diary') latest.value.cipher=value.cipher;
+        documentDrafts.set(id,{type,base:value,value:latest.value});
+      } else {
+        documentDrafts.delete(id);
+      }
+      documentErrors.delete(id);
+      refreshDocumentList(type);
+      return true;
+    } catch(error) {
+      if (!documentDrafts.has(id)) return;
+      const disconnected=type==='diary' && Boolean(workspaceOffline?.limited);
+      documentErrors.set(id,{conflict:error.status===409,disconnected,message:
+        disconnected?'Reconnect to save. Keep this tab open.':
+          error.status===401?'Sign in to save. Keep this tab open.':error.message});
+    } finally {
+      documentWrites.delete(id);
+      updateDocumentStatus(editorForm(id));
+      if (documentDrafts.has(id) && !documentErrors.has(id)) scheduleDocumentSave(id);
+    }
+  })();
+  documentWrites.set(id,operation);
+  updateDocumentStatus(editorForm(id));
+  return operation;
+}
+function discardDocumentDraft(id) {
+  clearTimeout(documentTimers.get(id));
+  documentTimers.delete(id);
+  documentDrafts.delete(id);
+  documentErrors.delete(id);
+}
+function flushDocumentDrafts() {
+  captureDocumentDraft(undefined,false);
+  for (const id of documentTimers.keys()) saveDocument(id);
+}
+function diaryHasDrafts() {
+  captureDocumentDraft(undefined,false);
+  return [...documentDrafts.values()].some(draft=>draft.type==='diary');
+}
+async function finishDiaryEdits(discardOnFailure=false) {
+  captureDocumentDraft(undefined,false);
+  const ids=[...documentDrafts].filter(([,draft])=>draft.type==='diary').map(([id])=>id);
+  await Promise.all(ids.map(async id=>{
+    await saveDocument(id);
+    if (documentDrafts.has(id) && !documentErrors.has(id)) await saveDocument(id);
+  }));
+  const unsaved=ids.filter(id=>documentDrafts.has(id));
+  if (!unsaved.length) return true;
+  if (!discardOnFailure || !confirm('Some diary changes could not be saved. Discard those changes?')) return false;
+  unsaved.forEach(discardDocumentDraft);
+  return true;
+}
+function documentInput(event) {
+  const form=event.target.closest('[data-document-form]');
+  if (form && !event.isComposing) captureDocumentDraft(form);
+}
+document.addEventListener('input',documentInput);
+document.addEventListener('compositionend',documentInput);
+document.addEventListener('change',event=>{
+  if (event.target.matches('select,input[type=date],input[type=checkbox]')) documentInput(event);
+});
+document.addEventListener('keydown',event=>{
+  if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase()!=='s') return;
+  const form=event.target.closest('[data-document-form]');
+  if (form) {event.preventDefault();form.requestSubmit();}
+});
+document.addEventListener('visibilitychange',()=>{
+  if (document.visibilityState==='hidden') flushDocumentDrafts();
+});
+window.addEventListener('online',()=>{
+  for (const [id,draft] of documentDrafts) if (draft.type==='diary') scheduleDocumentSave(id);
+});
+window.addEventListener('beforeunload',event=>{
+  flushDocumentDrafts();
+  if (documentDrafts.size || documentWrites.size) {event.preventDefault();event.returnValue='';}
+});
+document.addEventListener('submit',async event=>{
+  const form=event.target;
+  if (!form.matches('[data-document-form]')) return;
+  event.preventDefault();
+  captureDocumentDraft(form,false);
+  const id=form.dataset.documentForm;
+  const message=documentDrafts.get(id)?.type==='diary'?'Diary entry saved.':'Note saved.';
+  if (await saveDocument(id) && !documentDrafts.has(id)) {
+    showSaveToast(message,id);
+  }
+});
+function notesView() {
+  const notes=filteredNotes();
+  return '<div class="document-workspace" data-document-detail="'+String(documentDetail && Boolean(notes.length))+'">'+
+    '<section class="panel" data-document-list-pane><div class="section-head"><h2>My notes</h2>'+
+    '<span id="note-count" class="hint">'+notes.length+' '+(notes.length===1?'note':'notes')+'</span></div>'+
+    (workspaceOffline?.limited?'<p class="hint">'+(workspaceOffline.partialNotes
+      ?'Showing the notes saved on this device. Reconnect for the full list.':'Notes saved on this device')+'</p>':'')+
+    '<label class="desk-search">'+deskIcon('search')+'<span class="screen-reader">Search notes</span><input id="note-query" type="search" placeholder="Search notes" value="'+escape(noteQuery)+'"></label>'+
+    '<div class="note-filters" role="group" aria-label="Note filters">'+
+    noteModuleSelect('noteModule',filters.noteModule,'All modules')+noteProjectSelect('noteProject',filters.noteProject,'All projects')+
+    '</div><div id="note-results" data-order-scope="note">'+documentPicker(notes)+'</div></section>'+
+    '<section class="panel document-reader" id="note-preview" data-document-reader>'+documentEditor(selectedDocument(notes))+'</section></div>';
+}
+function diaryView() {
+  if (!diaryLoaded) return '<section class="panel"><p class="pending">Loading diary…</p><button class="small" data-retry-diary>Reload diary</button></section>';
+  if (diarySetup || (diaryEncryption && !diaryKey)) return '<section class="panel">'+diaryProtectionPanel()+'</section>';
+  const entries=arrangedList(diaryEntries.filter(entry=>!entry.unreadable),'diary');
+  const prompt='<div class="diary-prompt"><h3>Reflection prompt</h3><p>'+diaryPrompts[diaryPromptIndex]+'</p>'+
+    '<button type="button" class="desk-link" data-diary-prompt>Another prompt</button></div>';
+  return '<div class="document-workspace" data-document-detail="'+String(documentDetail && Boolean(entries.length))+'">'+
+    '<section class="panel" data-document-list-pane>'+prompt+'<div class="diary-list-head"><h2>Entries</h2>'+diaryProtectionPanel()+'</div>'+
+    (entries.length!==diaryEntries.length?'<p class="error">An entry could not be unlocked. Its saved copy is intact.</p>':'')+
+    '<div id="diary-results" data-order-scope="diary">'+documentPicker(entries)+'</div></section><section class="panel document-reader" data-document-reader>'+
+    documentEditor(selectedDocument(entries),true)+'</section></div>';
+}
+async function loadDiary() {
+  if (diaryRequest) return diaryRequest;
+  diaryRequest = (async()=>{
+    try {
+      const data=await api('/diary');
+      if (view!=='Diary') return;
+      const key=diaryKey;
+      const settings=data.encryption;
+      const entries=settings && key ? await Promise.all(data.entries.map(entry=>decryptDiaryEntry(key,entry))) : data.entries;
+      if (view!=='Diary' || (settings && diaryKey!==key)) return;
+      diaryEncryption=settings;
+      plainDiaryVersion=data.version;
+      diaryEntries=settings && !key ? [] : entries;
+      diaryLoaded=true;
+      notice.textContent='';
+      render();
+    } catch (error) {
+      if (view==='Diary') notice.textContent=error.message;
+    }
+  })();
+  try { await diaryRequest; }
+  finally { diaryRequest=null; }
+}
+async function setProjectStatus(id,status) {
+  await api('/project-status',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,status})});
+  const item = byId(id);
+  if (item) item.format=status;
+}

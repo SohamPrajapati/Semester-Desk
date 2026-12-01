@@ -1,0 +1,18 @@
+{
+  "name": "semester-desk",
+  "main": "dist/index.mjs",
+  "compatibility_date": "2026-11-22",
+  "workers_dev": true,
+  "triggers": {"crons": ["*/15 * * * *"]},
+  "vars": {
+    "SUPABASE_URL": "https://YOUR_PROJECT_REF.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "YOUR_SUPABASE_PUBLISHABLE_KEY",
+    "INVITED_EMAILS": "owner@example.com",
+    "INVITE_ADMIN_ID": "YOUR_VERIFIED_SUPABASE_USER_ID",
+    "PUSH_SUBJECT": "https://YOUR_WORKER.workers.dev",
+    "PUSH_PUBLIC_KEY": "YOUR_VAPID_PUBLIC_KEY"
+  },
+  "d1_databases": [
+    {"binding": "DB", "database_name": "semester-desk", "database_id": "YOUR_D1_DATABASE_ID"}
+  ]
+}

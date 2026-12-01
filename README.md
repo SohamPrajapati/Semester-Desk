@@ -1,2 +1,43 @@
-# Semester-Desk
-Ai generated website for my own use to manage my University semester stuffs.
+# Semester Desk
+
+A self-hostable university planner with semesters, coursework, assessments, projects, notes, and private diary entries. Built with AI assistance and maintained by **Soham Prajapati**.
+
+- Keep deadlines, classes, study sessions, and projects in one workspace.
+- Share complete modules or projects with invited friends.
+- Find received shares by sender or type and copy missing items into your workspace.
+- Use offline notes and tasks, calendar subscriptions, and browser reminders.
+
+## Run your own instance
+
+Use Node.js 24 and npm. The portable build runs on Cloudflare Workers with D1 and uses Supabase Auth for invitation-only sign-in.
+
+```sh
+npm ci
+npm run build:email
+```
+
+The build produces `portable/dist/index.mjs` and `portable/dist/schema.sql`. [The deployment guide](portable/README.md) explains how to set up your own database, authentication, and Worker.
+
+## Publish and deploy together
+
+To publish future releases from a working copy, create a local `.release.local.json` with the destination GitHub repository and any Wrangler options needed by your environment. Keep your Worker configuration in `portable/wrangler.jsonc`.
+
+```json
+{
+  "repository": "https://github.com/YOUR_NAME/YOUR_REPOSITORY.git",
+  "branch": "main",
+  "wrangler": "wrangler"
+}
+```
+
+Authenticate GitHub CLI and Wrangler locally, then run:
+
+```sh
+npm run release -- "Describe the update"
+```
+
+The release builds the app, publishes a source-only commit to GitHub, then deploys that working copy to Cloudflare. Add `--source-only` before the commit message to publish without deploying. The export excludes the local deployment configuration, database files, hosting identifiers, and packaged output.
+
+## License
+
+The application code is available under the [MIT License](LICENSE), with a copyright notice for Soham Prajapati. [Third-party notices](THIRD-PARTY-NOTICES.md) cover bundled icons and fonts.

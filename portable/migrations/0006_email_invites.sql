@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS email_invites (
+  email TEXT PRIMARY KEY NOT NULL,
+  added_at INTEGER NOT NULL
+);

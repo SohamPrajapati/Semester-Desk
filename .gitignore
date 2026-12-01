@@ -1,0 +1,8 @@
+dist/
+node_modules/
+.wrangler/
+portable/wrangler.jsonc
+.dev.vars*
+.env*
+.release.local.json
+portable/google-*.png
