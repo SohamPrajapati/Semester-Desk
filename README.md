@@ -1,28 +1,49 @@
-# Semester Desk
+<div align="center">
+  <img src="portable/favicon.svg" width="72" height="72" alt="Semester Desk icon">
+  <h1>Semester Desk</h1>
+  <p>A private, self-hostable planner for university and everyday life.</p>
+  <p>
+    <a href="https://semester-desk-demo.sdesk.workers.dev/" target="_blank" rel="noopener noreferrer"><strong>Try the interactive demo</strong></a>
+    · <a href="#self-host-semester-desk">Self-host</a>
+    · <a href="#ideas-and-feedback">Share feedback</a>
+  </p>
+</div>
 
-A self-hostable university planner with semesters, coursework, assessments, projects, notes, and private diary entries. Built with AI assistance and maintained by **Soham Prajapati**.
+## Explore the demo
 
-**[Try the interactive demo](https://semester-desk-demo.sdesk.workers.dev/)**. Explore a fictional student’s workspace, add a task, or edit a note. Demo changes are stored in your browser. Use **Reset demo** to restore the sample workspace.
+Browse a fictional student’s timetable, coursework, projects, and notes. Try checking off a habit, updating a project phase, or editing the Study Resources table. Changes stay in your browser. Select **Reset demo** to restore the sample workspace.
 
-- Keep deadlines, classes, study sessions, and projects in one workspace.
-- Share complete modules or projects with invited friends.
-- Find received shares by sender or type and copy missing items into your workspace.
-- Use offline notes and tasks, calendar subscriptions, and browser reminders.
+## What you can do
 
-## Run your own instance
+| Workspace | What it helps you do |
+| --- | --- |
+| **Today and Plan** | See what’s due, find your next class, schedule study blocks, and track habits. |
+| **University** | Organize modules by semester, plan assignments and assessments, and track grades privately. |
+| **Projects** | Group tasks into phases, see progress and upcoming dates, and switch between board, table, and timeline views. |
+| **Library** | Write notes, keep a private diary, and organize resources in linked tables. |
+| **Sharing** | Share semester, module, and project bundles with invited friends. Choose which sections to copy from academic bundles and how to handle matching items. |
+| **Offline and backup** | Read saved sections offline, edit supported items, and export a workspace backup. |
 
-Use Node.js 24 and npm. The portable build runs on Cloudflare Workers with D1 and uses Supabase Auth for invitation-only sign-in.
+## Self-host Semester Desk
+
+The app runs on Cloudflare Workers with D1 and uses Supabase Auth for invitation-only sign-in. You’ll need Node.js 24, npm, and Cloudflare and Supabase accounts.
 
 ```sh
 npm ci
 npm run build:email
 ```
 
-The build produces `portable/dist/index.mjs` and `portable/dist/schema.sql`. [The deployment guide](portable/README.md) explains how to set up your own database, authentication, and Worker.
+Follow the deployment guide to configure your Worker, initialize D1, and set up sign-in. [Deployment guide](portable/README.md)
 
-## Publish and deploy together
+For a local copy of the fictional demo, run `npm run build:demo` and serve `dist/demo` with a local HTTP server.
 
-To publish future releases from a working copy, create a local `.release.local.json` with the destination GitHub repository and any Wrangler options needed by your environment. Keep your Worker configuration in `portable/wrangler.jsonc`.
+## Ideas and feedback
+
+Suggestions, questions, bug reports, and pull requests are welcome. Tell us what you were trying to do and how Semester Desk could make it easier. For a bug, include the page, browser, and steps to reproduce it. Use sample data in screenshots. [Open a GitHub issue](https://github.com/SohamPrajapati/Semester-Desk/issues/new)
+
+## Release workflow
+
+Create a local `.release.local.json` with your repository, branch, and Wrangler command. Keep your Worker settings in `portable/wrangler.jsonc`.
 
 ```json
 {
@@ -32,16 +53,11 @@ To publish future releases from a working copy, create a local `.release.local.j
 }
 ```
 
-Authenticate GitHub CLI and Wrangler locally, then run:
+Authenticate GitHub CLI and Wrangler, then run `npm run release -- "Describe the update"`. This publishes the source and static demo to GitHub and deploys the app to Cloudflare. The source export excludes your local deployment configuration, database files, and credentials.
 
-```sh
-npm run release -- "Describe the update"
-```
+- Add `--source-only` before the commit message to publish to GitHub without deploying.
+- Set `"deployDemo": true` in your local release settings to refresh the separate demo Worker on each full release. Releases also regenerate `docs` for repositories using GitHub Pages.
 
-The release builds the app, publishes the source and the static demo to GitHub, then deploys that working copy to Cloudflare. Add `--source-only` before the commit message to publish to GitHub without deploying the app. The export excludes local deployment configuration, database files, and hosting identifiers.
+## Credits and license
 
-Run `npm run build:demo` to build the standalone demo in `dist/demo`. Releases also regenerate it in `docs` for repositories using GitHub Pages. Set `"deployDemo": true` in your local release settings to deploy the demo to a separate, static Cloudflare Worker on each full release.
-
-## License
-
-The application code is available under the [MIT License](LICENSE), with a copyright notice for Soham Prajapati. [Third-party notices](THIRD-PARTY-NOTICES.md) cover bundled icons and fonts.
+Maintained by **Soham Prajapati** and built with AI assistance. Application code is available under the MIT license. [MIT License](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)

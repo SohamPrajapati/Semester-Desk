@@ -2,7 +2,6 @@ let shareData;
 let shareLoading;
 let sharingError = '';
 const sharePermissions = [['viewer','Can view'],['editor','Can edit']];
-const shareBundleTypes=new Set(['module','project']);
 const bundledShareChoices=new Set(['assignment','assessment','class','projectTask']);
 const shareDraft={ids:new Set(),email:'',permission:'viewer',search:''};
 let sharingTab='received';
@@ -76,7 +75,7 @@ function sharingView() {
     +'<label class="share-search">Find items<input name="sectionSearch" type="search" value="'+escape(shareDraft.search)+'" placeholder="Search by name or type"></label>'
     +'<div class="share-picker">'+options+'<p class="empty" data-share-no-results hidden>No items match.</p></div>'
     +'<ul class="share-selected" aria-label="Selected items" hidden></ul>'
-    +'<p class="hint">A module includes coursework, grades, classes and linked items. A project includes phases, tasks and linked notes. Recipients can copy what you share.</p>'
+    +'<p class="hint">Sharing a semester or module includes its coursework, timetable and linked items. Grades stay private. Sharing a project includes its phases, tasks and notes.</p>'
     +'<div class="share-submit"><span id="share-count" role="status"></span><button type="button" class="desk-link" data-share-clear>Clear selection</button><button type="submit" class="primary">Grant access</button></div></form>'
     : '<p class="empty">Add something to your workspace to share it.</p>';
   const outgoing = shareData?.outgoing.map(share=>{
@@ -85,7 +84,8 @@ function sharingView() {
       '<select data-share-permission="'+share.id+'" aria-label="Permission for '+escape(share.recipient_email)+' on '+escape(share.title)+'">'
       +sharePermissions.map(([value,name])=>'<option value="'+value+'"'+(value===share.permission?' selected':'')+'>'+name+'</option>').join('')+'</select>'
       :'<span class="desk-chip">Can view</span>';
-    return '<div class="row share-row"><div class="row-info"><strong>'+escape(share.title)+'</strong><small>'+escape(share.recipient_email)+'</small></div>'+
+    const scope=share.type==='semester' && share.semester_details===0?' · Module list only. Share again to include module details.':'';
+    return '<div class="row share-row"><div class="row-info"><strong>'+escape(share.title)+'</strong><small>'+escape(share.recipient_email)+scope+'</small></div>'+
       permission+'<button class="small" data-revoke-share="'+share.id+'" data-share-kind="'+(table?'table':'record')+
       '" aria-label="Revoke access to '+escape(share.title)+' for '+escape(share.recipient_email)+'">Revoke</button></div>';
   }).join('');
@@ -148,6 +148,7 @@ function receivedShareCards(groups) {
       '<button type="button" class="small" data-open-shared="'+share.share_id+'" data-share-kind="'+kind+
         '" aria-haspopup="dialog" aria-label="Open '+type.toLowerCase()+' '+escape(share.title)+'">Open</button>':'')+
       '<button type="button" class="desk-link" data-copy-share="'+share.share_id+'" data-copy-kind="'+(share.type==='table'?'table':'record')+
+      '" data-copy-review="'+String(['module','semester'].includes(share.type))+
       '" aria-label="Copy '+escape(share.title)+' to my workspace">Copy to my workspace</button></div>';
     return '<article class="shared-card"><div class="shared-card-heading"><span class="card-icon">'+deskIcon(icon)+'</span>'+
       '<div><h4>'+escape(share.title)+'</h4><small>'+type+(kind==='bundle'?' bundle':'')+' · '+(share.permission==='editor'?'Can edit':'Can view')+
@@ -175,21 +176,45 @@ document.addEventListener('click',event=>{
   $('[data-sharing-tab="'+sharingTab+'"]')?.focus();
 });
 let copyingShare=false;
+let reviewedShare;
+const copyShareDialog=document.getElementById('share-copy-dialog');
+const postSharedCopy=body=>api('/copy-shared',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+
+function showCopyReview(share,review) {
+  reviewedShare={...share,review:review.review};
+  $('#share-copy-name').textContent=review.title;
+  $('#share-copy-error').textContent='';
+  $('#share-copy-sections').innerHTML=review.sections.map(({key,title,count,matched,replaceable})=>{
+    const required=key==='modules';
+    return '<div class="share-copy-section"><label class="share-copy-checkbox"><input type="checkbox" name="include" value="'+key+
+      '" checked'+(required?' disabled':'')+'><span><strong>'+escape(title)+'</strong><small>'+count+' '+(count===1?'item':'items')+
+      (required?' · Included':'')+(matched?' · '+matched+' matching':'')+'</small></span></label>'+
+      (matched && replaceable!==false?'<label class="share-copy-overlap">If items match<select name="overwrite" data-copy-section="'+key+'">'+
+        '<option value="keep">Keep mine</option><option value="replace">Use shared version</option></select></label>':'')+'</div>';
+  }).join('') || '<p class="hint">Copy this semester and its available module list.</p>';
+  copyShareDialog.showModal();
+}
+
+async function finishSharedCopy(result,id) {
+  if (result.copied || result.replaced) {
+    document.dispatchEvent(new Event('semester-desk:changed'));
+    await load();
+    if (result.kind==='table') await loadCustomData();
+  }
+  $('[data-copy-share="'+id+'"]')?.focus({preventScroll:true});
+  const counts=[result.copied && result.copied+' copied',result.replaced && result.replaced+' updated',
+    result.skipped && result.skipped+' kept'].filter(Boolean);
+  showSaveToast(counts.length?counts.join(' · ')+'.':'Your workspace is up to date.');
+}
+
 async function copyReceivedShare(button) {
   if (copyingShare || workspaceOffline?.limited) return;
   copyingShare=true;
   button.disabled=true;
   try {
-    const result=await api('/copy-shared',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({id:button.dataset.copyShare,kind:button.dataset.copyKind})});
-    if (result.copied) {
-      document.dispatchEvent(new Event('semester-desk:changed'));
-      await load();
-      if (result.kind==='table') await loadCustomData();
-    }
-    const source=$('[data-copy-share="'+button.dataset.copyShare+'"]');
-    source?.focus({preventScroll:true});
-    showSaveToast(result.copied?'Copied '+result.copied+(result.skipped?' · '+result.skipped+' skipped':' to your workspace.'):'Matching items already exist.');
+    const share={id:button.dataset.copyShare,kind:button.dataset.copyKind};
+    if (button.dataset.copyReview==='true') showCopyReview(share,await postSharedCopy({...share,preview:true}));
+    else await finishSharedCopy(await postSharedCopy(share),share.id);
   } catch(error) {
     notice.textContent=error.message;
   } finally {
@@ -197,6 +222,34 @@ async function copyReceivedShare(button) {
     button.disabled=false;
   }
 }
+document.getElementById('share-copy-cancel').onclick=()=>copyShareDialog.close();
+copyShareDialog.addEventListener('change',event=>{
+  if (event.target.name!=='include') return;
+  const choice=event.target.closest('.share-copy-section').querySelector('select');
+  if (choice) choice.disabled=!event.target.checked;
+});
+copyShareDialog.querySelector('form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if (copyingShare || !reviewedShare || workspaceOffline?.limited) return;
+  const share=reviewedShare;
+  const form=event.target, button=event.submitter;
+  copyingShare=true;
+  button.disabled=true;
+  $('#share-copy-error').textContent='';
+  try {
+    const sections=[...form.querySelectorAll('[name="include"]:checked')].map(input=>input.value);
+    const overwrite=[...form.querySelectorAll('[data-copy-section]:enabled')].filter(input=>input.value==='replace')
+      .map(input=>input.dataset.copySection);
+    const result=await postSharedCopy({...share,sections,overwrite});
+    copyShareDialog.close();
+    await finishSharedCopy(result,share.id);
+  } catch (error) {
+    $('#share-copy-error').textContent=error.message;
+  } finally {
+    copyingShare=false;
+    button.disabled=false;
+  }
+});
 function sharedItem(row) {
   const title = row.child_type==='class' ? row.child_format : row.child_title;
   const details=[label[row.child_type],row.date && dayLabel(row.date),weekLabel(row.weekday),
@@ -348,13 +401,13 @@ document.addEventListener('change',async event=>{
 let sharedPreview;
 function sharedBundleRow(item,root,shareId,permission) {
   return {...item,share_id:shareId,permission,child_id:item.id,child_title:item.title,child_type:item.type,child_format:item.format,
-    child_body:item.body,module_format:root.type==='module' && item.parent===root.id?root.format:null};
+    child_body:item.body,module_format:item.module_format || (root.type==='module' && item.parent===root.id?root.format:null)};
 }
 function sharedNoteBody(body) {
   return readRich(body).map(item=>richHTML(item)).join('').replaceAll('<input type="checkbox"','<input disabled type="checkbox"') ||
     '<p class="empty">This note is empty.</p>';
 }
-function sharedBundleMarkup({root,items,permission},shareId) {
+function sharedBundleMarkup({root,items,permission,details},shareId) {
   const entries=list=>list.map(item=>{
     if (item.type!=='note') {
       return sharedItem(sharedBundleRow(item,root,shareId,permission));
@@ -380,22 +433,30 @@ function sharedBundleMarkup({root,items,permission},shareId) {
   };
   const access='<p class="shared-bundle-access">'+(permission==='editor'?'Can edit shared entries':'Can view')+'</p>';
   if (root.type==='project') return access+projectBody(root);
-  const projects=items.filter(item=>item.type==='project');
-  const projectIds=new Set(projects.map(item=>item.id));
   const groups=[
     ['Assignments',['assignment']],['Assessments',['assessment']],['Classes',['class']],
-    ['Earlier scores',['gradeComponent']],['Study plan',['study','revision']]
+    ['Study plan',['study','revision']]
   ];
-  const module=dataFor(root);
-  const context=[root.format,module.code,module.credits!=null?module.credits+(module.scale==='india'?' credits':' ECTS'):'',
-    module.grade!=null?'Module grade '+module.grade:'',module.failed?'Failed':'',
-    root.weekday && root.time?'Weekly assignment deadline '+weekLabel(root.weekday)+' · '+root.time+' Berlin time':''
-  ].filter(Boolean).map(escape);
-  return access+(context.length?'<p class="hint">'+context.join(' · ')+'</p>':'')+
-    groups.map(([title,kinds])=>section(title,entries(items.filter(item=>kinds.includes(item.type))))).join('')+
-    section('Linked notes',entries(items.filter(item=>item.type==='note' && !projectIds.has(item.project_id))))+
-    section('Linked projects',projects.map(project=>'<div class="shared-bundle-phase"><h4>'+escape(project.title)+'</h4>'+
-      projectBody(project)+'</div>').join(''))+(items.length?'':'<p class="empty">This module has no linked items yet.</p>');
+  const moduleBody=(module,list)=>{
+    const projects=list.filter(item=>item.type==='project');
+    const projectIds=new Set(projects.map(item=>item.id));
+    const {code,credits,scale}=dataFor(module);
+    const context=[module.format,code,credits!=null?credits+(scale==='india'?' credits':' ECTS'):'',
+      module.weekday && module.time?'Weekly assignment deadline '+weekLabel(module.weekday)+' · '+module.time+' Berlin time':''
+    ].filter(Boolean).map(escape);
+    return (context.length?'<p class="hint">'+context.join(' · ')+'</p>':'')+
+      groups.map(([title,kinds])=>section(title,entries(list.filter(item=>kinds.includes(item.type))))).join('')+
+      section('Linked notes',entries(list.filter(item=>item.type==='note' && !projectIds.has(item.project_id))))+
+      section('Linked projects',projects.map(project=>'<div class="shared-bundle-phase"><h4>'+escape(project.title)+'</h4>'+
+        projectBody(project)+'</div>').join(''));
+  };
+  if (root.type==='module') return access+moduleBody(root,items)+
+    (items.length?'':'<p class="empty">This module has no linked items yet.</p>');
+  const modules=items.filter(item=>item.type==='module');
+  return access+(details?'':'<p class="hint">This share contains the module list.</p>')+
+    (modules.length?modules.map(module=>'<details class="shared-bundle-note"><summary>'+escape(module.title)+'</summary>'+
+      moduleBody(module,items.filter(item=>item.parent===module.id))+'</details>').join(''):
+      '<p class="empty">This semester has no modules yet.</p>');
 }
 function sharedTableMarkup(data) {
   const values=new Map(data.cells.map(cell=>[cell.row_id+'/'+cell.column_id,cell.value]));

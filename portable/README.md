@@ -1,27 +1,59 @@
-# Semester Desk with email codes
+# Self-host Semester Desk
 
-The email-code build runs as a Cloudflare Worker with its own D1 database. It uses Supabase to send and verify email codes. The site allows sign-in only for addresses in `INVITED_EMAILS`.
+Deploy a private instance on Cloudflare Workers with a D1 database and Supabase Auth. Allowlisted addresses can sign in to their own workspaces.
 
-## Set up the accounts
+## 1. Set up Supabase Auth
 
-- Create a Supabase project. Under Authentication, enable the Email provider and keep signups enabled so a listed address can sign in for the first time. In the **Magic Link** email template, include the one-time code using `{{ .Token }}` and remove the sign-in link if you want the message to show only the code.
-- Configure custom SMTP in Supabase for invited recipients. Supabase’s built-in mail service is restricted to project team addresses by default. Keep the SMTP credentials in the Supabase dashboard.
-- Create a D1 database in the Cloudflare account that will host the new worker. Authenticate Wrangler using its browser login. Use an account you control for both services.
+1. Create a Supabase project. In **Authentication**, enable the Email provider and keep signups enabled so invited users can sign in for the first time.
+2. In **URL Configuration**, set **Site URL** to your Worker’s HTTPS address. Add the Google callback `https://YOUR_WORKER.workers.dev/auth/google/callback` to **Redirect URLs** if you enable Google sign-in.
+3. Configure custom SMTP to send sign-in emails to invited users. Enter the SMTP credentials in the Supabase dashboard. The built-in sender is limited to your Supabase project team.
 
-## Build and deploy
+The app sends sign-in links by default. Keep the magic link in the email template.
 
-Run `npm run build:email` from the repository root. Copy `portable/wrangler.example.jsonc` to `portable/wrangler.jsonc` and set the Supabase URL, initial email allowlist, and D1 database ID. Supply the Supabase publishable key as the runtime variable `SUPABASE_PUBLISHABLE_KEY` through Wrangler or the Cloudflare dashboard.
+## 2. Configure Cloudflare Workers and D1
 
-Use `portable/dist/schema.sql` once to initialize a fresh D1 database, then deploy the Worker using `portable/wrangler.jsonc`. Use HTTPS for sign-in. Test that an invited address can sign in and that another address cannot see the workspace.
+Install Node.js 24 and run these commands from the repository root. Choose a database name you control.
 
-## Move the existing workspace
+```sh
+npm ci
+npx wrangler login
+npx wrangler d1 create semester-desk
+cp portable/wrangler.example.jsonc portable/wrangler.jsonc
+```
 
-Export complete rows from `records`, `completions`, and `section_shares` on the old site. If the export is paginated, collect every page and verify that no values were truncated. Take a final export before switching the link so changes made during setup are included.
+In `portable/wrangler.jsonc`, enter the database name and ID under `d1_databases`. Set the Worker name and the variables below.
 
-After each existing owner has verified their email, map their old workspace ID to their authenticated Supabase user ID. Run `node portable/make-import.mjs snapshot.json owner-map.json private-import.sql` against the export and mapping stored outside the source tree. Apply the generated SQL once to the initialized destination database. The import preserves relationships and permissions while replacing the owner IDs. Keep the snapshot and import file private.
+| Variable | Value |
+| --- | --- |
+| `SUPABASE_URL` | Your Supabase project URL. |
+| `SUPABASE_PUBLISHABLE_KEY` | Your Supabase publishable key. |
+| `INVITED_EMAILS` | A comma-separated list of addresses allowed to sign in. |
+| `INVITE_ADMIN_ID` | The admin’s verified Supabase user ID. Find it in **Authentication → Users** after the account exists. |
+| `PUSH_*` | Optional browser reminder settings. Omit the example values until configured. |
 
-Verify record counts and check the calendar, project tasks, diary, and any existing shares under the new sign-in before retiring the old URL.
+Keep `portable/wrangler.jsonc` local. It is ignored by Git.
+
+## 3. Build, initialize, and deploy
+
+For a **new** database, run the schema once, then deploy.
+
+```sh
+npm run build:email
+npx wrangler d1 execute DB --remote --config portable/wrangler.jsonc --file portable/dist/schema.sql
+npx wrangler deploy --config portable/wrangler.jsonc
+```
+
+For an **existing** database, apply only the migrations it’s missing, in order, before deploying. Test sign-in with an invited address and confirm an uninvited address is denied.
 
 ## Optional Google sign-in
 
-Follow the [Supabase Google Auth setup](https://supabase.com/docs/guides/auth/social-login/auth-google) for your project. Download the Google “G” logo from the [Google sign-in branding guidance](https://developers.google.com/identity/branding-guidelines), save it as `portable/google-g.png`, and set `GOOGLE_SIGN_IN_ENABLED=1` in your local Worker configuration before building and deploying.
+Follow Supabase’s Google provider setup. Place the Google **G** logo in `portable/google-g.png`, set `GOOGLE_SIGN_IN_ENABLED=1` in the local Worker configuration, and rebuild and deploy. [Supabase Google setup](https://supabase.com/docs/guides/auth/social-login/auth-google) · [Google sign-in branding](https://developers.google.com/identity/branding-guidelines)
+
+## Move an existing workspace
+
+1. Export every row from `records`, `completions`, and `section_shares` on the old site. If the export is paginated, collect every page and check for truncated values.
+2. After each owner has verified their email on the destination, map the old workspace IDs to their Supabase user IDs.
+3. Run `node portable/make-import.mjs snapshot.json owner-map.json private-import.sql` and apply the generated SQL once to the initialized database. Keep all three files outside the repository.
+4. Verify record counts, deadlines, project tasks, diary entries, and any shares before switching to the new URL.
+
+For ideas, bug reports, and contribution links, see the main README. [Semester Desk README](../README.md#ideas-and-feedback)

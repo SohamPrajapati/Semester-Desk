@@ -10,7 +10,7 @@ const workspaceBackupSchema={
   custom_cells:['table_id','row_id','column_id','value','linked_table','linked_row','linked_record'],
   custom_views:['table_id','id','title','options'],
   workspace_list_layouts:['list_key','layout'],
-  section_shares:['id','record_id','recipient_email','permission'],
+  section_shares:['id','record_id','recipient_email','permission','semester_details'],
   table_shares:['id','table_id','recipient_email']
 };
 const backupIDs=new Set(['id','parent','record_id','project_id','table_id','target_table','row_id','column_id','linked_table','linked_row','linked_record']);
@@ -31,7 +31,9 @@ function validBackupRow(table,row,columns) {
   if (table==='workspace_list_layouts') return validListKey(row.list_key) && typeof row.layout==='string' &&
     row.layout.length<=1800000 && Boolean(parseListLayout(row.layout));
   if (table==='custom_columns' && (![0,1].includes(row.is_url) || (row.is_url && row.kind!=='text'))) return false;
-  if (!columns.every(key=>(table==='custom_columns' && key==='is_url') || row[key]===null || (typeof row[key]==='string' && row[key].length<=330000
+  if (table==='section_shares' && ![0,1].includes(row.semester_details)) return false;
+  if (!columns.every(key=>(table==='custom_columns' && key==='is_url') || (table==='section_shares' && key==='semester_details')
+    || row[key]===null || (typeof row[key]==='string' && row[key].length<=330000
     && (!backupIDs.has(key) || idPattern.test(row[key]))))) return false;
   if (table==='records') {
     if (row.type==='appearance' && row.id!==appearanceRecordId) return false;
@@ -79,6 +81,9 @@ async function workspaceBackupAPI(request,url,env,identity) {
   for (const [name,fields] of Object.entries(workspaceBackupSchema)) {
     const rows=backup.tables?.[name];
     if (name==='custom_columns' && Array.isArray(rows)) for (const row of rows) {if (row && typeof row==='object' && !Array.isArray(row) && !Object.hasOwn(row,'is_url')) row.is_url=0;}
+    if (name==='section_shares' && Array.isArray(rows)) for (const row of rows) {
+      if (row && typeof row==='object' && !Array.isArray(row) && !Object.hasOwn(row,'semester_details')) row.semester_details=0;
+    }
     if (name==='records' && Array.isArray(rows)) {
       for (const row of rows) if (row?.type==='milestone') row.type='projectTask';
     }

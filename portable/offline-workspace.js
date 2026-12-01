@@ -214,7 +214,7 @@ workspaceOffline=(()=>{
       const onlineOnly=[
         ...(view==='Notes'?[]:['#add']),'#add-module','#edit-desk-profile','#open-appearance','#theme-shortcut','#delete-record','#delete-dialog [type="submit"]',
         '[data-workspace-tools]','[data-calendar-service]','[data-push-action]','[data-share-record]','[data-share-table]',
-        '[data-open-shared]','[data-copy-share]','#shared-preview-edit','[data-add-grade]',
+        '[data-open-shared]','[data-copy-share]','#shared-preview-edit','#share-copy-dialog button[type="submit"]','[data-add-grade]',
         '[data-habit-minutes]','[data-manage-habit]','[data-add-phase-field]','[data-module-settings]','[data-rename-module]','.settings-links a','.signout button',
         '#workspace-tools :is(button,input,select):not(#workspace-tools-close)', '#workspace-tools [type="file"]',
         '#appearance-dialog button:not([type="button"])','#custom-editor button:not(#custom-cancel)',

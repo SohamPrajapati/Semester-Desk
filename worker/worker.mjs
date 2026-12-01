@@ -242,11 +242,14 @@ const validEmail = value => value.length<=254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.te
 
 const shareableRecordSQL=shareRecordKinds.map(kind=>"'"+kind+"'").join(',');
 const editableRecordSQL=[...shareEditorKinds].map(kind=>"'"+kind+"'").join(',');
-function bundleMemberSQL(child) {
-  const moduleProjects="SELECT project.id FROM records project WHERE project.owner=root.owner AND project.parent=root.id AND project.type='project'";
+function bundleMemberSQL(child,semesterDetails='share.semester_details=1') {
+  const modules="SELECT module.id FROM records module WHERE module.owner=root.owner AND module.type='module' AND "+
+    "(module.id=root.id OR (root.type='semester' AND module.parent=root.id))";
+  const moduleProjects="SELECT project.id FROM records project WHERE project.owner=root.owner AND project.type='project' AND project.parent IN ("+modules+")";
   return `(
-    (root.type='module' AND (
-      (${child}.parent=root.id AND ${child}.type IN ('assignment','assessment','class','gradeComponent','note','study','revision','project'))
+    (root.type='semester' AND ${child}.type='module' AND ${child}.parent=root.id)
+    OR ((root.type='module' OR (root.type='semester' AND ${semesterDetails})) AND (
+      (${child}.parent IN (${modules}) AND ${child}.type IN ('assignment','assessment','class','note','study','revision','project'))
       OR (${child}.type='projectTask' AND ${child}.parent IN (${moduleProjects}))
       OR (${child}.type='note' AND ${child}.project_id IN (${moduleProjects}))
     ))
@@ -269,7 +272,7 @@ async function handleSharing(request,url,db,owner,email) {
   if (request.method==='GET') {
     const [outgoing,incoming,tables,outgoingTables,incomingTables] = await db.batch([
       db.prepare(
-        `SELECT share.id,share.recipient_email,share.permission,root.title,root.type
+        `SELECT share.id,share.recipient_email,share.permission,share.semester_details,root.title,root.type
           FROM section_shares share JOIN records root ON root.owner=share.owner AND root.id=share.record_id
           WHERE share.owner=? AND root.type IN (${shareableRecordSQL})`
       ).bind(owner),
@@ -289,11 +292,8 @@ async function handleSharing(request,url,db,owner,email) {
           JOIN records root ON root.owner=share.owner AND root.id=share.record_id
           LEFT JOIN records profile ON profile.owner=share.owner AND profile.id='${profileRecordId}' AND profile.type='profile'
           LEFT JOIN records child ON child.owner=root.owner AND (
-            (child.parent=root.id AND (
-              (root.type='module' AND child.type IN ('assignment','assessment','class')) OR
-              (root.type='project' AND child.type='projectTask') OR
-              (root.type='semester' AND child.type='module')
-            )) OR (child.id=root.id AND root.type NOT IN ('semester','module','project','note'))
+            (child.type IN ('module','assignment','assessment','class','projectTask') AND ${bundleMemberSQL('child')})
+            OR (child.id=root.id AND root.type NOT IN ('semester','module','project','note'))
           )
           WHERE share.recipient_email=? AND share.owner<>? AND root.type IN (${shareableRecordSQL})
           ORDER BY root.title,share.id,child.date,child.time,child.title`
@@ -366,9 +366,9 @@ async function handleSharing(request,url,db,owner,email) {
   const args=[JSON.stringify(requested),owner,owner];
   const grants=await db.batch([
     db.prepare(selection+`
-      INSERT INTO section_shares (id,owner,record_id,recipient_email,permission)
-      SELECT share_id,?,id,?,? FROM owned WHERE kind='record' AND (SELECT COUNT(*) FROM owned)=?
-      ON CONFLICT(owner,record_id,recipient_email) DO UPDATE SET permission=excluded.permission`
+      INSERT INTO section_shares (id,owner,record_id,recipient_email,permission,semester_details)
+      SELECT share_id,?,id,?,?,1 FROM owned WHERE kind='record' AND (SELECT COUNT(*) FROM owned)=?
+      ON CONFLICT(owner,record_id,recipient_email) DO UPDATE SET permission=excluded.permission,semester_details=excluded.semester_details`
     ).bind(...args,owner,recipient,permission,requested.length),
     db.prepare(selection+`
       INSERT INTO table_shares (id,owner,table_id,recipient_email)
@@ -382,18 +382,21 @@ async function handleSharing(request,url,db,owner,email) {
 
 async function openSharedBundle(db,id,visitor,email) {
   const scope='FROM section_shares share JOIN records root ON root.owner=share.owner AND root.id=share.record_id';
-  const grant="WHERE share.id=? AND share.recipient_email=? AND share.owner<>? AND root.type IN ('module','project')";
+  const grant="WHERE share.id=? AND share.recipient_email=? AND share.owner<>? AND root.type IN ('semester','module','project')";
   const [roots,items]=await db.batch([
-    db.prepare(`SELECT root.id,root.title,root.type,root.format,root.weekday,root.time,root.body,share.permission
+    db.prepare(`SELECT root.id,root.title,root.type,root.format,root.weekday,root.time,root.body,share.permission,share.semester_details
       ${scope} ${grant}`).bind(id,email,visitor),
     db.prepare(`SELECT child.id,child.parent,child.project_id,child.type,child.title,child.date,child.time,
-      child.end_time,child.weekday,child.location,child.repeat,child.format,child.body
+      child.end_time,child.weekday,child.location,child.repeat,child.format,child.body,
+      (SELECT format FROM records WHERE owner=child.owner AND id=child.parent AND type='module') AS module_format
       ${scope} JOIN records child ON child.owner=root.owner AND ${bundleMemberSQL('child')}
       ${grant} ORDER BY child.date,child.time,child.title`).bind(id,email,visitor)
   ]);
   if (!roots.results.length) return fail('This bundle is no longer shared with you.',404);
-  const {permission,...root}=roots.results[0];
-  return json({root,permission,items:items.results});
+  const {permission,semester_details,...root}=roots.results[0];
+  const details=root.type!=='semester' || Boolean(semester_details);
+  return json({root:stripSharedGrades(root),permission,details,items:items.results.map(item=>
+    details?stripSharedGrades(item):{id:item.id,parent:item.parent,type:item.type,title:item.title,format:item.format})});
 }
 async function openSharedItem(request,url,db,visitor,email) {
   if (request.method!=='GET') return fail('Method unavailable.',405);

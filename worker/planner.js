@@ -107,13 +107,22 @@ function projectTaskButton(task) {
 function projectPhaseView(project,phases,tasks) {
   const group=(title,id,items)=>{
     const complete=items.filter(item=>item.format==='done').length;
-    return '<details class="phase-group"'+projectDisclosure(project.id+'-'+(id || 'unassigned'),true)+'><summary><span><strong>'+escape(title)+'</strong><small>'+
-      complete+' of '+items.length+' done</small></span><progress aria-label="'+escape(title)+' progress" value="'+complete+'" max="'+Math.max(1,items.length)+'"></progress></summary>'+
+    const status=!items.length?'empty':complete===items.length?'done':complete || items.some(item=>item.format==='doing')?'doing':'todo';
+    const next=items.find(item=>item.format!=='done' && item.date)?.date;
+    const icon=status==='done'?'check':id?'phases':'Projects';
+    return '<details class="phase-group" data-phase-status="'+status+'"'+projectDisclosure(project.id+'-'+(id || 'unassigned'),true)+
+      '><summary><span class="phase-icon" aria-hidden="true">'+deskIcon(icon)+'</span><span class="phase-summary"><strong>'+escape(title)+'</strong>'+
+      '<small>'+(items.length?complete+' of '+items.length+' done':'No tasks yet')+
+      (next?' <span class="phase-next">Next due '+escape(shortDay(next))+'</span>':'')+'</small></span>'+
+      '<span class="phase-progress">'+(items.length?'<progress aria-label="'+escape(title)+' progress" value="'+complete+
+      '" max="'+items.length+'"></progress>':'')+'</span><span class="phase-expand" aria-hidden="true">'+deskIcon('chevron')+'</span></summary>'+
+      '<div class="phase-content">'+
       items.map(item=>'<div class="row phase-task"><input type="checkbox" class="check" data-planned="true" data-check="'+item.id+
         '" data-date="'+(item.date || '')+'" aria-label="Complete '+escape(item.title)+'"'+(item.format==='done'?' checked':'')+
         '><div class="row-info">'+projectTaskButton(item)+(item.date?'<small>'+escape(dayLabel(item.date))+'</small>':'')+
         '</div>'+(item.format==='doing'?'<span class="desk-chip">In progress</span>':'')+'</div>').join('')+
-      '<button class="small phase-task-add" data-new="projectTask" data-parent="'+project.id+'" data-phase="'+id+'">+ Add task</button></details>';
+      '<button type="button" class="desk-link phase-task-add" data-new="projectTask" data-parent="'+project.id+'" data-phase="'+id+
+      '">'+deskIcon('add')+' Add task</button></div></details>';
   };
   const names=new Set(phases.map(phase=>phase.id));
   const unassigned=tasks.filter(task=>!names.has(dataFor(task).phase));

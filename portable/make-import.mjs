@@ -9,7 +9,7 @@ const ownerMap = JSON.parse(await readFile(mappingFile,'utf8'));
 const fields = {
   records:['owner','id','parent','type','title','date','time','repeat','format','location','weekday','end_time','project_id','body'],
   completions:['owner','record_id','occurrence'],
-  section_shares:['id','owner','record_id','recipient_email','permission']
+  section_shares:['id','owner','record_id','recipient_email','permission','semester_details']
 };
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const encoder = new TextEncoder();
@@ -57,6 +57,7 @@ for (const [table,columns] of Object.entries(fields)) {
     if (table!=='records' && !inserted.has(row.owner+'/'+row.record_id)) throw new Error('Export has a missing referenced record.');
     statements.push('INSERT INTO '+table+' ('+columns.join(',')+') VALUES ('+columns.map(key=>{
       if (key==='permission') return sqlText(row[key] ?? 'viewer');
+      if (key==='semester_details') return row[key]===1 || row[key]==='1'?'1':'0';
       if (key==='owner' && !row.owner) throw new Error('Missing record owner.');
       if (!Object.hasOwn(row,key)) throw new Error('Incomplete '+table+' row.');
       return sqlText(row[key]);
