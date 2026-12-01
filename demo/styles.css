@@ -1,0 +1,17 @@
+.demo-banner {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:6px 12px;
+  padding:8px clamp(12px,3vw,26px);
+  border-bottom:1px solid var(--line);
+  background:var(--highlight);
+  color:var(--accent-ink);
+}
+.demo-banner p {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 9px;font-size:.8125rem}
+.demo-banner span {color:var(--muted)}
+.demo-banner button {min-height:32px}
+[data-demo] :is([data-share-record],[data-share-table],[data-workspace-tools],[data-inbox-settings],
+  [data-encrypt-diary],[data-lock-diary],[data-sharing-tab="compose"],[data-sharing-tab="sent"],
+  [data-copy-share],[data-table-create]) {display:none!important}

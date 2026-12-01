@@ -671,11 +671,12 @@ function render() {
   workspaceOffline?.updateControls();
   refreshDeskHistory();
 }
+let requestWorkspace=(path,options)=>fetch('/api/workspace'+path,{cache:'no-store',...options});
 async function api(path='', options={}) {
   if (workspaceOffline?.queueWrite(path,options)) return {ok:true};
   let response;
   try {
-    response=await fetch('/api/workspace'+path, {cache:'no-store',...options});
+    response=await requestWorkspace(path,options);
   } catch (error) {
     if (options.method && options.method!=='GET' && workspaceOffline) {
       try {

@@ -21,7 +21,23 @@ const fontStyles=(await Promise.all([
     ';font-display:swap;src:url(data:font/woff2;base64,'+asset.toString('base64')+') format("woff2")}';
 }))).join('\n');
 const page = html.replace('</style>',fontStyles+polish+design+'</style>')+[rich,planner,shareConfig,sharing,reminders,calendarExport,diaryProtection,workspaceTools,habits,extras,icons,semester,resource,navigation,client,tablesUI,tablesTools,listOrder,listUI,inbox].join('\n')+'</script></body></html>';
-if (emailAuth) {
+if (process.argv.includes('--demo')) {
+  const [sample,adapter,styles,icon]=await Promise.all(
+    ['demo/sample.js','demo/workspace.js','demo/styles.css','portable/favicon.svg'].map(path=>readFile(path,'utf8')));
+  const security="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+  const banner='<div class="demo-banner"><p><strong>Demo workspace</strong><span>Sample data. Edits stay in this browser.</span></p>'+
+    '<button type="button" class="small" id="reset-demo">Reset demo</button></div>';
+  const demoPage=page.replace('<title>Semester Desk</title>',
+    '<meta http-equiv="Content-Security-Policy" content="'+security+'"><title>Semester Desk Demo</title>'+
+    '<link rel="icon" href="data:image/svg+xml;base64,'+Buffer.from(icon).toString('base64')+'">')
+    .replace('</style>',styles+'</style>')
+    .replace('<body>','<body data-demo>')
+    .replace('</header>\n<main>','</header>'+banner+'\n<main>')
+    .replace('</script></body>',sample+'\n'+adapter+'\n</script></body>');
+  await mkdir('dist/demo',{recursive:true});
+  await writeFile('dist/demo/index.html',demoPage);
+  await writeFile('dist/demo/.nojekyll','');
+} else if (emailAuth) {
   await mkdir('portable/dist',{recursive:true});
   const [account,link,portal,portalCSS,passkeys,passkeyClient,passkeyLibrary]=await Promise.all([
     'portable/account.mjs','portable/email-link.mjs','portable/account-pages.mjs','portable/account-pages.css',

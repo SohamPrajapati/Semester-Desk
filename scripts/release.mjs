@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const files=['.gitignore','README.md','LICENSE','THIRD-PARTY-NOTICES.md','build.mjs','package.json','package-lock.json','drizzle/meta/_journal.json'];
 const directories=[
+  ['demo',/^[\w-]+\.(?:js|css)$/],
   ['worker',/^[\w-]+\.(?:js|mjs|css|html)$/],
   ['worker/fonts',/^(?:dm-sans|dm-serif-display|google-sans)[\w-]*\.(?:woff2|txt)$/],
   ['portable',/^(?:[\w-]+\.(?:js|mjs|css)|README\.md|app-icon\.png|favicon\.svg|wrangler\.example\.jsonc)$/],
@@ -69,6 +70,7 @@ if (args[0]==='--export') {
   command('git',['check-ref-format','--branch',branch]);
   command('npm',['run','build:email'],{stdio:'inherit'});
   command(process.execPath,['--check','portable/dist/index.mjs'],{stdio:'inherit'});
+  command('npm',['run','build:demo'],{stdio:'inherit'});
   const git=(params,cwd=root)=>command('git',['-c','credential.helper=','-c','credential.helper=!gh auth git-credential',...params],{cwd});
   const checkout=await mkdtemp(join(tmpdir(),'semester-desk-source-'));
   try {
@@ -77,6 +79,8 @@ if (args[0]==='--export') {
     if (settings.publishedCommit && settings.publishedCommit!==head)
       throw Error('GitHub has commits outside the last release. Review them before publishing this working copy.');
     await exportSource(checkout);
+    await mkdir(join(checkout,'docs'),{recursive:true});
+    for (const file of ['index.html','.nojekyll']) await copyFile(join(root,'dist/demo',file),join(checkout,'docs',file));
     git(['add','--all'],checkout);
     if (git(['status','--porcelain'],checkout).trim()) {
       const account=JSON.parse(command('gh',['api','user']));

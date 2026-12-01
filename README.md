@@ -2,6 +2,8 @@
 
 A self-hostable university planner with semesters, coursework, assessments, projects, notes, and private diary entries. Built with AI assistance and maintained by **Soham Prajapati**.
 
+**[Try the interactive demo](https://sohamprajapati.github.io/Semester-Desk/)**. Explore a fictional student’s workspace, add a task, or edit a note. Demo changes are stored in your browser. Use **Reset demo** to restore the sample workspace.
+
 - Keep deadlines, classes, study sessions, and projects in one workspace.
 - Share complete modules or projects with invited friends.
 - Find received shares by sender or type and copy missing items into your workspace.
@@ -36,7 +38,9 @@ Authenticate GitHub CLI and Wrangler locally, then run:
 npm run release -- "Describe the update"
 ```
 
-The release builds the app, publishes a source-only commit to GitHub, then deploys that working copy to Cloudflare. Add `--source-only` before the commit message to publish without deploying. The export excludes the local deployment configuration, database files, hosting identifiers, and packaged output.
+The release builds the app, publishes the source and the static demo to GitHub, then deploys that working copy to Cloudflare. Add `--source-only` before the commit message to publish to GitHub without deploying the app. The export excludes local deployment configuration, database files, and hosting identifiers.
+
+Run `npm run build:demo` to build the standalone demo in `dist/demo`. Releases regenerate it in `docs` for GitHub Pages.
 
 ## License
 
