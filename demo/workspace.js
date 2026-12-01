@@ -210,5 +210,6 @@ $('#reset-demo').addEventListener('click',()=>{
     const keys=Object.keys(localStorage).filter(key=>key.startsWith(prefix));
     for (const key of [demoStateKey,'semester-desk-seen-shares:'+demoWorkspace,...keys]) localStorage.removeItem(key);
   } catch {}
-  location.replace(location.pathname);
+  history.replaceState(null,'',location.pathname);
+  location.reload();
 });

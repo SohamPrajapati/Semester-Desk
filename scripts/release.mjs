@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const files=['.gitignore','README.md','LICENSE','THIRD-PARTY-NOTICES.md','build.mjs','package.json','package-lock.json','drizzle/meta/_journal.json'];
 const directories=[
-  ['demo',/^[\w-]+\.(?:js|css)$/],
+  ['demo',/^(?:[\w-]+\.(?:js|css)|wrangler\.jsonc)$/],
   ['worker',/^[\w-]+\.(?:js|mjs|css|html)$/],
   ['worker/fonts',/^(?:dm-sans|dm-serif-display|google-sans)[\w-]*\.(?:woff2|txt)$/],
   ['portable',/^(?:[\w-]+\.(?:js|mjs|css)|README\.md|app-icon\.png|favicon\.svg|wrangler\.example\.jsonc)$/],
@@ -95,11 +95,15 @@ if (args[0]==='--export') {
   } finally {await rm(checkout,{recursive:true,force:true});}
   if (!args.includes('--source-only')) {
     const env=settings.wranglerConfigHome?{...process.env,XDG_CONFIG_HOME:settings.wranglerConfigHome}:process.env;
-    try {
-      const deploy=command(settings.wrangler || 'wrangler',['deploy','--config','portable/wrangler.jsonc'],{env,stdio:['ignore','pipe','pipe']});
-      console.log(deploy.split('\n').filter(line=>/^(Uploaded|Deployed|Current Version ID:)/.test(line)).join('\n'));
-    } catch {
-      throw Error('The source was published. Cloudflare rejected the deployment. Check the Worker configuration and local Wrangler sign-in, then retry.');
+    const deployments=[['app','portable/wrangler.jsonc']];
+    if (settings.deployDemo===true) deployments.push(['demo','demo/wrangler.jsonc']);
+    for (const [label,config] of deployments) {
+      try {
+        const deploy=command(settings.wrangler || 'wrangler',['deploy','--config',config],{env,stdio:['ignore','pipe','pipe']});
+        console.log(deploy.split('\n').filter(line=>/^(Uploaded|Deployed|Current Version ID:)/.test(line)).join('\n'));
+      } catch {
+        throw Error('The source was published. Cloudflare rejected the '+label+' deployment. Check the Worker configuration and local Wrangler sign-in, then retry.');
+      }
     }
   }
 }

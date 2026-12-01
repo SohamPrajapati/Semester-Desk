@@ -2,7 +2,7 @@
 
 A self-hostable university planner with semesters, coursework, assessments, projects, notes, and private diary entries. Built with AI assistance and maintained by **Soham Prajapati**.
 
-**[Try the interactive demo](https://sohamprajapati.github.io/Semester-Desk/)**. Explore a fictional student’s workspace, add a task, or edit a note. Demo changes are stored in your browser. Use **Reset demo** to restore the sample workspace.
+**[Try the interactive demo](https://semester-desk-demo.sdesk.workers.dev/)**. Explore a fictional student’s workspace, add a task, or edit a note. Demo changes are stored in your browser. Use **Reset demo** to restore the sample workspace.
 
 - Keep deadlines, classes, study sessions, and projects in one workspace.
 - Share complete modules or projects with invited friends.
@@ -40,7 +40,7 @@ npm run release -- "Describe the update"
 
 The release builds the app, publishes the source and the static demo to GitHub, then deploys that working copy to Cloudflare. Add `--source-only` before the commit message to publish to GitHub without deploying the app. The export excludes local deployment configuration, database files, and hosting identifiers.
 
-Run `npm run build:demo` to build the standalone demo in `dist/demo`. Releases regenerate it in `docs` for GitHub Pages.
+Run `npm run build:demo` to build the standalone demo in `dist/demo`. Releases also regenerate it in `docs` for repositories using GitHub Pages. Set `"deployDemo": true` in your local release settings to deploy the demo to a separate, static Cloudflare Worker on each full release.
 
 ## License
 
