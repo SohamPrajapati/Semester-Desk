@@ -3,6 +3,84 @@ const dialogStack=[];
 let retiringDialog=false;
 let freshDeskSession=false;
 let lastLibraryView=null;
+let pendingDeskLink;
+let linkedTableRow;
+
+function deskLinkFor(data) {
+  if (data.jumpModule || data.moduleDetails)
+    return {desk:'University',module:data.jumpModule || data.moduleDetails,...(data.moduleItem?{item:data.moduleItem}:{})};
+  if (data.jumpProject) return {desk:'Projects',project:data.jumpProject};
+  if (data.openProjectNote || data.selectDocument)
+    return {desk:data.selectDocument && view==='Diary'?'Diary':'Notes',document:data.openProjectNote || data.selectDocument};
+  if (data.openProjectTable || data.tablePick || data.customJump)
+    return {desk:'Tables',table:data.openProjectTable || data.tablePick || data.customJump,...(data.customJump?{row:data.id}:{})};
+  if (data.openDate) return {desk:'Calendar',date:data.openDate};
+  if (data.allTasks==='open') return {desk:'Today',tasks:'all'};
+  if (data.openShared) return {desk:'Sharing',share:data.openShared,kind:data.shareKind};
+  if (deskViews.has(data.view)) return {desk:data.view,...(data.academicFilter?{academic:data.academicFilter}:{})};
+}
+
+function middleClickDestination(event) {
+  if (event.button!==1) return;
+  const control=event.target.closest('button:not(:disabled)');
+  if (!control) return;
+  const destination=deskLinkFor(control.dataset);
+  if (!destination) return;
+  event.preventDefault();
+  if (event.type==='auxclick') {
+    const url=new URL(location.pathname,location.origin);
+    url.hash=new URLSearchParams(destination).toString();
+    window.open(url.href,'_blank','noopener');
+  }
+}
+document.addEventListener('mousedown',middleClickDestination);
+document.addEventListener('auxclick',middleClickDestination);
+
+function readDeskLink(hash) {
+  const params=new URLSearchParams(hash.slice(1));
+  const desk=params.get('desk');
+  if (!deskViews.has(desk)) return;
+  const id=key=>{
+    const value=params.get(key) || '';
+    return /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(value)?value:'';
+  };
+  const date=params.get('date') || '';
+  const calendarDate=/^\d{4}-\d{2}-\d{2}$/.test(date)?utc(date):null;
+  return {desk,module:id('module'),item:id('item'),project:id('project'),document:id('document'),table:id('table'),row:id('row'),
+    date:calendarDate && Number.isFinite(calendarDate.getTime()) && calendarDate.toISOString().slice(0,10)===date?date:'',
+    tasks:params.get('tasks')==='all',academic:params.get('academic'),share:id('share'),kind:params.get('kind')};
+}
+function applyDeskLink(link) {
+  if (!link || (workspaceOffline?.limited && !workspaceOffline.offlineViews.has(link.desk))) return;
+  view=link.desk;
+  showAllTasks=view==='Today' && link.tasks;
+  if (view==='Projects' && byId(link.project)?.type==='project') {
+    filters.activeProject=link.project;
+    projectDetail=true;
+  }
+  if ((view==='Notes' && byId(link.document)?.type==='note') || (view==='Diary' && link.document)) {
+    rememberLibraryDocument(link.document);
+  }
+  if (view==='Calendar' && link.date) {
+    selected=link.date;
+    month=selected.slice(0,7);
+    filters.calendarLayout='week';
+  }
+  if (view==='Tables' && link.table) {
+    selectCustomTable(link.table);
+    linkedTableRow=link.row;
+  }
+  if (view==='Deadlines') focusAcademicDeadlines(link.academic);
+  const module=byId(link.module);
+  if (view==='University' && module?.type==='module') {
+    filters.universitySemester=module.parent;
+    return ()=>{
+      const item=byId(link.item);
+      moduleDetails(module.id,item?.parent===module.id?item.id:'');
+    };
+  }
+  if (view==='Sharing' && link.share) return ()=>openSharedPreview(link.share,link.kind);
+}
 
 function focusCalendarToday() {
   selected=today;
@@ -159,6 +237,8 @@ function initializeLightDismiss() {
   },true);
 }
 function initializeDeskHistory() {
+  pendingDeskLink=readDeskLink(location.hash);
+  if (pendingDeskLink) history.replaceState(null,'',location.pathname+location.search);
   const state=history.state?.semesterDesk;
   freshDeskSession=!state?.screen;
   if (state && (!workspaceOffline?.limited || state.screen?.view==='Diary' ||

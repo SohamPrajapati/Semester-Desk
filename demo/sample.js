@@ -38,7 +38,7 @@ function sampleWorkspace(date) {
     record(31,'assignment','Usability test plan',{parent:design,date:relative(4),time:'17:00',body:body({estimate:75})}),
     record(32,'assignment','Subnetting practice',{parent:networks,date:relative(2),time:'20:00',body:body({estimate:50})}),
     record(33,'assessment','In-class quiz 1',{parent:database,date:relative(-1),time:'10:00',body:body({result:{kind:'weighted',score:null,weight:25}})}),
-    record(34,'assessment','Final exam',{parent:networks,date:relative(10),time:'09:00',location:'Exam hall',body:body({result:{kind:'map',scale:'btu',grade:null}})}),
+    record(34,'assessment','Final exam',{parent:networks,date:relative(1),time:'09:00',location:'Exam hall',body:body({result:{kind:'map',scale:'btu',grade:null}})}),
     record(35,'assessment','In-class quiz 2',{parent:database,date:relative(6),time:'11:30',body:body({result:{kind:'weighted',score:null,weight:25}})}),
     record(41,'project','Campus Room Finder',{parent:design,body:body({phases:[{id:plan,title:'Research and design'},{id:test,title:'Prototype and test'}]})}),
     record(42,'projectTask','Interview two students',{parent:project,format:'done',date:relative(-2),body:body({phase:plan,estimate:45})}),

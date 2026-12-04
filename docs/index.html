@@ -241,7 +241,7 @@ body[data-view=Today]:has([data-all-tasks=back]) main>.top{display:flex}
 .today-week button{display:grid;justify-items:center;align-content:start;gap:1px;border:0;border-radius:6px;background:none;color:inherit;font-size:12px;min-width:0;padding:4px 0}
 .today-week button[aria-current=date]{background:var(--highlight);color:var(--accent-ink);font-weight:700}
 .week-dot{width:4px;height:4px;border-radius:50%;background:var(--accent-ink)}
-.next-assessment{display:grid;gap:2px;background:var(--canvas);border-radius:6px;padding:6px 8px;font-size:12px}
+.week-dot-exam{background:var(--soon-ink);width:6px;height:6px;transform:rotate(45deg);border-radius:1px}
 .desk-chip{display:inline-block;background:var(--highlight);color:var(--accent-ink);border-radius:5px;padding:2px 6px;font-size:11px;white-space:nowrap}
 .module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .module-card{display:grid;justify-items:start;align-content:start;gap:5px;overflow-wrap:anywhere}
@@ -499,6 +499,7 @@ h1{font-family:var(--heading-font);font-weight:400;letter-spacing:-.015em}
 .deadline-types{margin-bottom:9px}
 .deadline-status{display:inline-flex;padding:3px 7px;border-radius:6px;background:var(--canvas);color:var(--muted);font-weight:650;font-size:.8125rem}
 .deadline-status[data-status="Done"]{background:var(--done-bg);color:var(--done-ink)}
+.deadline-status[data-status="Scheduled"]{background:var(--study-bg);color:var(--study-ink)}
 .deadline-status:is([data-status="Due today"],[data-status="Grade needed"]){background:var(--soon-bg);color:var(--soon-ink)}
 .deadline-status[data-status="Overdue"]{background:var(--danger-fill);color:var(--danger-ink)}
 tr:is([data-assessment-state="graded"],[data-assessment-state="past"])>td{background:var(--canvas);color:var(--muted)}
@@ -689,6 +690,15 @@ tr[data-assessment-state="grade-needed"]>td{background:color-mix(in srgb,var(--p
 .today-board [data-tone=study]{--category:var(--study-ink);--category-bg:var(--study-bg)}
 .today-board [data-tone=done]{--category:var(--done-ink);--category-bg:var(--done-bg)}
 .today-board [data-tone=soon]{--category:var(--soon-ink);--category-bg:var(--soon-bg)}
+.today-board [data-tone=assessment]{--category:var(--soon-ink);--category-bg:var(--paper)}
+.today-assessments{background:var(--soon-bg);border-color:color-mix(in srgb,var(--soon-ink) 44%,var(--line));border-inline-start:4px solid var(--soon-ink)}
+.today-grid .today-assessments .section-head h2 svg{color:var(--soon-ink)}
+.today-academic-row{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:3px 8px;align-items:start;padding:9px 0;border-top:1px solid var(--line)}
+.today-academic-row p{grid-column:1/-1;margin:0;color:var(--muted);font-size:.875rem;overflow-wrap:anywhere}
+.today-academic-name{display:grid;min-width:0;gap:2px;overflow-wrap:anywhere}
+.today-academic-name .desk-link{display:block;white-space:normal;font-size:.9375rem;color:var(--ink);padding:1px 0}
+.today-academic-name small{font-size:.8125rem;color:var(--muted)}
+.today-academic-row .today-pill{margin-top:3px;font-size:.75rem}
 .today-task-check{display:flex;align-items:center;gap:8px;min-width:0;flex:1;margin:0}
 .today-row-action{display:inline-grid;place-items:center;min-height:30px;padding:4px}
 .today-group{font-weight:650;color:var(--muted);font-size:.75rem;margin:6px 0 0}
@@ -3495,6 +3505,84 @@ const dialogStack=[];
 let retiringDialog=false;
 let freshDeskSession=false;
 let lastLibraryView=null;
+let pendingDeskLink;
+let linkedTableRow;
+
+function deskLinkFor(data) {
+  if (data.jumpModule || data.moduleDetails)
+    return {desk:'University',module:data.jumpModule || data.moduleDetails,...(data.moduleItem?{item:data.moduleItem}:{})};
+  if (data.jumpProject) return {desk:'Projects',project:data.jumpProject};
+  if (data.openProjectNote || data.selectDocument)
+    return {desk:data.selectDocument && view==='Diary'?'Diary':'Notes',document:data.openProjectNote || data.selectDocument};
+  if (data.openProjectTable || data.tablePick || data.customJump)
+    return {desk:'Tables',table:data.openProjectTable || data.tablePick || data.customJump,...(data.customJump?{row:data.id}:{})};
+  if (data.openDate) return {desk:'Calendar',date:data.openDate};
+  if (data.allTasks==='open') return {desk:'Today',tasks:'all'};
+  if (data.openShared) return {desk:'Sharing',share:data.openShared,kind:data.shareKind};
+  if (deskViews.has(data.view)) return {desk:data.view,...(data.academicFilter?{academic:data.academicFilter}:{})};
+}
+
+function middleClickDestination(event) {
+  if (event.button!==1) return;
+  const control=event.target.closest('button:not(:disabled)');
+  if (!control) return;
+  const destination=deskLinkFor(control.dataset);
+  if (!destination) return;
+  event.preventDefault();
+  if (event.type==='auxclick') {
+    const url=new URL(location.pathname,location.origin);
+    url.hash=new URLSearchParams(destination).toString();
+    window.open(url.href,'_blank','noopener');
+  }
+}
+document.addEventListener('mousedown',middleClickDestination);
+document.addEventListener('auxclick',middleClickDestination);
+
+function readDeskLink(hash) {
+  const params=new URLSearchParams(hash.slice(1));
+  const desk=params.get('desk');
+  if (!deskViews.has(desk)) return;
+  const id=key=>{
+    const value=params.get(key) || '';
+    return /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(value)?value:'';
+  };
+  const date=params.get('date') || '';
+  const calendarDate=/^\d{4}-\d{2}-\d{2}$/.test(date)?utc(date):null;
+  return {desk,module:id('module'),item:id('item'),project:id('project'),document:id('document'),table:id('table'),row:id('row'),
+    date:calendarDate && Number.isFinite(calendarDate.getTime()) && calendarDate.toISOString().slice(0,10)===date?date:'',
+    tasks:params.get('tasks')==='all',academic:params.get('academic'),share:id('share'),kind:params.get('kind')};
+}
+function applyDeskLink(link) {
+  if (!link || (workspaceOffline?.limited && !workspaceOffline.offlineViews.has(link.desk))) return;
+  view=link.desk;
+  showAllTasks=view==='Today' && link.tasks;
+  if (view==='Projects' && byId(link.project)?.type==='project') {
+    filters.activeProject=link.project;
+    projectDetail=true;
+  }
+  if ((view==='Notes' && byId(link.document)?.type==='note') || (view==='Diary' && link.document)) {
+    rememberLibraryDocument(link.document);
+  }
+  if (view==='Calendar' && link.date) {
+    selected=link.date;
+    month=selected.slice(0,7);
+    filters.calendarLayout='week';
+  }
+  if (view==='Tables' && link.table) {
+    selectCustomTable(link.table);
+    linkedTableRow=link.row;
+  }
+  if (view==='Deadlines') focusAcademicDeadlines(link.academic);
+  const module=byId(link.module);
+  if (view==='University' && module?.type==='module') {
+    filters.universitySemester=module.parent;
+    return ()=>{
+      const item=byId(link.item);
+      moduleDetails(module.id,item?.parent===module.id?item.id:'');
+    };
+  }
+  if (view==='Sharing' && link.share) return ()=>openSharedPreview(link.share,link.kind);
+}
 
 function focusCalendarToday() {
   selected=today;
@@ -3651,6 +3739,8 @@ function initializeLightDismiss() {
   },true);
 }
 function initializeDeskHistory() {
+  pendingDeskLink=readDeskLink(location.hash);
+  if (pendingDeskLink) history.replaceState(null,'',location.pathname+location.search);
   const state=history.state?.semesterDesk;
   freshDeskSession=!state?.screen;
   if (state && (!workspaceOffline?.limited || state.screen?.view==='Diary' ||
@@ -3925,15 +4015,27 @@ function todayTaskRow(record) {
   const detail=[byId(record.parent)?.title,label[record.type],shortDay(date),
     record.repeat==='daily'?'Daily':record.repeat==='weekly'?'Weekly':''].filter(Boolean).join(' · ');
   const copy='<span class="today-row-text"><strong>'+escape(record.title)+'</strong><small>'+escape(detail)+'</small></span>';
-  const item=record.type==='assessment'?copy:
-    '<label class="today-task-check"><input type="checkbox" class="check" data-check="'+record.id+'" data-date="'+date+'"'+
+  const item='<label class="today-task-check"><input type="checkbox" class="check" data-check="'+record.id+'" data-date="'+date+'"'+
     (planned?' data-planned="true"':'')+(done?' checked':'')+'>'+copy+'</label>';
   return '<div class="today-board-row today-task-row">'+item+todayPill(done?'Done':'Due today',done?'done':'soon')+
     (record.time?'<span class="today-time">'+escape(record.time)+'</span>':'')+
     '<button type="button" class="desk-link today-row-action" data-edit="'+record.id+'" aria-label="Edit '+escape(record.title)+'">'+deskIcon('pencil')+'</button></div>';
 }
+function todayAcademicRow(record) {
+  const module=byId(record.parent);
+  const assessment=record.type==='assessment';
+  const when=record.date===today?'Today · ':record.date===shift(today,1)?'Tomorrow · ':'';
+  const detail=[when+shortDay(record.date),record.time && record.time+' Berlin time',record.location].filter(Boolean).join(' · ');
+  const kind=assessment?(assessmentFormat(record)==='MAP'?'Exam':assessmentFormat(record)==='MCA'?'Test':'Assessment'):'Assignment';
+  return '<div class="today-academic-row"><div class="today-academic-name">'+
+    (module?'<button type="button" class="desk-link" data-jump-module="'+module.id+'" data-module-item="'+record.id+'">'+escape(record.title)+'</button>':
+      '<strong>'+escape(record.title)+'</strong>')+
+    '<small>'+escape(module?.title || '')+'</small></div>'+todayPill(kind,assessment?'assessment':'soon')+
+    '<p><time datetime="'+escape(record.date+(record.time?'T'+record.time:''))+'">'+escape(detail)+'</time></p></div>';
+}
 function todayView() {
-  const due=itemsOn(today);
+  const dated=itemsOn(today);
+  const due=dated.filter(record=>['task','assignment','projectTask'].includes(record.type));
   const personalTasks=records.filter(record=>record.type==='task');
   if(showAllTasks) return '<section class="panel"><div class="section-head"><h2>Personal tasks</h2>'+
     '<button class="small" data-all-tasks="back">Back to Today</button></div>'+
@@ -3952,25 +4054,42 @@ function todayView() {
     ['task','assignment'].includes(r.type)&&r.repeat==='none'&&!completions.has(occurrenceKey(r.id,r.date)))).sort((a,b)=>a.date.localeCompare(b.date));
   const starts=habitMonday(today);
   const days=Array.from({length:7},(_,i)=>shift(starts,i));
-  const next=records.filter(r=>r.type==='assessment' && r.date>=today).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const tomorrow=shift(today,1);
+  const through=[tomorrow,days[6]].sort().at(-1);
+  const inDateOrder=(a,b)=>a.date.localeCompare(b.date) || (a.time || '99:99').localeCompare(b.time || '99:99') || a.title.localeCompare(b.title);
+  const assessments=records.filter(r=>r.type==='assessment' && r.date>=today).sort(inDateOrder);
+  const soon=assessments.filter(r=>r.date<=through);
+  const exams=soon.length?soon:assessments.slice(0,1);
+  const assessmentPanel=exams.length?'<section class="panel today-board today-assessments">'+
+    todayBoardHeading(soon.length?'Exams & tests':'Next assessment','University','data-view="Deadlines" data-academic-filter="assessment"','Assessments')+
+    exams.map(todayAcademicRow).join('')+'</section>':'';
+  const assignments=records.filter(r=>r.type==='assignment' && r.date>today && r.date<=shift(today,7) &&
+    !completions.has(occurrenceKey(r.id,r.date))).sort(inDateOrder);
+  const assignmentPanel=assignments.length?'<section class="panel today-board">'+
+    todayBoardHeading('Upcoming assignments','Deadlines','data-view="Deadlines" data-academic-filter="assignment"','All assignments')+
+    assignments.map(todayAcademicRow).join('')+'</section>':'';
   const schedule=scheduleForDashboard(new Date());
   const dueReviews=records.filter(r=>r.type==='revision'&&r.date<=today).length;
   const revisionPanel=dueReviews?'<section class="panel"><div class="section-head"><h2>Revision</h2><button class="desk-link" data-view="Revision">Open queue</button></div><p class="hint">'+
     dueReviews+(dueReviews===1?' review due':' reviews due')+'</p></section>':'';
-  const dueCount=due.filter(record=>record.type!=='study' && !(projectItem(record)?record.format==='done':completions.has(occurrenceKey(record.id,today)))).length;
-  const metrics=[['Due today',dueCount],['Classes',classes.length],['Study blocks',due.filter(record=>record.type==='study').length]];
+  const dueCount=due.filter(record=>!(projectItem(record)?record.format==='done':completions.has(occurrenceKey(record.id,today)))).length;
+  const metrics=[['Due today',dueCount],['Classes',classes.length],['Study blocks',dated.filter(record=>record.type==='study').length]];
   return '<section class="today-hero spotlight"><div><p>'+deskIcon('Calendar')+' '+escape(dayLabel(today))+'</p><h1>Today</h1><div id="today-next-class"'+(classSummary?'':' hidden')+'>'+classSummary+'</div></div>'+
     deskMetrics(metrics,'hero-metrics')+'</section>'+
-    '<div class="today-grid preview-boards"><div>'+
+    '<div class="today-grid preview-boards"><div>'+assessmentPanel+
     '<section class="panel today-board" id="today-schedule" data-schedule-date="'+schedule.date+'">'+dashboardScheduleMarkup(schedule)+'</section>'+
     '<section class="panel today-board">'+todayBoardHeading('Due today','check','data-all-tasks="open"','All tasks')+
-    (due.some(record=>record.type!=='study')?due.filter(record=>record.type!=='study').map(todayTaskRow).join(''):'<p class="empty">Nothing due today.</p>')+
-    '</section>'+(overdue.length?section('Overdue',overdue,''):'')+'</div><div>'+
+    (due.length?due.map(todayTaskRow).join(''):'<p class="empty">Nothing due today.</p>')+
+    '</section>'+assignmentPanel+(overdue.length?section('Overdue',overdue,''):'')+'</div><div>'+
     '<section class="panel"><div class="section-head"><h2>'+deskIcon('Plan')+'This week</h2><button class="desk-link" data-view="Calendar">Calendar</button></div>'+
-    '<div class="today-week">'+days.map((date,i)=>'<button type="button" data-open-date="'+date+'"'+
-    (date===today?' aria-current="date"':'')+'><small>'+habitDays[i]+'</small><span>'+Number(date.slice(8))+'</span>'+
-    (itemsOn(date).length?'<span class="week-dot"></span>':'')+'</button>').join('')+'</div>'+
-    (next?'<div class="next-assessment"><small>Next assessment · '+escape(dayLabel(next.date))+'</small><strong>'+escape(next.title)+'</strong></div>':'')+'</section>'+revisionPanel+
+    '<div class="today-week">'+days.map((date,i)=>{
+      const entries=calendarCounts(date);
+      const dot=entries.some(item=>item.key==='assessment')?
+        '<span class="week-dot week-dot-exam"><span class="screen-reader">Assessment scheduled</span></span>':
+        entries.length?'<span class="week-dot"></span>':'';
+      return '<button type="button" data-open-date="'+date+'"'+(date===today?' aria-current="date"':'')+
+        '><small>'+habitDays[i]+'</small><span>'+Number(date.slice(8))+'</span>'+dot+'</button>';
+    }).join('')+'</div></section>'+revisionPanel+
     habitCheckIns()+todayProject()+'</div></div>';
 }
 const calendarKinds = [
@@ -4102,7 +4221,7 @@ function universityView() {
     '</div></section><div class="semester-modules"><h2>Modules</h2>'+results+'</div>';
 }
 
-function moduleDetails(id) {
+function moduleDetails(id,itemId) {
   const subject=byId(id);
   if(subject?.type!=='module') return;
   openModuleId=id;
@@ -4136,6 +4255,7 @@ function moduleDetails(id) {
     '<button class="small" data-share-record="'+id+'">Share</button></div>';
   if(!dialog.open) dialog.showModal();
   workspaceOffline?.updateControls();
+  if (itemId) dialog.querySelector('[data-edit="'+itemId+'"]')?.closest('.row')?.scrollIntoView({block:'nearest'});
 }
 function table(headers, rows, title, renderHeader=escape, rowIds=[], orderScope='') {
   return '<div class="table-wrap" tabindex="0" role="region" aria-label="'+escape(title)+'"><table class="schedule" aria-label="'+escape(title)+'"><thead><tr>'
@@ -4157,6 +4277,7 @@ function pastAssessmentState(record) {
 const liveDeadlineStatus = record => {
   const assessment=pastAssessmentState(record);
   if (assessment) return {'graded':'Done','grade-needed':'Grade needed','past':'Past'}[assessment];
+  if (record.type==='assessment') return 'Scheduled';
   if (projectItem(record) ? record.format==='done' : completions.has(occurrenceKey(record.id,record.date))) return 'Done';
   if (record.date < today) return 'Overdue';
   return record.date===today ? 'Due today' : 'Upcoming';
@@ -4173,13 +4294,21 @@ const liveDeadlineColumns = [
   {key:'date',name:'Date',cell:r=>escape(r.date)},
   {key:'time',name:'Time',cell:r=>escape(r.time || '—')},
   {key:'context',name:'Module / project',cell:r=>escape(byId(r.parent)?.title || '—')},
-  {key:'title',name:'Deadline',cell:r=>escape(r.title)},
+  {key:'title',name:'Item',cell:r=>escape(r.title)},
   {key:'type',name:'Type',cell:r=>escape(label[r.type])},
   {key:'status',name:'Status',cell:r=>'<span class="deadline-status" data-status="'+liveDeadlineStatus(r)+'">'+liveDeadlineStatus(r)+'</span>'},
   {key:'location',name:'Location',cell:r=>escape(r.location || '—')},
   {key:'estimate',name:'Work estimate',cell:r=>liveEstimate(r)===null?'—':liveEstimate(r)+' min'}
 ];
 const deadlineOptions = {};
+function focusAcademicDeadlines(type) {
+  if (!['assignment','assessment'].includes(type)) return;
+  Object.keys(deadlineOptions).forEach(key=>delete deadlineOptions[key]);
+  deadlineOptions.typeFilter=type;
+  filters.deadlineSemester='';
+  filters.sort='asc';
+  deadlineLayout='upcoming';
+}
 let hiddenDeadlines = new Set();
 function restoreDeadlineColumns(saved) {
   const hidden=Array.isArray(saved)?liveDeadlineColumns.filter(column=>saved.includes(column.key)).map(column=>column.key):[];
@@ -4196,9 +4325,9 @@ function openDeadlineOptions(key) {
       select('sort','Date order',filters.sort,[['asc','Earliest first'],['desc','Latest first']]),
     time:field('timeFilter','Exact time (Berlin)',value('timeFilter'),'time'),
     context:select('context','Module or project',value('context'),contextOptions),
-    title:field('titleFilter','Deadline contains',value('titleFilter')),
+    title:field('titleFilter','Title contains',value('titleFilter')),
     type:select('typeFilter','Type',value('typeFilter'),[['','All types'],...academicOptions]),
-    status:select('statusFilter','Status',value('statusFilter'),[['','All statuses'],...['Due today','Upcoming','Overdue','Done','Grade needed','Past'].map(status=>[status,status])]),
+    status:select('statusFilter','Status',value('statusFilter'),[['','All statuses'],...['Due today','Upcoming','Scheduled','Overdue','Done','Grade needed','Past'].map(status=>[status,status])]),
     location:field('locationFilter','Location contains',value('locationFilter')),
     estimate:select('estimateFilter','Work estimate',value('estimateFilter'),[['','All'],['yes','Has estimate'],['no','No estimate']])
   };
@@ -4241,7 +4370,7 @@ function deadlinesView() {
   const through=shift(habitMonday(today),6);
   const summary=deskMetrics([
     ['Due today',items.filter(item=>liveDeadlineStatus(item)==='Due today').length],
-    ['Due this week',items.filter(item=>item.date>=today && item.date<=through && liveDeadlineStatus(item)!=='Done').length],
+    ['Due this week',items.filter(item=>item.type!=='assessment' && item.date>=today && item.date<=through && liveDeadlineStatus(item)!=='Done').length],
     ['Completed',items.filter(item=>liveDeadlineStatus(item)==='Done').length]
   ],'deadline-metrics');
   const types='<div class="project-modes deadline-types" role="group" aria-label="Deadline type">'+
@@ -4455,7 +4584,10 @@ async function load() {
       if (filters[key] && filters[key]!=='all' && !byId(filters[key])) filters[key]=key==='deadlineSemester' || key==='semester'?null:'';
     }
     ready=true;
+    const openLinkedDetail=firstLoad?applyDeskLink(pendingDeskLink):null;
+    pendingDeskLink=undefined;
     render();
+    openLinkedDetail?.();
     if (!workspaceOffline?.limited) {
       for (const [id,error] of documentErrors) if (error.disconnected) scheduleDocumentSave(id);
     }
@@ -4546,6 +4678,7 @@ document.addEventListener('click',event=>{
       projectDetail=false;
       activeDocumentId='';
       documentDetail=false;
+      if (data.academicFilter) focusAcademicDeadlines(data.academicFilter);
       restoreLibraryDocument();
       if (view==='Calendar') focusCalendarToday();
     });
@@ -4738,7 +4871,7 @@ document.addEventListener('click',event=>{
     projectDetail=true;
     view='Projects';
   });
-  if (data.jumpModule) moduleDetails(data.jumpModule);
+  if (data.jumpModule) moduleDetails(data.jumpModule,data.moduleItem);
 
   if (data.day) {selected=data.day;month=selected.slice(0,7);render();document.querySelector('[data-day="'+selected+'"]')?.focus();}
   if ('exportMonth' in data) exportCalendarMonth(month,exportReminders ? reminderMinutes : 0);
@@ -5459,6 +5592,10 @@ async function loadCustomData() {
       if (view==='Tables') notice.textContent=customError;
     }
     if (view==='Tables' || (view==='Projects' && projectDetail)) render();
+    if (view==='Tables' && linkedTableRow) {
+      document.getElementById('table-row-'+linkedTableRow)?.scrollIntoView({block:'nearest'});
+      linkedTableRow='';
+    }
   })();
   try {await customLoad;}
   finally {customLoad=null;}
@@ -6104,7 +6241,7 @@ function sampleWorkspace(date) {
     record(31,'assignment','Usability test plan',{parent:design,date:relative(4),time:'17:00',body:body({estimate:75})}),
     record(32,'assignment','Subnetting practice',{parent:networks,date:relative(2),time:'20:00',body:body({estimate:50})}),
     record(33,'assessment','In-class quiz 1',{parent:database,date:relative(-1),time:'10:00',body:body({result:{kind:'weighted',score:null,weight:25}})}),
-    record(34,'assessment','Final exam',{parent:networks,date:relative(10),time:'09:00',location:'Exam hall',body:body({result:{kind:'map',scale:'btu',grade:null}})}),
+    record(34,'assessment','Final exam',{parent:networks,date:relative(1),time:'09:00',location:'Exam hall',body:body({result:{kind:'map',scale:'btu',grade:null}})}),
     record(35,'assessment','In-class quiz 2',{parent:database,date:relative(6),time:'11:30',body:body({result:{kind:'weighted',score:null,weight:25}})}),
     record(41,'project','Campus Room Finder',{parent:design,body:body({phases:[{id:plan,title:'Research and design'},{id:test,title:'Prototype and test'}]})}),
     record(42,'projectTask','Interview two students',{parent:project,format:'done',date:relative(-2),body:body({phase:plan,estimate:45})}),

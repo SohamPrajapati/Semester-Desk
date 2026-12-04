@@ -64,7 +64,7 @@ body[data-view=Today]:has([data-all-tasks=back]) main>.top{display:flex}
 .today-week button{display:grid;justify-items:center;align-content:start;gap:1px;border:0;border-radius:6px;background:none;color:inherit;font-size:12px;min-width:0;padding:4px 0}
 .today-week button[aria-current=date]{background:var(--highlight);color:var(--accent-ink);font-weight:700}
 .week-dot{width:4px;height:4px;border-radius:50%;background:var(--accent-ink)}
-.next-assessment{display:grid;gap:2px;background:var(--canvas);border-radius:6px;padding:6px 8px;font-size:12px}
+.week-dot-exam{background:var(--soon-ink);width:6px;height:6px;transform:rotate(45deg);border-radius:1px}
 .desk-chip{display:inline-block;background:var(--highlight);color:var(--accent-ink);border-radius:5px;padding:2px 6px;font-size:11px;white-space:nowrap}
 .module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .module-card{display:grid;justify-items:start;align-content:start;gap:5px;overflow-wrap:anywhere}
@@ -322,6 +322,7 @@ h1{font-family:var(--heading-font);font-weight:400;letter-spacing:-.015em}
 .deadline-types{margin-bottom:9px}
 .deadline-status{display:inline-flex;padding:3px 7px;border-radius:6px;background:var(--canvas);color:var(--muted);font-weight:650;font-size:.8125rem}
 .deadline-status[data-status="Done"]{background:var(--done-bg);color:var(--done-ink)}
+.deadline-status[data-status="Scheduled"]{background:var(--study-bg);color:var(--study-ink)}
 .deadline-status:is([data-status="Due today"],[data-status="Grade needed"]){background:var(--soon-bg);color:var(--soon-ink)}
 .deadline-status[data-status="Overdue"]{background:var(--danger-fill);color:var(--danger-ink)}
 tr:is([data-assessment-state="graded"],[data-assessment-state="past"])>td{background:var(--canvas);color:var(--muted)}
@@ -512,6 +513,15 @@ tr[data-assessment-state="grade-needed"]>td{background:color-mix(in srgb,var(--p
 .today-board [data-tone=study]{--category:var(--study-ink);--category-bg:var(--study-bg)}
 .today-board [data-tone=done]{--category:var(--done-ink);--category-bg:var(--done-bg)}
 .today-board [data-tone=soon]{--category:var(--soon-ink);--category-bg:var(--soon-bg)}
+.today-board [data-tone=assessment]{--category:var(--soon-ink);--category-bg:var(--paper)}
+.today-assessments{background:var(--soon-bg);border-color:color-mix(in srgb,var(--soon-ink) 44%,var(--line));border-inline-start:4px solid var(--soon-ink)}
+.today-grid .today-assessments .section-head h2 svg{color:var(--soon-ink)}
+.today-academic-row{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:3px 8px;align-items:start;padding:9px 0;border-top:1px solid var(--line)}
+.today-academic-row p{grid-column:1/-1;margin:0;color:var(--muted);font-size:.875rem;overflow-wrap:anywhere}
+.today-academic-name{display:grid;min-width:0;gap:2px;overflow-wrap:anywhere}
+.today-academic-name .desk-link{display:block;white-space:normal;font-size:.9375rem;color:var(--ink);padding:1px 0}
+.today-academic-name small{font-size:.8125rem;color:var(--muted)}
+.today-academic-row .today-pill{margin-top:3px;font-size:.75rem}
 .today-task-check{display:flex;align-items:center;gap:8px;min-width:0;flex:1;margin:0}
 .today-row-action{display:inline-grid;place-items:center;min-height:30px;padding:4px}
 .today-group{font-weight:650;color:var(--muted);font-size:.75rem;margin:6px 0 0}

@@ -330,6 +330,10 @@ async function loadCustomData() {
       if (view==='Tables') notice.textContent=customError;
     }
     if (view==='Tables' || (view==='Projects' && projectDetail)) render();
+    if (view==='Tables' && linkedTableRow) {
+      document.getElementById('table-row-'+linkedTableRow)?.scrollIntoView({block:'nearest'});
+      linkedTableRow='';
+    }
   })();
   try {await customLoad;}
   finally {customLoad=null;}
