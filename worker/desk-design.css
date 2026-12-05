@@ -513,15 +513,9 @@ tr[data-assessment-state="grade-needed"]>td{background:color-mix(in srgb,var(--p
 .today-board [data-tone=study]{--category:var(--study-ink);--category-bg:var(--study-bg)}
 .today-board [data-tone=done]{--category:var(--done-ink);--category-bg:var(--done-bg)}
 .today-board [data-tone=soon]{--category:var(--soon-ink);--category-bg:var(--soon-bg)}
-.today-board [data-tone=assessment]{--category:var(--soon-ink);--category-bg:var(--paper)}
-.today-assessments{background:var(--soon-bg);border-color:color-mix(in srgb,var(--soon-ink) 44%,var(--line));border-inline-start:4px solid var(--soon-ink)}
-.today-grid .today-assessments .section-head h2 svg{color:var(--soon-ink)}
-.today-academic-row{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:3px 8px;align-items:start;padding:9px 0;border-top:1px solid var(--line)}
-.today-academic-row p{grid-column:1/-1;margin:0;color:var(--muted);font-size:.875rem;overflow-wrap:anywhere}
-.today-academic-name{display:grid;min-width:0;gap:2px;overflow-wrap:anywhere}
-.today-academic-name .desk-link{display:block;white-space:normal;font-size:.9375rem;color:var(--ink);padding:1px 0}
-.today-academic-name small{font-size:.8125rem;color:var(--muted)}
-.today-academic-row .today-pill{margin-top:3px;font-size:.75rem}
+.today-board [data-tone=assessment]{--category:var(--soon-ink);--category-bg:var(--soon-bg)}
+.today-academic-date{flex:0 0 8ch;color:var(--muted);font-size:.75rem;font-weight:650;font-variant-numeric:tabular-nums}
+.today-academic-row .today-row-text .desk-link{max-width:100%;padding:0;text-align:start;white-space:normal;overflow-wrap:anywhere;color:var(--ink);font-size:.875rem;font-weight:650}
 .today-task-check{display:flex;align-items:center;gap:8px;min-width:0;flex:1;margin:0}
 .today-row-action{display:inline-grid;place-items:center;min-height:30px;padding:4px}
 .today-group{font-weight:650;color:var(--muted);font-size:.75rem;margin:6px 0 0}

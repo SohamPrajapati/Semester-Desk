@@ -240,14 +240,13 @@ function todayTaskRow(record) {
 function todayAcademicRow(record) {
   const module=byId(record.parent);
   const assessment=record.type==='assessment';
-  const when=record.date===today?'Today · ':record.date===shift(today,1)?'Tomorrow · ':'';
-  const detail=[when+shortDay(record.date),record.time && record.time+' Berlin time',record.location].filter(Boolean).join(' · ');
+  const when=record.date===today?'Today':record.date===shift(today,1)?'Tomorrow':shortDay(record.date);
+  const detail=[module?.title,record.time && record.time+' Berlin time',record.location].filter(Boolean).join(' · ');
   const kind=assessment?(assessmentFormat(record)==='MAP'?'Exam':assessmentFormat(record)==='MCA'?'Test':'Assessment'):'Assignment';
-  return '<div class="today-academic-row"><div class="today-academic-name">'+
-    (module?'<button type="button" class="desk-link" data-jump-module="'+module.id+'" data-module-item="'+record.id+'">'+escape(record.title)+'</button>':
-      '<strong>'+escape(record.title)+'</strong>')+
-    '<small>'+escape(module?.title || '')+'</small></div>'+todayPill(kind,assessment?'assessment':'soon')+
-    '<p><time datetime="'+escape(record.date+(record.time?'T'+record.time:''))+'">'+escape(detail)+'</time></p></div>';
+  return '<div class="today-board-row today-academic-row"><time class="today-academic-date" datetime="'+escape(record.date)+'">'+escape(when)+'</time>'+
+    '<span class="today-row-text">'+(module?'<button type="button" class="desk-link" data-jump-module="'+module.id+'" data-module-item="'+record.id+'">'+escape(record.title)+'</button>':
+      '<strong>'+escape(record.title)+'</strong>')+(detail?'<small>'+escape(detail)+'</small>':'')+'</span>'+
+    (assessment?todayPill(kind,'assessment'):'')+'</div>';
 }
 function todayView() {
   const dated=itemsOn(today);
@@ -292,8 +291,8 @@ function todayView() {
   const metrics=[['Due today',dueCount],['Classes',classes.length],['Study blocks',dated.filter(record=>record.type==='study').length]];
   return '<section class="today-hero spotlight"><div><p>'+deskIcon('Calendar')+' '+escape(dayLabel(today))+'</p><h1>Today</h1><div id="today-next-class"'+(classSummary?'':' hidden')+'>'+classSummary+'</div></div>'+
     deskMetrics(metrics,'hero-metrics')+'</section>'+
-    '<div class="today-grid preview-boards"><div>'+assessmentPanel+
-    '<section class="panel today-board" id="today-schedule" data-schedule-date="'+schedule.date+'">'+dashboardScheduleMarkup(schedule)+'</section>'+
+    '<div class="today-grid preview-boards"><div>'+
+    '<section class="panel today-board" id="today-schedule" data-schedule-date="'+schedule.date+'">'+dashboardScheduleMarkup(schedule)+'</section>'+assessmentPanel+
     '<section class="panel today-board">'+todayBoardHeading('Due today','check','data-all-tasks="open"','All tasks')+
     (due.length?due.map(todayTaskRow).join(''):'<p class="empty">Nothing due today.</p>')+
     '</section>'+assignmentPanel+(overdue.length?section('Overdue',overdue,''):'')+'</div><div>'+

@@ -690,15 +690,9 @@ tr[data-assessment-state="grade-needed"]>td{background:color-mix(in srgb,var(--p
 .today-board [data-tone=study]{--category:var(--study-ink);--category-bg:var(--study-bg)}
 .today-board [data-tone=done]{--category:var(--done-ink);--category-bg:var(--done-bg)}
 .today-board [data-tone=soon]{--category:var(--soon-ink);--category-bg:var(--soon-bg)}
-.today-board [data-tone=assessment]{--category:var(--soon-ink);--category-bg:var(--paper)}
-.today-assessments{background:var(--soon-bg);border-color:color-mix(in srgb,var(--soon-ink) 44%,var(--line));border-inline-start:4px solid var(--soon-ink)}
-.today-grid .today-assessments .section-head h2 svg{color:var(--soon-ink)}
-.today-academic-row{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:3px 8px;align-items:start;padding:9px 0;border-top:1px solid var(--line)}
-.today-academic-row p{grid-column:1/-1;margin:0;color:var(--muted);font-size:.875rem;overflow-wrap:anywhere}
-.today-academic-name{display:grid;min-width:0;gap:2px;overflow-wrap:anywhere}
-.today-academic-name .desk-link{display:block;white-space:normal;font-size:.9375rem;color:var(--ink);padding:1px 0}
-.today-academic-name small{font-size:.8125rem;color:var(--muted)}
-.today-academic-row .today-pill{margin-top:3px;font-size:.75rem}
+.today-board [data-tone=assessment]{--category:var(--soon-ink);--category-bg:var(--soon-bg)}
+.today-academic-date{flex:0 0 8ch;color:var(--muted);font-size:.75rem;font-weight:650;font-variant-numeric:tabular-nums}
+.today-academic-row .today-row-text .desk-link{max-width:100%;padding:0;text-align:start;white-space:normal;overflow-wrap:anywhere;color:var(--ink);font-size:.875rem;font-weight:650}
 .today-task-check{display:flex;align-items:center;gap:8px;min-width:0;flex:1;margin:0}
 .today-row-action{display:inline-grid;place-items:center;min-height:30px;padding:4px}
 .today-group{font-weight:650;color:var(--muted);font-size:.75rem;margin:6px 0 0}
@@ -4024,14 +4018,13 @@ function todayTaskRow(record) {
 function todayAcademicRow(record) {
   const module=byId(record.parent);
   const assessment=record.type==='assessment';
-  const when=record.date===today?'Today · ':record.date===shift(today,1)?'Tomorrow · ':'';
-  const detail=[when+shortDay(record.date),record.time && record.time+' Berlin time',record.location].filter(Boolean).join(' · ');
+  const when=record.date===today?'Today':record.date===shift(today,1)?'Tomorrow':shortDay(record.date);
+  const detail=[module?.title,record.time && record.time+' Berlin time',record.location].filter(Boolean).join(' · ');
   const kind=assessment?(assessmentFormat(record)==='MAP'?'Exam':assessmentFormat(record)==='MCA'?'Test':'Assessment'):'Assignment';
-  return '<div class="today-academic-row"><div class="today-academic-name">'+
-    (module?'<button type="button" class="desk-link" data-jump-module="'+module.id+'" data-module-item="'+record.id+'">'+escape(record.title)+'</button>':
-      '<strong>'+escape(record.title)+'</strong>')+
-    '<small>'+escape(module?.title || '')+'</small></div>'+todayPill(kind,assessment?'assessment':'soon')+
-    '<p><time datetime="'+escape(record.date+(record.time?'T'+record.time:''))+'">'+escape(detail)+'</time></p></div>';
+  return '<div class="today-board-row today-academic-row"><time class="today-academic-date" datetime="'+escape(record.date)+'">'+escape(when)+'</time>'+
+    '<span class="today-row-text">'+(module?'<button type="button" class="desk-link" data-jump-module="'+module.id+'" data-module-item="'+record.id+'">'+escape(record.title)+'</button>':
+      '<strong>'+escape(record.title)+'</strong>')+(detail?'<small>'+escape(detail)+'</small>':'')+'</span>'+
+    (assessment?todayPill(kind,'assessment'):'')+'</div>';
 }
 function todayView() {
   const dated=itemsOn(today);
@@ -4076,8 +4069,8 @@ function todayView() {
   const metrics=[['Due today',dueCount],['Classes',classes.length],['Study blocks',dated.filter(record=>record.type==='study').length]];
   return '<section class="today-hero spotlight"><div><p>'+deskIcon('Calendar')+' '+escape(dayLabel(today))+'</p><h1>Today</h1><div id="today-next-class"'+(classSummary?'':' hidden')+'>'+classSummary+'</div></div>'+
     deskMetrics(metrics,'hero-metrics')+'</section>'+
-    '<div class="today-grid preview-boards"><div>'+assessmentPanel+
-    '<section class="panel today-board" id="today-schedule" data-schedule-date="'+schedule.date+'">'+dashboardScheduleMarkup(schedule)+'</section>'+
+    '<div class="today-grid preview-boards"><div>'+
+    '<section class="panel today-board" id="today-schedule" data-schedule-date="'+schedule.date+'">'+dashboardScheduleMarkup(schedule)+'</section>'+assessmentPanel+
     '<section class="panel today-board">'+todayBoardHeading('Due today','check','data-all-tasks="open"','All tasks')+
     (due.length?due.map(todayTaskRow).join(''):'<p class="empty">Nothing due today.</p>')+
     '</section>'+assignmentPanel+(overdue.length?section('Overdue',overdue,''):'')+'</div><div>'+
