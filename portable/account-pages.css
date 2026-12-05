@@ -68,3 +68,10 @@ body{margin:0;color:var(--ink);background:var(--canvas);font:1rem/1.5 "DM Sans",
   }
 }
 @media(prefers-reduced-motion:reduce){.portal button:not(:disabled){transition:none}}
+
+.portal:not(.auth-shell) .portal-card{
+  border-radius:14px;box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 5%,transparent),
+    0 8px 24px -16px color-mix(in srgb,var(--ink) 22%,transparent);
+}
+.portal:not(.auth-shell) h1{letter-spacing:-.03em}
+.portal:not(.auth-shell) .portal-nav{padding-bottom:10px;border-bottom:1px solid var(--line)}
