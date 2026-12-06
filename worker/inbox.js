@@ -60,8 +60,8 @@ function inboxItems() {
   }
   const shares=new Map((shareData?.incoming || []).map(item=>[item.share_id,item]));
   for (const item of shares.values()) {
-    items.push({id:'share:'+item.share_id,kind:'sharing',icon:'sharing',title:item.title,
-      detail:item.permission==='editor'?'Shared with you · Can edit':'Shared with you · Can view'});
+    items.push({id:'share:'+item.share_id,kind:'sharing',target:item.share_id,icon:'sharing',title:item.title,
+      detail:item.permission==='editor'?'Can edit · '+senderLabel(item):'Can view · '+senderLabel(item)});
   }
   return items;
 }
@@ -168,7 +168,11 @@ $('#inbox-dialog').addEventListener('click',event=>{
   $('#inbox-dialog').close();
   if (action==='sync') $('#sync-indicator').click();
   if (action==='grade') openAssessmentGrade(button.dataset.inboxTarget);
-  if (action==='sharing') changeDeskScreen(()=>{sharingTab='received';view='Sharing';});
+  if (action==='sharing') {
+    const share=shareData?.incoming?.find(item=>item.share_id===button.dataset.inboxTarget);
+    changeDeskScreen(()=>{sharingTab='received';view='Sharing';});
+    if (share) openSharedPreview(share.share_id,shareBundleTypes.has(share.type)?'bundle':share.type);
+  }
   if (!action) openWorkspaceTools('calendar');
 });
 window.addEventListener('online',refreshInbox);

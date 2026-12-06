@@ -45,8 +45,10 @@ function weeklyWorkload(date){
   const estimated=due.reduce((sum,r)=>sum+(liveEstimate(r)??0),0);
   const missing=due.filter(r=>liveEstimate(r)===null).length;
   const difference=estimated-planned;
-  const coverage=difference===0?'Balanced against estimates':planMinutes(Math.abs(difference)).trim()+(difference>0?' short against estimates':' extra against estimates');
-  return '<section class="panel"><h2>Weekly workload</h2><p class="hint">'+escape(dayLabel(start)+' – '+dayLabel(end))+
+  const coverage=!due.length?'No assignments or project tasks due':missing===due.length?'Add estimates to compare your workload':difference===0?'Scheduled time covers the estimates':planMinutes(Math.abs(difference)).trim()+(difference>0?' short against estimates':' extra against estimates');
+  return '<section class="panel"><div class="section-head"><h2>Weekly workload</h2>'+
+    (difference>0?'<button type="button" class="desk-link" data-new="study">Plan study time</button>':'')+
+    '</div><p class="hint">'+escape(dayLabel(start)+' – '+dayLabel(end))+
     '</p><p><strong>'+escape(planMinutes(estimated).trim())+'</strong> estimated · <strong>'+escape(planMinutes(planned).trim())+
     '</strong> scheduled for study · '+escape(coverage)+'</p>'+(missing?'<p class="hint">'+missing+' deadlines have no work estimate.</p>':'')+'</section>';
 }
@@ -188,14 +190,16 @@ function moduleAssessmentSummary(module,assessments,legacy){
 }
 const appearanceDialog=()=>$('#appearance-dialog');
 function currentTheme(){ return dataFor(byId(workspaceAppearanceId)).theme || 'system'; }
-const lightThemes=['indigo','forest','aurora-light'];
-const isDarkTheme=theme=>['night','aurora-dark'].includes(theme) ||
+const themePairs={'aurora-light':'aurora-dark','meridian-light':'meridian-dark'};
+const lightThemes=['indigo','forest',...Object.keys(themePairs)];
+const pairedLightTheme=theme=>Object.keys(themePairs).find(light=>themePairs[light]===theme);
+const isDarkTheme=theme=>(theme==='night' || Boolean(pairedLightTheme(theme))) ||
   (theme==='system' && matchMedia('(prefers-color-scheme: dark)').matches);
 let preferredLightTheme='indigo';
 function applyTheme(){
   const theme=currentTheme();
   const savedLight=dataFor(byId(workspaceAppearanceId)).lightTheme;
-  if (theme==='aurora-dark') preferredLightTheme='aurora-light';
+  if (pairedLightTheme(theme)) preferredLightTheme=pairedLightTheme(theme);
   else if (lightThemes.includes(theme)) preferredLightTheme=theme;
   else preferredLightTheme=lightThemes.includes(savedLight)?savedLight:'indigo';
   document.documentElement.dataset.theme=theme;
@@ -208,7 +212,7 @@ function applyTheme(){
   if (!button.hasAttribute('data-sync-disabled')) button.disabled=!ready;
 }
 async function saveAppearance(theme) {
-  const lightTheme=theme==='aurora-dark'?'aurora-light':lightThemes.includes(theme)?theme:preferredLightTheme;
+  const lightTheme=pairedLightTheme(theme) || (lightThemes.includes(theme)?theme:preferredLightTheme);
   const setting={id:workspaceAppearanceId,type:'appearance',title:'Appearance',body:JSON.stringify({theme,lightTheme})};
   await api('/record',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(setting)});
   records=records.filter(record=>record.id!==workspaceAppearanceId).concat(setting);

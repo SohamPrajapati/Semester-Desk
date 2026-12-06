@@ -10,12 +10,30 @@ const demoData=readDemoWorkspace();
 const demoInbox=sampleShares();
 const demoSignups=[{id:demoId(95),email:'maya.chen@example.com',signedInAt:Math.floor(Date.now()/1000)-3600}];
 let demoResetting=false;
+const demoStorageButton=$('#sync-indicator');
+function showDemoStorage(saved) {
+  const title=saved?'Saved in this browser':'Stored in this tab only';
+  demoStorageButton.hidden=false;
+  demoStorageButton.title=title;
+  demoStorageButton.dataset.sync=saved?'saved':'error';
+  demoStorageButton.setAttribute('aria-label','Demo storage: '+title);
+  demoStorageButton.innerHTML=deskIcon(saved?'cloud-saved':'cloud-error');
+}
+demoStorageButton.addEventListener('click',()=>{
+  $('#sync-title').textContent=demoStorageButton.title;
+  $('#sync-description').textContent=demoStorageButton.dataset.sync==='saved'?
+    'Demo edits stay in this browser. Sign in to your live workspace to sync across devices.':
+    'Browser storage is unavailable. Demo edits will be lost when you reload or close this tab.';
+  $('#sync-dialog').showModal();
+});
 
 function saveDemoWorkspace() {
   if (demoResetting) return;
   try {
     localStorage.setItem(demoStateKey,JSON.stringify(demoData));
+    showDemoStorage(true);
   } catch {
+    showDemoStorage(false);
     $('.demo-banner span').textContent='Sample data. Edits stay in this tab until it closes or reloads.';
   }
 }

@@ -999,3 +999,20 @@ dialog::backdrop{background:rgb(17 21 32 / .45)}
   .mobile-workspace-nav{box-shadow:0 -4px 18px color-mix(in srgb,var(--ink) 6%,transparent)}
   .mobile-workspace-nav button[aria-current=true]{box-shadow:inset 0 2px var(--green)}
 }
+
+.header-location .sync-indicator{
+  flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;padding:0;
+  border:1px solid transparent;border-radius:9px;color:var(--muted);background:transparent;
+}
+.header-location .sync-indicator[hidden],.header-location .sync-label{display:none}
+.header-location .sync-indicator:is(:hover,:focus-visible){color:var(--accent-ink);background:var(--highlight)}
+.header-location .sync-indicator[data-sync=error]{background:var(--danger-fill);color:var(--danger-ink)}
+.header-location .sync-indicator:is([data-sync=pending],[data-sync=offline]){background:var(--soon-bg);color:var(--soon-ink)}
+.header-location .sync-indicator[data-sync=syncing]{background:var(--highlight);color:var(--accent-ink)}
+#inbox-dialog .section-head{padding-bottom:10px;border-bottom:1px solid var(--line)}
+#inbox-items{gap:0}
+#inbox-items .inbox-row{border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--paper);padding:12px 4px;gap:12px}
+#inbox-items .inbox-row>svg:first-child{box-sizing:content-box;padding:8px;border-radius:10px;background:var(--highlight)}
+#inbox-items button.inbox-row:is(:hover,:focus-visible){background:var(--panel-soft)}
+#inbox-items .inbox-row small{margin-top:3px}
+#inbox-items .empty{padding:18px 4px}

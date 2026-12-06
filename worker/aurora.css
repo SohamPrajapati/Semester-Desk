@@ -14,19 +14,35 @@
   --highlight:#37274e;--tint:var(--highlight);--hero:#322449;--hero-edge:#4d3a64;
   --spectrum-start:#3a2549;--spectrum-mid:#29304e;--spectrum-end:#203e40;
 }
-:root:is([data-theme=aurora-light],[data-theme=aurora-dark]) {
+:root[data-theme=meridian-light] {
+  color-scheme:light;
+  --ink:#163735;--muted:#47635e;--soft:var(--muted);
+  --green:#00695f;--accent:var(--green);--on-accent:#fff;
+  --canvas:#f6f7f1;--paper:#fffefa;--line:#d5e2d9;--input-border:#9ab7ac;
+  --highlight:#d9eee5;--tint:var(--highlight);--hero:#d9eee5;--hero-edge:#b7d4c8;
+  --spectrum-start:#c3e8df;--spectrum-mid:#eef0ce;--spectrum-end:#ffd3b9;
+}
+:root[data-theme=meridian-dark] {
+  color-scheme:dark;
+  --ink:#ecf8ee;--muted:#b0c9bf;--soft:var(--muted);
+  --green:#85ddc5;--accent:var(--green);--on-accent:#103630;
+  --canvas:#101d20;--paper:#17292b;--line:#344b49;--input-border:#6b8780;
+  --highlight:#23423d;--tint:var(--highlight);--hero:#1f4946;--hero-edge:#43655d;
+  --spectrum-start:#154b4b;--spectrum-mid:#293f38;--spectrum-end:#523a32;
+}
+:root:is([data-theme=aurora-light],[data-theme=aurora-dark],[data-theme=meridian-light],[data-theme=meridian-dark]) {
   --aurora-gradient:linear-gradient(112deg,var(--spectrum-start),var(--spectrum-mid) 53%,var(--spectrum-end));
   background:var(--canvas);
 }
-:root:is([data-theme=aurora-light],[data-theme=aurora-dark]) :is(.today-hero,.semester-summary,.project-resources,.portal header:not(.portal-nav)) {
+:root:is([data-theme=aurora-light],[data-theme=aurora-dark],[data-theme=meridian-light],[data-theme=meridian-dark]) :is(.today-hero,.semester-summary,.project-resources,.portal header:not(.portal-nav)) {
   background:var(--aurora-gradient);
 }
-:root:is([data-theme=aurora-light],[data-theme=aurora-dark]) .today-hero {
+:root:is([data-theme=aurora-light],[data-theme=aurora-dark],[data-theme=meridian-light],[data-theme=meridian-dark]) .today-hero {
   --spotlight-ink:var(--ink);--spotlight-muted:var(--muted);
 }
-:root:is([data-theme=aurora-light],[data-theme=aurora-dark]) .hero-metrics>div {
+:root:is([data-theme=aurora-light],[data-theme=aurora-dark],[data-theme=meridian-light],[data-theme=meridian-dark]) .hero-metrics>div {
   background:color-mix(in srgb,var(--paper) 60%,transparent);border-color:var(--hero-edge);
 }
-:root:is([data-theme=aurora-light],[data-theme=aurora-dark]) .portal header:not(.portal-nav) {
+:root:is([data-theme=aurora-light],[data-theme=aurora-dark],[data-theme=meridian-light],[data-theme=meridian-dark]) .portal header:not(.portal-nav) {
   border:1px solid var(--hero-edge);border-radius:13px;padding:16px;
 }

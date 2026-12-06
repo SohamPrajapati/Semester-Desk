@@ -1319,7 +1319,7 @@ $('#theme-shortcut').addEventListener('click',async event=>{
   const button=event.currentTarget;
   const dark=isDarkTheme(currentTheme());
   button.disabled=true;
-  try {await saveAppearance(dark?preferredLightTheme:preferredLightTheme==='aurora-light'?'aurora-dark':'night');}
+  try {await saveAppearance(dark?preferredLightTheme:(themePairs[preferredLightTheme] || 'night'));}
   catch(error) {notice.textContent=error.message;}
   finally {workspaceOffline?.updateControls();applyTheme();}
 });

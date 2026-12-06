@@ -1176,6 +1176,23 @@ dialog::backdrop{background:rgb(17 21 32 / .45)}
   .mobile-workspace-nav{box-shadow:0 -4px 18px color-mix(in srgb,var(--ink) 6%,transparent)}
   .mobile-workspace-nav button[aria-current=true]{box-shadow:inset 0 2px var(--green)}
 }
+
+.header-location .sync-indicator{
+  flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;padding:0;
+  border:1px solid transparent;border-radius:9px;color:var(--muted);background:transparent;
+}
+.header-location .sync-indicator[hidden],.header-location .sync-label{display:none}
+.header-location .sync-indicator:is(:hover,:focus-visible){color:var(--accent-ink);background:var(--highlight)}
+.header-location .sync-indicator[data-sync=error]{background:var(--danger-fill);color:var(--danger-ink)}
+.header-location .sync-indicator:is([data-sync=pending],[data-sync=offline]){background:var(--soon-bg);color:var(--soon-ink)}
+.header-location .sync-indicator[data-sync=syncing]{background:var(--highlight);color:var(--accent-ink)}
+#inbox-dialog .section-head{padding-bottom:10px;border-bottom:1px solid var(--line)}
+#inbox-items{gap:0}
+#inbox-items .inbox-row{border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--paper);padding:12px 4px;gap:12px}
+#inbox-items .inbox-row>svg:first-child{box-sizing:content-box;padding:8px;border-radius:10px;background:var(--highlight)}
+#inbox-items button.inbox-row:is(:hover,:focus-visible){background:var(--panel-soft)}
+#inbox-items .inbox-row small{margin-top:3px}
+#inbox-items .empty{padding:18px 4px}
 :root[data-theme=aurora-light] {
   color-scheme:light;
   --ink:#242043;--muted:#594d72;--soft:var(--muted);
@@ -1192,20 +1209,36 @@ dialog::backdrop{background:rgb(17 21 32 / .45)}
   --highlight:#37274e;--tint:var(--highlight);--hero:#322449;--hero-edge:#4d3a64;
   --spectrum-start:#3a2549;--spectrum-mid:#29304e;--spectrum-end:#203e40;
 }
-:root:is([data-theme=aurora-light],[data-theme=aurora-dark]) {
+:root[data-theme=meridian-light] {
+  color-scheme:light;
+  --ink:#163735;--muted:#47635e;--soft:var(--muted);
+  --green:#00695f;--accent:var(--green);--on-accent:#fff;
+  --canvas:#f6f7f1;--paper:#fffefa;--line:#d5e2d9;--input-border:#9ab7ac;
+  --highlight:#d9eee5;--tint:var(--highlight);--hero:#d9eee5;--hero-edge:#b7d4c8;
+  --spectrum-start:#c3e8df;--spectrum-mid:#eef0ce;--spectrum-end:#ffd3b9;
+}
+:root[data-theme=meridian-dark] {
+  color-scheme:dark;
+  --ink:#ecf8ee;--muted:#b0c9bf;--soft:var(--muted);
+  --green:#85ddc5;--accent:var(--green);--on-accent:#103630;
+  --canvas:#101d20;--paper:#17292b;--line:#344b49;--input-border:#6b8780;
+  --highlight:#23423d;--tint:var(--highlight);--hero:#1f4946;--hero-edge:#43655d;
+  --spectrum-start:#154b4b;--spectrum-mid:#293f38;--spectrum-end:#523a32;
+}
+:root:is([data-theme=aurora-light],[data-theme=aurora-dark],[data-theme=meridian-light],[data-theme=meridian-dark]) {
   --aurora-gradient:linear-gradient(112deg,var(--spectrum-start),var(--spectrum-mid) 53%,var(--spectrum-end));
   background:var(--canvas);
 }
-:root:is([data-theme=aurora-light],[data-theme=aurora-dark]) :is(.today-hero,.semester-summary,.project-resources,.portal header:not(.portal-nav)) {
+:root:is([data-theme=aurora-light],[data-theme=aurora-dark],[data-theme=meridian-light],[data-theme=meridian-dark]) :is(.today-hero,.semester-summary,.project-resources,.portal header:not(.portal-nav)) {
   background:var(--aurora-gradient);
 }
-:root:is([data-theme=aurora-light],[data-theme=aurora-dark]) .today-hero {
+:root:is([data-theme=aurora-light],[data-theme=aurora-dark],[data-theme=meridian-light],[data-theme=meridian-dark]) .today-hero {
   --spotlight-ink:var(--ink);--spotlight-muted:var(--muted);
 }
-:root:is([data-theme=aurora-light],[data-theme=aurora-dark]) .hero-metrics>div {
+:root:is([data-theme=aurora-light],[data-theme=aurora-dark],[data-theme=meridian-light],[data-theme=meridian-dark]) .hero-metrics>div {
   background:color-mix(in srgb,var(--paper) 60%,transparent);border-color:var(--hero-edge);
 }
-:root:is([data-theme=aurora-light],[data-theme=aurora-dark]) .portal header:not(.portal-nav) {
+:root:is([data-theme=aurora-light],[data-theme=aurora-dark],[data-theme=meridian-light],[data-theme=meridian-dark]) .portal header:not(.portal-nav) {
   border:1px solid var(--hero-edge);border-radius:13px;padding:16px;
 }
 .demo-banner {
@@ -1230,8 +1263,8 @@ dialog::backdrop{background:rgb(17 21 32 / .45)}
 <nav class="nav" aria-label="Workspace"><button data-view="Today" aria-current="true">Today</button><button data-view="Calendar">Plan</button><button data-view="University">University</button><button data-view="Projects">Projects</button><button data-view="Notes">Library</button></nav>
 <button class="rail-profile" data-open-settings type="button"><span class="desk-avatar" aria-hidden="true"></span><span class="rail-profile-copy"><strong class="profile-name">Profile</strong><small>Account &amp; settings</small></span><span class="rail-profile-arrow" data-desk-icon="chevron"></span></button>
 </aside><div class="desk-body">
-<header class="desk-header"><div class="header-location"><span class="mobile-brand"><span class="mark" data-desk-icon="brand" aria-hidden="true"></span></span><span class="header-section-icon" id="desk-section-icon" aria-hidden="true"></span><div class="header-page"><span id="desk-section" class="header-section" hidden></span><span id="desk-location">Today</span></div></div>
-<div class="workspace-actions"><div class="header-status"><button class="small theme-shortcut" id="theme-shortcut" type="button" aria-label="Switch theme" disabled></button><button type="button" id="sync-indicator" class="sync-indicator" aria-label="Cloud sync" hidden></button><button type="button" class="small inbox-trigger" id="inbox-trigger" aria-label="Notifications" disabled><span data-desk-icon="bell"></span><span id="inbox-count" aria-hidden="true" hidden></span></button></div><button type="button" class="small" id="focus-shortcut" aria-label="Focus timer" hidden><span data-desk-icon="clock"></span><span class="focus-label">Focus timer</span></button><button type="button" class="primary" id="quick-add" aria-label="Quick add" disabled><span data-desk-icon="add"></span><span class="quick-add-label">Quick add</span></button><button type="button" class="small desk-avatar" id="profile-avatar" data-open-settings aria-label="Account and settings"></button></div></header><div class="demo-banner"><p><strong>Demo workspace</strong><span>Sample data. Edits stay in this browser.</span></p><button type="button" class="small" id="reset-demo">Reset demo</button></div>
+<header class="desk-header"><div class="header-location"><span class="mobile-brand"><span class="mark" data-desk-icon="brand" aria-hidden="true"></span></span><span class="header-section-icon" id="desk-section-icon" aria-hidden="true"></span><div class="header-page"><span id="desk-section" class="header-section" hidden></span><span id="desk-location">Today</span></div><button type="button" id="sync-indicator" class="sync-indicator" aria-label="Cloud sync" aria-haspopup="dialog" aria-controls="sync-dialog" hidden></button></div>
+<div class="workspace-actions"><div class="header-status"><button class="small theme-shortcut" id="theme-shortcut" type="button" aria-label="Switch theme" disabled></button><button type="button" class="small inbox-trigger" id="inbox-trigger" aria-label="Notifications" disabled><span data-desk-icon="bell"></span><span id="inbox-count" aria-hidden="true" hidden></span></button></div><button type="button" class="small" id="focus-shortcut" aria-label="Focus timer" hidden><span data-desk-icon="clock"></span><span class="focus-label">Focus timer</span></button><button type="button" class="primary" id="quick-add" aria-label="Quick add" disabled><span data-desk-icon="add"></span><span class="quick-add-label">Quick add</span></button><button type="button" class="small desk-avatar" id="profile-avatar" data-open-settings aria-label="Account and settings"></button></div></header><div class="demo-banner"><p><strong>Demo workspace</strong><span>Sample data. Edits stay in this browser.</span></p><button type="button" class="small" id="reset-demo">Reset demo</button></div>
 <main><div class="top"><div><h1 id="heading">Today</h1><p class="date" id="date"></p></div><div class="heading-actions"><button id="add" class="secondary" disabled>+ Add task</button><button id="add-module" class="primary" data-new="module" hidden disabled>Add module</button></div></div>
 <nav id="section-nav" aria-label="Section views" hidden></nav><p id="notice" role="status"></p><div id="content" aria-busy="true"><p class="pending">Loading your workspace…</p></div></main></div>
 <nav class="mobile-workspace-nav" aria-label="Workspace"><button data-view="Today" aria-current="true">Today</button><button data-view="Calendar">Plan</button><button data-view="University">University</button><button data-view="Projects">Projects</button><button data-view="Notes">Library</button></nav></div>
@@ -1264,7 +1297,7 @@ dialog::backdrop{background:rgb(17 21 32 / .45)}
 </ul></section>
 <!-- account-tools --></dialog>
 <dialog id="quick-dialog" aria-labelledby="quick-title"><h2 id="quick-title">Quick add</h2><div class="quick-options"><button class="small" data-new="task">Personal task</button><button class="small" data-new="assignment">Assignment</button><button class="small" data-new="study">Study block</button><button class="small" data-new="note">Note</button></div><div class="dialog-actions"><button type="button" class="secondary" id="quick-close">Close</button></div></dialog>
-<dialog id="appearance-dialog" aria-labelledby="appearance-title"><form><h2 id="appearance-title">Appearance</h2><label>Theme<select name="theme" aria-label="Theme"><option value="system">System</option><option value="indigo">Indigo light</option><option value="forest">Forest light</option><option value="night">Night</option><option value="aurora-light">Aurora Light</option><option value="aurora-dark">Aurora Dark</option></select></label><p class="error" id="appearance-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" id="appearance-cancel">Back to settings</button><button class="primary">Save theme</button></div></form></dialog>
+<dialog id="appearance-dialog" aria-labelledby="appearance-title"><form><h2 id="appearance-title">Appearance</h2><label>Theme<select name="theme" aria-label="Theme"><option value="system">System</option><option value="indigo">Indigo light</option><option value="forest">Forest light</option><option value="night">Night</option><option value="aurora-light">Aurora Light</option><option value="aurora-dark">Aurora Dark</option><option value="meridian-light">Meridian Light</option><option value="meridian-dark">Meridian Dark</option></select></label><p class="error" id="appearance-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" id="appearance-cancel">Back to settings</button><button class="primary">Save theme</button></div></form></dialog>
 <dialog id="shared-preview" aria-labelledby="shared-preview-title">
 <div class="section-head"><h2 id="shared-preview-title"></h2><button type="button" class="small" id="shared-preview-close">Close</button></div>
 <div id="shared-preview-content"></div><div class="dialog-actions"><button type="button" class="primary" id="shared-preview-edit" hidden>Edit note</button></div></dialog>
@@ -3204,8 +3237,10 @@ function weeklyWorkload(date){
   const estimated=due.reduce((sum,r)=>sum+(liveEstimate(r)??0),0);
   const missing=due.filter(r=>liveEstimate(r)===null).length;
   const difference=estimated-planned;
-  const coverage=difference===0?'Balanced against estimates':planMinutes(Math.abs(difference)).trim()+(difference>0?' short against estimates':' extra against estimates');
-  return '<section class="panel"><h2>Weekly workload</h2><p class="hint">'+escape(dayLabel(start)+' – '+dayLabel(end))+
+  const coverage=!due.length?'No assignments or project tasks due':missing===due.length?'Add estimates to compare your workload':difference===0?'Scheduled time covers the estimates':planMinutes(Math.abs(difference)).trim()+(difference>0?' short against estimates':' extra against estimates');
+  return '<section class="panel"><div class="section-head"><h2>Weekly workload</h2>'+
+    (difference>0?'<button type="button" class="desk-link" data-new="study">Plan study time</button>':'')+
+    '</div><p class="hint">'+escape(dayLabel(start)+' – '+dayLabel(end))+
     '</p><p><strong>'+escape(planMinutes(estimated).trim())+'</strong> estimated · <strong>'+escape(planMinutes(planned).trim())+
     '</strong> scheduled for study · '+escape(coverage)+'</p>'+(missing?'<p class="hint">'+missing+' deadlines have no work estimate.</p>':'')+'</section>';
 }
@@ -3347,14 +3382,16 @@ function moduleAssessmentSummary(module,assessments,legacy){
 }
 const appearanceDialog=()=>$('#appearance-dialog');
 function currentTheme(){ return dataFor(byId(workspaceAppearanceId)).theme || 'system'; }
-const lightThemes=['indigo','forest','aurora-light'];
-const isDarkTheme=theme=>['night','aurora-dark'].includes(theme) ||
+const themePairs={'aurora-light':'aurora-dark','meridian-light':'meridian-dark'};
+const lightThemes=['indigo','forest',...Object.keys(themePairs)];
+const pairedLightTheme=theme=>Object.keys(themePairs).find(light=>themePairs[light]===theme);
+const isDarkTheme=theme=>(theme==='night' || Boolean(pairedLightTheme(theme))) ||
   (theme==='system' && matchMedia('(prefers-color-scheme: dark)').matches);
 let preferredLightTheme='indigo';
 function applyTheme(){
   const theme=currentTheme();
   const savedLight=dataFor(byId(workspaceAppearanceId)).lightTheme;
-  if (theme==='aurora-dark') preferredLightTheme='aurora-light';
+  if (pairedLightTheme(theme)) preferredLightTheme=pairedLightTheme(theme);
   else if (lightThemes.includes(theme)) preferredLightTheme=theme;
   else preferredLightTheme=lightThemes.includes(savedLight)?savedLight:'indigo';
   document.documentElement.dataset.theme=theme;
@@ -3367,7 +3404,7 @@ function applyTheme(){
   if (!button.hasAttribute('data-sync-disabled')) button.disabled=!ready;
 }
 async function saveAppearance(theme) {
-  const lightTheme=theme==='aurora-dark'?'aurora-light':lightThemes.includes(theme)?theme:preferredLightTheme;
+  const lightTheme=pairedLightTheme(theme) || (lightThemes.includes(theme)?theme:preferredLightTheme);
   const setting={id:workspaceAppearanceId,type:'appearance',title:'Appearance',body:JSON.stringify({theme,lightTheme})};
   await api('/record',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(setting)});
   records=records.filter(record=>record.id!==workspaceAppearanceId).concat(setting);
@@ -5153,7 +5190,7 @@ $('#theme-shortcut').addEventListener('click',async event=>{
   const button=event.currentTarget;
   const dark=isDarkTheme(currentTheme());
   button.disabled=true;
-  try {await saveAppearance(dark?preferredLightTheme:preferredLightTheme==='aurora-light'?'aurora-dark':'night');}
+  try {await saveAppearance(dark?preferredLightTheme:(themePairs[preferredLightTheme] || 'night'));}
   catch(error) {notice.textContent=error.message;}
   finally {workspaceOffline?.updateControls();applyTheme();}
 });
@@ -6134,8 +6171,8 @@ function inboxItems() {
   }
   const shares=new Map((shareData?.incoming || []).map(item=>[item.share_id,item]));
   for (const item of shares.values()) {
-    items.push({id:'share:'+item.share_id,kind:'sharing',icon:'sharing',title:item.title,
-      detail:item.permission==='editor'?'Shared with you · Can edit':'Shared with you · Can view'});
+    items.push({id:'share:'+item.share_id,kind:'sharing',target:item.share_id,icon:'sharing',title:item.title,
+      detail:item.permission==='editor'?'Can edit · '+senderLabel(item):'Can view · '+senderLabel(item)});
   }
   return items;
 }
@@ -6242,7 +6279,11 @@ $('#inbox-dialog').addEventListener('click',event=>{
   $('#inbox-dialog').close();
   if (action==='sync') $('#sync-indicator').click();
   if (action==='grade') openAssessmentGrade(button.dataset.inboxTarget);
-  if (action==='sharing') changeDeskScreen(()=>{sharingTab='received';view='Sharing';});
+  if (action==='sharing') {
+    const share=shareData?.incoming?.find(item=>item.share_id===button.dataset.inboxTarget);
+    changeDeskScreen(()=>{sharingTab='received';view='Sharing';});
+    if (share) openSharedPreview(share.share_id,shareBundleTypes.has(share.type)?'bundle':share.type);
+  }
   if (!action) openWorkspaceTools('calendar');
 });
 window.addEventListener('online',refreshInbox);
@@ -6370,12 +6411,30 @@ const demoData=readDemoWorkspace();
 const demoInbox=sampleShares();
 const demoSignups=[{id:demoId(95),email:'maya.chen@example.com',signedInAt:Math.floor(Date.now()/1000)-3600}];
 let demoResetting=false;
+const demoStorageButton=$('#sync-indicator');
+function showDemoStorage(saved) {
+  const title=saved?'Saved in this browser':'Stored in this tab only';
+  demoStorageButton.hidden=false;
+  demoStorageButton.title=title;
+  demoStorageButton.dataset.sync=saved?'saved':'error';
+  demoStorageButton.setAttribute('aria-label','Demo storage: '+title);
+  demoStorageButton.innerHTML=deskIcon(saved?'cloud-saved':'cloud-error');
+}
+demoStorageButton.addEventListener('click',()=>{
+  $('#sync-title').textContent=demoStorageButton.title;
+  $('#sync-description').textContent=demoStorageButton.dataset.sync==='saved'?
+    'Demo edits stay in this browser. Sign in to your live workspace to sync across devices.':
+    'Browser storage is unavailable. Demo edits will be lost when you reload or close this tab.';
+  $('#sync-dialog').showModal();
+});
 
 function saveDemoWorkspace() {
   if (demoResetting) return;
   try {
     localStorage.setItem(demoStateKey,JSON.stringify(demoData));
+    showDemoStorage(true);
   } catch {
+    showDemoStorage(false);
     $('.demo-banner span').textContent='Sample data. Edits stay in this tab until it closes or reloads.';
   }
 }

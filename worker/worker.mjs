@@ -43,8 +43,8 @@ function validatedPlannerBody(type,raw) {
     const data=JSON.parse(raw);
     const between=(value,from,to)=>typeof value==='number'&&Number.isFinite(value)&&value>=from&&value<=to;
     if (type==='appearance') {
-      if (!['system','indigo','forest','night','aurora-light','aurora-dark'].includes(data.theme) ||
-        (data.lightTheme!==undefined && !['indigo','forest','aurora-light'].includes(data.lightTheme))) return null;
+      if (!['system','indigo','forest','night','aurora-light','aurora-dark','meridian-light','meridian-dark'].includes(data.theme) ||
+        (data.lightTheme!==undefined && !['indigo','forest','aurora-light','meridian-light'].includes(data.lightTheme))) return null;
       return {theme:data.theme,...(data.lightTheme?{lightTheme:data.lightTheme}:{})};
     }
     if (type==='profile') {
