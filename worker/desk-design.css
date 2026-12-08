@@ -1016,3 +1016,33 @@ dialog::backdrop{background:rgb(17 21 32 / .45)}
 #inbox-items button.inbox-row:is(:hover,:focus-visible){background:var(--panel-soft)}
 #inbox-items .inbox-row small{margin-top:3px}
 #inbox-items .empty{padding:18px 4px}
+
+/* Text disclosures share a directional cue across the workspace. */
+:is(.calendar-utils details,.legacy-scores,.reminder-preview,.shared-bundle-note,.table-columns)>summary{
+  display:inline-flex;align-items:center;gap:7px;min-height:32px;list-style:none;
+  color:var(--accent-ink);font-weight:650;cursor:pointer;text-align:start
+}
+:is(.calendar-utils details,.legacy-scores,.reminder-preview,.shared-bundle-note,.table-columns)>summary::-webkit-details-marker{display:none}
+:is(.calendar-utils details,.legacy-scores,.reminder-preview,.shared-bundle-note,.table-columns)>summary::after{
+  content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(-45deg)
+}
+:is(.calendar-utils details,.legacy-scores,.reminder-preview,.shared-bundle-note,.table-columns)[open]>summary::after{transform:rotate(45deg)}
+.today-assessments .today-academic-date{flex-basis:auto;text-align:start}
+.today-assessments .today-academic-row{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:0 10px}
+@supports(grid-template-columns:subgrid){
+  .today-assessments{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;column-gap:10px}
+  .today-assessments .today-board-head,.today-assessments .today-academic-row{grid-column:1/-1}
+  .today-assessments .today-academic-row{grid-template-columns:subgrid}
+}
+.check-grip{display:none}
+.rich-body li.note-task{position:relative;padding-inline-end:29px;min-height:28px}
+.rich-body li.note-task>.note-check>.check-grip{
+  display:grid;place-items:center;position:absolute;inset-inline-end:0;top:0;width:26px;height:26px;
+  padding:0;background:transparent;color:var(--muted);border:0;border-radius:5px;cursor:grab;touch-action:none
+}
+.check-grip svg{width:15px;height:15px}
+@media(hover:hover){
+  .rich-body li.note-task:not(:hover,:focus-within) .check-grip{opacity:0}
+}
+.rich-body li[data-check-drop=before]{box-shadow:inset 0 2px var(--green)}
+.rich-body li[data-check-drop=after]{box-shadow:inset 0 -2px var(--green)}

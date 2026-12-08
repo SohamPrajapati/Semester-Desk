@@ -75,3 +75,7 @@ body{margin:0;color:var(--ink);background:var(--canvas);font:1rem/1.5 "DM Sans",
 }
 .portal:not(.auth-shell) h1{letter-spacing:-.03em}
 .portal:not(.auth-shell) .portal-nav{padding-bottom:10px;border-bottom:1px solid var(--line)}
+#invite-message-preview summary{display:inline-flex;align-items:center;gap:7px;min-height:32px;list-style:none;font-weight:650}
+#invite-message-preview summary::-webkit-details-marker{display:none}
+#invite-message-preview summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(-45deg)}
+#invite-message-preview[open] summary::after{transform:rotate(45deg)}

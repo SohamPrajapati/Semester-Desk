@@ -33,11 +33,21 @@ function richNode(node,depth=0) {
 }
 function richCheckbox(checked=false) {
   return '<span class="note-check" contenteditable="false"><input type="checkbox" aria-label="Checklist item"'+
-    (checked?' checked':'')+'></span>';
+    (checked?' checked':'')+'><button type="button" class="check-grip" aria-label="Reorder checklist item" '+
+    'title="Drag to reorder, or focus and use the arrow keys">'+deskIcon('grip')+'</button></span>';
 }
 function richChecklistItem(checked,text,attributes='') {
   return '<li class="note-task"'+attributes+'>'+richCheckbox(checked)+
     '<div class="note-task-text">'+(text || '<br>')+'</div></li>';
+}
+function checklistChildren(children) {
+  const ordered=[],completed=[];
+  for (const child of children) {
+    const box=child?.tag==='li' && Array.isArray(child.children) && child.children.find(node=>node?.tag==='check');
+    if (!box) ordered.push(...completed.splice(0));
+    (box?.checked===true?completed:ordered).push(child);
+  }
+  return ordered.concat(completed);
 }
 function richHTML(node,depth=0) {
   if (typeof node==='string') return escape(node);
@@ -54,7 +64,8 @@ function richHTML(node,depth=0) {
   const color=richColors.includes(node.color)?' data-rich-color="'+node.color+'"':'';
   const attributes=color+(style?' style="'+style+'"':'');
   const check=tag==='li' && children.find(child=>child?.tag==='check');
-  const inner=children.filter(child=>child!==check).map(child=>richHTML(child,depth+1)).join('');
+  const ordered=tag==='ol' || tag==='ul'?checklistChildren(children):children;
+  const inner=ordered.filter(child=>child!==check).map(child=>richHTML(child,depth+1)).join('');
   return check?richChecklistItem(check.checked===true,inner,attributes):'<'+tag+attributes+'>'+inner+'</'+tag+'>';
 }
 function readRich(body) {
@@ -190,9 +201,95 @@ function continueChecklist(event) {
       setRichCaret(next);
     }
   }
+  const anchor=selection.anchorNode;
+  const active=(anchor?.nodeType===1?anchor:anchor?.parentElement)?.closest('li.note-task');
+  if (active && list.contains(active)) {
+    const box=checklistBox(active);
+    if (box) box.checked=false;
+    orderChecklist(active);
+  }
   saveRichSelection(editor);
   if (editor.id!=='rich-body') captureDocumentDraft();
 }
+function checklistRun(row) {
+  let first=row;
+  while (first.previousElementSibling?.matches('li.note-task')) first=first.previousElementSibling;
+  const rows=[];
+  for (let item=first;item?.matches('li.note-task');item=item.nextElementSibling) rows.push(item);
+  return rows;
+}
+function checklistBox(row) {
+  return row.querySelector(':scope > .note-check > input');
+}
+function orderChecklist(row) {
+  const rows=checklistRun(row);
+  const end=rows.at(-1).nextSibling;
+  const checked=rows.filter(item=>checklistBox(item)?.checked);
+  // Only move the completed suffix when the list is out of order.
+  if (checked.some((item,index)=>item!==rows[rows.length-checked.length+index])) {
+    for (const item of checked) row.parentNode.insertBefore(item,end);
+  }
+}
+document.addEventListener('change',event=>{
+  if (!event.target.matches('.rich-body .note-check > input')) return;
+  const row=event.target.closest('li.note-task');
+  if (!row) return;
+  const focused=document.activeElement===event.target;
+  const rows=checklistRun(row);
+  if (event.target.checked && row!==rows.at(-1)) rows.at(-1).after(row);
+  orderChecklist(row);
+  if (focused) event.target.focus({preventScroll:true});
+});
+function moveChecklistRow(row,target,after) {
+  if (!target || row===target || !checklistRun(row).includes(target) ||
+      checklistBox(row).checked!==checklistBox(target).checked) return;
+  if (after) target.after(row);
+  else target.before(row);
+  row.closest('.rich-body').dispatchEvent(new Event('input',{bubbles:true}));
+}
+document.addEventListener('keydown',event=>{
+  if (!event.target.matches('.rich-body .check-grip') || !['ArrowUp','ArrowDown'].includes(event.key)) return;
+  event.preventDefault();
+  const row=event.target.closest('li.note-task'),down=event.key==='ArrowDown';
+  moveChecklistRow(row,down?row.nextElementSibling:row.previousElementSibling,down);
+  event.target.focus({preventScroll:true});
+});
+document.addEventListener('pointerdown',event=>{
+  const grip=event.target.closest('.rich-body .check-grip');
+  if (!grip || event.button!==0 || !event.isPrimary) return;
+  const row=grip.closest('li.note-task');
+  if (!row) return;
+  event.preventDefault();
+  const id=event.pointerId;
+  grip.setPointerCapture(id);
+  let target,after;
+  function clear(){target?.removeAttribute('data-check-drop');target=null;}
+  function track(e){
+    if (e.pointerId!==id) return;
+    clear();
+    const next=document.elementFromPoint(e.clientX,e.clientY)?.closest('li.note-task');
+    if (!next || next===row || !checklistRun(row).includes(next) || checklistBox(next).checked!==checklistBox(row).checked) return;
+    const rect=next.getBoundingClientRect();
+    target=next;
+    after=e.clientY>=rect.top+rect.height/2;
+    target.dataset.checkDrop=after?'after':'before';
+  }
+  function finish(e){
+    if (e.pointerId!==id) return;
+    grip.removeEventListener('pointermove',track);
+    grip.removeEventListener('pointerup',finish);
+    grip.removeEventListener('lostpointercapture',finish);
+    if (e.type==='pointerup'){
+      track(e);
+      const destination=target;
+      clear();
+      moveChecklistRow(row,destination,after);
+    } else clear();
+  }
+  grip.addEventListener('pointermove',track);
+  grip.addEventListener('pointerup',finish);
+  grip.addEventListener('lostpointercapture',finish);
+});
 document.addEventListener('beforeinput',event=>{
   if (event.inputType==='insertParagraph' && event.cancelable) continueChecklist(event);
 });
