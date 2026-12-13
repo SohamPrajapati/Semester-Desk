@@ -26,6 +26,22 @@ Browse a fictional student’s timetable, coursework, projects, and notes. Try c
 | **Account & settings** | Install the app on supported devices or restore deleted work from the 30-day recycle bin. Diary entries and profile data bypass the bin. |
 | **Offline and backup** | Read saved sections offline, edit supported items, and export a workspace backup. |
 
+## Keyboard shortcuts
+
+Press **?** outside an editor or open **Account & settings → Keyboard shortcuts**. Search by action or key, then select a row to record a shortcut or choose keys from menus. You can unassign individual actions, restore defaults or pause plain keys. Account preferences sync when you load your workspace. Demo preferences stay in your browser.
+
+| Keys | Action |
+| --- | --- |
+| **Ctrl / ⌘ + K** | Search the workspace |
+| **G** then **C** | Open Calendar |
+| **N** then **T** | Create a task |
+| **N** then **N** | Create a note |
+| **J** / **K** | Previous / next period in Calendar or Habits, or adjacent entry in Notes or Diary |
+| **E** / **Esc** | Start writing in an editable document or return to navigation |
+| **Ctrl / ⌘ + Enter** | Save the item editor form |
+
+Press **G**, **N** or **V** to see the available second keys. Plain keys pause in text fields. Your browser and operating system may reserve some combinations.
+
 ## Self-host Semester Desk
 
 The app runs on Cloudflare Workers with D1 and uses Supabase Auth for invitation-only sign-in. You’ll need Node.js 24, npm, and Cloudflare and Supabase accounts.

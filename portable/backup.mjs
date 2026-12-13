@@ -28,6 +28,8 @@ function validBackupRow(table,row,columns) {
     (row.minutes==null || (Number.isInteger(row.minutes) && row.minutes>=1 && row.minutes<=1440));
   if (table==='reminder_settings') return [0,60,1440].includes(row.minutes);
   if (table==='push_reminder_preferences') return Number.isInteger(row.enabled) && row.enabled>=0 && row.enabled<=allReminderTypes;
+  if (table==='workspace_list_layouts' && row.list_key==='shortcuts')
+    return typeof row.layout==='string' && row.layout.length<8000 && Boolean(readShortcutLayout(row.layout));
   if (table==='workspace_list_layouts') return validListKey(row.list_key) && typeof row.layout==='string' &&
     row.layout.length<=1800000 && Boolean(parseListLayout(row.layout));
   if (table==='custom_columns' && (![0,1].includes(row.is_url) || (row.is_url && row.kind!=='text'))) return false;

@@ -1470,6 +1470,59 @@ a.inbox-signup:hover strong{text-decoration:underline}
   .student-pair select,.student-pair input{font-size:16px}
 }
 @media(max-width:360px){.intake-fields{grid-template-columns:1fr}}
+#shortcuts{width:min(576px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:20px;overscroll-behavior:contain}
+#shortcuts [hidden],#key-hints[hidden]{display:none!important}
+#shortcuts .section-head{flex-wrap:nowrap;gap:12px;margin:0 0 16px}
+#shortcuts .section-head h2{margin:0;line-height:1.25}
+#shortcuts .hint,#key-message{margin:10px 0 12px;color:var(--muted);font-size:.84rem;line-height:1.5}
+#key-message{color:var(--accent-ink);margin:10px 0 0}
+#key-message:empty{display:none}
+.keys-tools,.key-selectors{display:flex;align-items:end;gap:8px;min-width:0}
+.keys-tools .desk-search,.keys-tools #key-group{margin:0;width:auto;height:42px;min-width:0;flex:1}
+.keys-tools .desk-search{flex:1.6}
+.keys-tools input[type=search]{min-height:0;height:100%;width:100%;min-width:0}
+#key-results{max-height:min(51dvh,460px);overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 4px 2px 0}
+#key-results:focus-visible,#key-record:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#key-results h3{margin:16px 0 4px;font-size:.81rem;font-weight:650;color:var(--accent-ink);background:var(--highlight);padding:7px 10px;border-radius:8px}
+#key-results h3:first-child{margin-top:0}
+#shortcuts .key-row{display:flex;align-items:center;width:100%;gap:12px;padding:10px;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;background:transparent;color:var(--ink);font:500 .9rem/1.35 var(--app-font);white-space:normal;min-height:46px}
+.key-row>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+#shortcuts .key-row>svg{flex:none;color:var(--muted);width:15px;height:15px}
+.key-row small{color:var(--muted);display:block;font-size:.77rem;font-weight:400;margin-top:3px}
+#shortcuts button.key-row:is(:hover,:focus-visible):enabled{background:var(--highlight);color:var(--accent-ink);border-radius:8px;outline-offset:-2px;transform:none}
+#shortcuts button.key-row:is(:hover,:focus-visible) svg{color:var(--accent-ink)}
+.key-caps,.key-choices,.keys-footer{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.key-caps{justify-content:flex-end;font-size:.8rem}
+.key-caps kbd,#key-hints kbd{display:inline-grid;place-items:center;min-width:26px;height:25px;padding:0 6px;border:1px solid var(--line);border-bottom-width:2px;background:var(--canvas);color:var(--ink);border-radius:6px;font:600 .79rem var(--app-font)}
+.key-join{font-size:.72rem;color:var(--muted);font-weight:450}
+.keys-footer,.key-choices{justify-content:space-between;gap:6px 12px;margin-top:13px;font-size:.86rem}
+.keys-footer label{margin:0;display:flex;align-items:center;gap:7px;cursor:pointer}
+.keys-footer input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--green)}
+#key-record{width:100%;display:flex;justify-content:center;align-items:center;min-height:86px;background:var(--highlight);border:1px dashed var(--green);color:var(--accent-ink);border-radius:12px;margin:16px 0}
+#key-record kbd{font-size:1rem;height:35px;min-width:35px;background:var(--paper)}
+#key-edit .dialog-actions{margin-top:16px}
+.key-selectors label,.key-selectors select{width:100%;min-width:0;flex:1}
+.key-selectors label:first-child{flex:1.6}
+#key-hints{pointer-events:none;position:fixed;inset:auto 16px max(22px,env(safe-area-inset-bottom)) auto;width:min(420px,calc(100vw - 32px));border-radius:15px;background:var(--paper);color:var(--ink);box-shadow:0 12px 48px #10163226;border:1px solid var(--line);z-index:500;padding:14px 16px;max-height:70dvh;overflow:auto;font-size:.86rem}
+.key-hint-head,.key-hint-grid>span{display:flex;align-items:center;gap:8px}
+.key-hint-head{justify-content:space-between;margin-bottom:10px;color:var(--accent-ink)}
+.key-hint-head small{color:var(--muted)}
+.key-hint-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;line-height:1.35}
+@media(max-width:520px){
+  #shortcuts{padding:14px}
+  .keys-tools{flex-direction:column;align-items:stretch}
+  .keys-tools #key-group,.keys-tools .desk-search{flex:none;height:40px}
+  #key-results{max-height:43dvh}
+  #shortcuts .key-row{padding:9px 5px;gap:6px;font-size:.86rem}
+  .key-caps{max-width:49%;gap:3px}
+  #key-record{max-width:100%}
+  .key-caps kbd{min-width:21px;padding-inline:4px;font-size:.75rem}
+  #shortcuts input,#shortcuts select{font-size:16px}
+  .key-selectors{flex-wrap:wrap}
+  .key-selectors label:first-child{flex-basis:100%}
+  .key-hint-grid{font-size:.78rem}
+  #key-hints{bottom:calc(80px + env(safe-area-inset-bottom))}
+}
 .demo-banner {
   display:flex;
   align-items:center;
@@ -1524,12 +1577,26 @@ a.inbox-signup:hover strong{text-decoration:underline}
 <button type="button" class="primary" id="sync-keep-local" data-sync-choice="local">Use my edit</button>
 <button type="button" class="primary" id="sync-save-copy" data-sync-choice="copy" hidden>Save as a copy</button></div></section>
 </dialog>
+<div id="key-hints" hidden aria-live="polite"></div>
+<dialog id="shortcuts" aria-labelledby="keys-title">
+  <div class="section-head"><h2 id="keys-title">Keyboard shortcuts</h2><button class="small" type="button" id="keys-close">Close</button></div>
+  <div id="keys-index">
+    <div class="keys-tools"><label class="desk-search"><span data-desk-icon="search"></span><input type="search" aria-label="Find a shortcut" id="key-query" placeholder="Find an action or key" autocomplete="off"></label>
+    <select id="key-group" aria-label="Shortcut category"><option value="">All categories</option></select></div>
+    <p class="hint" id="keys-tip">Press keys marked “then” one after the other. Plain keys pause while you type.</p>
+    <div id="key-results" tabindex="0" role="region" aria-label="Shortcut list"></div>
+    <div class="keys-footer"><label><input id="key-letters" type="checkbox"> Allow plain keys</label><button class="desk-link" id="key-reset">Restore defaults</button></div>
+  </div>
+  <section id="key-edit" hidden></section>
+  <p id="key-message" role="status"></p>
+</dialog>
 <dialog id="desk-settings" aria-labelledby="desk-settings-title">
 <div class="section-head"><h2 id="desk-settings-title">Account &amp; settings</h2><button type="button" class="small" id="desk-settings-close">Close</button></div>
 <div class="settings-profile"><span class="desk-avatar" aria-hidden="true"></span><strong class="profile-name">Profile</strong><span class="desk-chip settings-role" data-site-owner hidden>Admin</span></div>
 <section class="settings-group" aria-label="Workspace settings"><h3>Workspace</h3>
 <ul class="settings-links">
 <li><button type="button" id="edit-desk-profile"><span data-desk-icon="account"></span>Profile<span data-desk-icon="chevron"></span></button></li>
+<li><button type="button" id="open-shortcuts" aria-haspopup="dialog"><span data-desk-icon="keyboard"></span>Keyboard shortcuts<span data-desk-icon="chevron"></span></button></li>
 <li><button type="button" id="open-appearance"><span data-desk-icon="appearance"></span>Appearance<span data-desk-icon="chevron"></span></button></li>
 <li><button type="button" data-view="Sharing"><span data-desk-icon="sharing"></span>Sharing<span data-desk-icon="chevron"></span></button></li>
 <li><button type="button" data-student="trash"><span data-desk-icon="trash"></span>Recycle bin<span data-desk-icon="chevron"></span></button></li>
@@ -2361,11 +2428,6 @@ document.addEventListener('input',documentInput);
 document.addEventListener('compositionend',documentInput);
 document.addEventListener('change',event=>{
   if (event.target.matches('select,input[type=date],input[type=checkbox]')) documentInput(event);
-});
-document.addEventListener('keydown',event=>{
-  if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase()!=='s') return;
-  const form=event.target.closest('[data-document-form]');
-  if (form) {event.preventDefault();form.requestSubmit();}
 });
 document.addEventListener('visibilitychange',()=>{
   if (document.visibilityState==='hidden') flushDocumentDrafts();
@@ -3961,6 +4023,7 @@ function deskIcon(name){
   return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+parts.map(([tag,attrs])=>"<"+tag+Object.entries(attrs).filter(([key])=>key!=="key").map(([key,value])=>" "+key+'="'+value+'"').join("")+"></"+tag+">").join("")+"</svg>";
 }
 Object.assign(deskIcons,{
+  keyboard:[null,null,[['rect',{x:2,y:5,width:20,height:14,rx:3}],['path',{d:'M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6'}]]],
   grip:[null,null,[['circle',{cx:9,cy:5,r:1}],['circle',{cx:9,cy:12,r:1}],['circle',{cx:9,cy:19,r:1}],
     ['circle',{cx:15,cy:5,r:1}],['circle',{cx:15,cy:12,r:1}],['circle',{cx:15,cy:19,r:1}]]],
   pin:[null,null,[['path',{d:'M16 9V4l1-1H7l1 1v5c0 2-1 3-3 4v2h14v-2c-2-1-3-2-3-4ZM12 15v6'}]]],
@@ -3977,6 +4040,7 @@ Object.assign(deskIcons,{
 
 const syncCloud=['path',{d:'M6 17a4 4 0 0 1-.4-8 6.1 6.1 0 0 1 11.8 1.2 3.4 3.4 0 0 1 .6 6.8h-1'}];
 Object.assign(deskIcons,{
+  keyboard:[null,null,[['rect',{x:2,y:5,width:20,height:14,rx:3}],['path',{d:'M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6'}]]],
   pencil:[null,null,[['path',{d:'m15 5 4 4M4 20l4-.8L20 7a2.8 2.8 0 0 0-4-4L4.8 16Z'}]]],
   'cloud-saved':[null,null,[syncCloud,['path',{d:'m9 17 2 2 4-4'}]]],
   'cloud-syncing':[null,null,[syncCloud,['path',{d:'M9 16h6m-2-2 2 2-2 2'}]]],
@@ -3986,6 +4050,7 @@ Object.assign(deskIcons,{
 });
 
 Object.assign(deskIcons,{
+  keyboard:[null,null,[['rect',{x:2,y:5,width:20,height:14,rx:3}],['path',{d:'M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6'}]]],
   pencil:[null,null,[['path',{d:'m15 5 4 4M4 20l4-.8L20 7a2.8 2.8 0 0 0-4-4L4.8 16Z'}]]],
   eye:[null,null,[['path',{d:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z'}],['circle',{cx:12,cy:12,r:3}]]],
   comments:[null,null,[['path',{d:'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2ZM8 9h8M8 13h5'}]]],
@@ -3997,6 +4062,7 @@ Object.assign(deskIcons,{
 });
 
 Object.assign(deskIcons,{
+  keyboard:[null,null,[['rect',{x:2,y:5,width:20,height:14,rx:3}],['path',{d:'M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6'}]]],
   pencil:[null,null,[['path',{d:'m15 5 4 4M4 20l4-.8L20 7a2.8 2.8 0 0 0-4-4L4.8 16Z'}]]],
   bullets:[null,null,[['path',{d:'M4 6h1m-1 6h1m-1 6h1M9 6h11M9 12h11M9 18h11'}]]],
   numbered:[null,null,[['path',{d:'M4 6h1v4M4 10h2m-2 4h2v2H4v2h2m4-11h10m-10 9h10'}]]]
@@ -4753,9 +4819,6 @@ function chooseMatch(index) {
   else if (['task','habit','revision','study','projectTask'].includes(item.type) && !workspaceOffline?.limited) edit(item);
 }
 document.addEventListener('keydown',event=>{
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==='k' && !document.querySelector('dialog[open]')) {
-    event.preventDefault();openWorkspaceSearch();
-  }
   if (event.target.id!=='workspace-query' || event.isComposing) return;
   if (event.key==='Enter') {event.preventDefault();chooseMatch(highlightedResult);}
   if (['ArrowDown','ArrowUp'].includes(event.key)) {
@@ -5935,12 +5998,14 @@ function setAdminAccount(admin) {
 }
 let accountEmail='',membership=null;
 async function load() {
+  const shortcutLoad=deskKeys.version;
   const layoutRevision=listLayoutRevision;
   try {
     const data=await (workspaceOffline ? workspaceOffline.readWorkspace(()=>api()) : api());
     records=data.records;
     const workspace=data.workspace || $('.layout').dataset.workspace;
     initializeTableDisplay(workspace);
+    deskKeys.initialize(data.shortcuts,shortcutLoad);
     if (!listLayoutSaving && listLayoutRevision===layoutRevision) initializeListLayouts(data.listLayouts);
     initializeInbox(workspace);
     const firstLoad=!ready;
@@ -6039,24 +6104,25 @@ function openAssessmentGrade(id) {
   edit(record);
   editor.querySelector('[name="score"]')?.focus();
 }
+function navigateWorkspace(destination,academicFilter,allTasks=false) {
+  if ($('#desk-settings').open) $('#desk-settings').close();
+  changeDeskScreen(()=>{
+    view=destination;
+    openModuleId='';
+    showAllTasks=allTasks;
+    projectDetail=false;
+    activeDocumentId='';
+    documentDetail=false;
+    if (academicFilter) focusAcademicDeadlines(academicFilter);
+    restoreLibraryDocument();
+    if (view==='Calendar') focusCalendarToday();
+  });
+}
 document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if (!button) return;
   const data=button.dataset;
-  if (data.view) {
-    if ($('#desk-settings').open) $('#desk-settings').close();
-    changeDeskScreen(()=>{
-      view=data.view;
-      openModuleId='';
-      showAllTasks=false;
-      projectDetail=false;
-      activeDocumentId='';
-      documentDetail=false;
-      if (data.academicFilter) focusAcademicDeadlines(data.academicFilter);
-      restoreLibraryDocument();
-      if (view==='Calendar') focusCalendarToday();
-    });
-  }
+  if (data.view) navigateWorkspace(data.view,data.academicFilter);
   if(data.allTasks==='open') changeDeskScreen(()=>showAllTasks=true);
   if(data.allTasks==='back') returnDeskScreen(s=>s.view==='Today' && !s.showAllTasks,()=>showAllTasks=false);
   if (data.openDate) changeDeskScreen(()=>{
@@ -7619,6 +7685,500 @@ document.addEventListener('visibilitychange',()=>{
   if (!document.hidden) refreshInbox();
 });
 setInterval(refreshInbox,60000);
+
+// Canonical names are shared by the client, the preference API and backup validation.
+// "Mod" follows the device when the same account switches between Mac and PC.
+const shortcutCatalog=[
+  ['workspace','Workspace',[
+    ['guide','Keyboard shortcuts','?'],
+    ['search','Search workspace','Mod+K'],
+    ['quick','Quick add','Q'],
+    ['settings','Account & settings',','],
+    ['inbox','Notifications','I'],
+    ['theme','Switch light / dark theme','L'],['appearance','Choose a theme','G L'],
+    ['sync','Sync status','Y'],
+    ['trash','Recycle bin','G X'],
+    ['timer','Open active focus timer','G F'],
+    ['find','Search this page','/','Notes, Tables, Deadlines or Sharing'],
+    ['create','Use the page’s Add button','A','When an Add button is available']
+  ]],
+  ['go','Go to',[
+    ['Today','Today','G T'],['tasks','All personal tasks','G A'],
+    ['Calendar','Calendar','G C'],['Timetable','Timetable','G W'],
+    ['Deadlines','Deadlines','G D'],['Habits','Habits','G H'],
+    ['Revision','Revision','G R'],['University','University','G U'],
+    ['Projects','Projects','G P'],['Notes','Notes','G N'],
+    ['Tables','Tables','G B'],['Diary','Private diary','G J'],['Sharing','Sharing','G S']
+  ]],
+  ['new','Create',[
+    ['task','Personal task','N T'],['assignment','Assignment','N A','Requires a module'],
+    ['study','Study block','N S'],['note','Note','N N'],
+    ['project','Project','N P'],['projectTask','Project task','N K','In an open project'],
+    ['semester','Semester','N E'],['module','Module','N M','Requires a semester'],
+    ['class','Class','N C','Requires a module'],['assessment','Assessment or exam','N X','In an open module'],
+    ['habit','Habit','N H'],['revision','Review topic','N R'],
+    ['table','Table','N B','In Tables'],['diary','Diary entry','N J','In your unlocked diary']
+  ]],
+  ['plan','Plan & university',[
+    ['previous','Previous period or entry','J','Calendar, Habits, Notes or Diary'],
+    ['next','Next period or entry','K','Calendar, Habits, Notes or Diary'],
+    ['current','Today or current week','T','Calendar or Habits'],
+    ['month','Month view','M','Calendar'],['week','Week view or grid','W','Calendar or Timetable'],
+    ['agenda','Agenda view','V A','Calendar or Timetable'],['check','Schedule check','V S','Calendar or Timetable'],
+    ['upcoming','Upcoming deadlines','V U','Deadlines'],['deadlineTable','Deadline table','V D','Deadlines'],
+    ['filters','Filters','F','Deadlines or Tables'],['columns','Choose columns','C','Deadlines or Tables'],
+    ['import','Import semester','V I','University'],['simulate','Grade simulator','V G','In an open module']
+  ]],
+  ['work','Projects, library & sharing',[
+    ['phases','Phases','V P','In an open project'],['board','Board','V B','In an open project'],
+    ['tableView','Project table','V T','In an open project'],['timeline','Timeline','V L','In an open project'],
+    ['row','Add row','R','In an editable table'],['column','Add column','N L','In an editable table'],
+    ['savedView','Save as view','V V','In an editable table'],
+    ['write','Focus editor','E','Editable note or diary entry'],
+    ['pin','Pin or unpin','P','Selected note or diary entry'],['history','Version history','V H','Your open note'],
+    ['comments','Comments','V C','In an opened shared item'],
+    ['received','Shared with me','1','Sharing'],['compose','Share items','2','Sharing'],
+    ['sent','Sent','3','Sharing'],['activity','Activity','4','Sharing']
+  ]],
+  ['editor','Writing & forms',[
+    ['save','Save note or entry','Mod+S','While editing a note or diary entry'],
+    ['submit','Save form','Mod+Enter','In the item editor'],
+    ['bold','Bold','Mod+B'],['italic','Italic','Mod+I'],['underline','Underline','Mod+U'],
+    ['insertOrderedList','Numbered list','Mod+Shift+7'],['insertUnorderedList','Bullet list','Mod+Shift+8'],
+    ['checklist','Checklist','Mod+Shift+9'],['heading','Heading','Mod+Shift+1'],
+    ['subheading','Subheading','Mod+Shift+2'],['normal','Normal text','Mod+Shift+0']
+  ]]
+].flatMap(([group,section,rows])=>rows.map(([id,label,keys,hint])=>({id,label,keys,hint,group,section})));
+const shortcutDefaults=Object.fromEntries(shortcutCatalog.map(item=>[item.id,item.keys]));
+const shortcutUsesText=keys=>Boolean(keys && !/^(Mod|Alt)\+/.test(keys));
+function shortcutProblem(id,keys,bindings) {
+  if (!keys) return '';
+  if (!/^(?:[A-Z0-9][ ][A-Z0-9]|[?,/]|(?:(?:Mod|Alt)\+)?(?:Shift\+)?[A-Z0-9]|(?:Mod|Alt)\+(?:Shift\+)?Enter)$/.test(keys))
+    return 'Choose a letter, number or supported key combination.';
+  if (shortcutUsesText(keys) && shortcutCatalog.find(item=>item.id===id)?.group==='editor')
+    return 'Use Ctrl, Command or Alt with a key while writing.';
+  if (/^Mod\+(?:[0-9ACDEFGHJLNOPQRTVWXZY]|Shift\+[ABCDGHJMNOPQRTVWXZY])$/.test(keys) ||
+      /^Alt\+(?:Shift\+)?(?:[DF]|Enter)$/.test(keys))
+    return 'That combination is reserved by the browser or system.';
+  const conflict=shortcutCatalog.find(item=>{
+    if (item.id===id) return false;
+    const other=bindings[item.id] ?? item.keys;
+    return other && (other===keys || other.startsWith(keys+' ') || keys.startsWith(other+' '));
+  });
+  return conflict?'Already used by “'+conflict.label+'”. Change that shortcut first.':'';
+}
+function validShortcutPreferences(data){
+  if (!data || typeof data.letters!=='boolean' || !data.bindings || typeof data.bindings!=='object' || Array.isArray(data.bindings)) return false;
+  return Object.entries(data.bindings).every(([id,keys])=>Object.hasOwn(shortcutDefaults,id) &&
+    typeof keys==='string' && keys.length<=16 && !shortcutProblem(id,keys,data.bindings));
+}
+
+const deskKeys=(()=>{
+  const dialog=$('#shortcuts'),list=$('#key-results'),editPanel=$('#key-edit'),status=$('#key-message');
+  const query=$('#key-query'),group=$('#key-group'),letters=$('#key-letters'),hints=$('#key-hints');
+  const mac=/Mac|iPhone|iPad/.test(navigator.platform);
+  const primary=mac?'⌘':'Ctrl';
+  const empty=()=>({letters:true,bindings:{},revision:null});
+  let prefs=empty(),version=0,saving=false,editing=null,candidate='',prefix='',timeout;
+  const keysFor=item=>prefs.bindings[item.id] ?? item.keys;
+  const human=keys=>keys.replace(/^Mod/,primary).replace(' ',' then ');
+  const keyCaps=keys=>keys?keys.split(' ').map(part=>part.split('+').map(k=>
+    '<kbd>'+escape(k==='Mod'?primary:k)+'</kbd>').join('<span class="key-join">+</span>')).join('<span class="key-join">then</span>'):
+    '<span class="key-join">Off</span>';
+  const standard=[
+    ['Tab','Move to the next control'],['Shift+Tab','Move to the previous control'],
+    ['Enter','Open a focused button or search result'],['Space','Toggle a focused checkbox'],
+    ['Esc','Leave the writing area, close a dialog or cancel a sequence'],['↑ / ↓','Navigate search results or reorder using a focused grip'],
+    ['Enter','Continue a checklist while writing'],['Shift+Enter','Insert a line break']
+  ];
+  for (const [id,label] of new Map(shortcutCatalog.map(item=>[item.group,item.section])))
+    group.add(new Option(label,id));
+  group.add(new Option('Built-in controls','standard'));
+  function updateHints(){
+    for(const [id,selector] of Object.entries({search:'#open-search',quick:'#quick-add',guide:'#open-shortcuts',appearance:'#open-appearance',settings:'[data-open-settings]',inbox:'#inbox-trigger'})){
+      const item=shortcutCatalog.find(action=>action.id===id);
+      const keys=keysFor(item),enabled=keys && (prefs.letters || !shortcutUsesText(keys));
+      for(const button of document.querySelectorAll(selector)){
+        button.title=item.label+(enabled?' ('+human(keys)+')':'');
+        if (enabled && !keys.includes(' ')) button.setAttribute('aria-keyshortcuts',keys.replace('Mod',mac?'Meta':'Control'));
+        else button.removeAttribute('aria-keyshortcuts');
+      }
+    }
+  }
+  function initialize(data,loadVersion){
+    if (saving || version!==loadVersion) return;
+    const source=data===undefined?readTableDisplay('shortcuts'):data;
+    const next=validShortcutPreferences(source)?source:empty();
+    if (data!==undefined) writeTableDisplay('shortcuts',next);
+    if (dialog.open && editing && next.revision!==prefs.revision) {
+      prefs=next;
+      updateHints();
+      showIndex('Shortcuts changed on another device. Review your updated list.');
+      return;
+    }
+    prefs=next;
+    updateHints();
+    if (dialog.open && !editing) drawList();
+  }
+  function drawList(){
+    const search=query.value.trim().toLowerCase().replace(/command|cmd|ctrl|⌘/g,'mod');
+    const matches=(...parts)=>parts.join(' ').toLowerCase().includes(search);
+    let html='',last='';
+    letters.checked=prefs.letters;
+    for(const item of shortcutCatalog){
+      const keys=keysFor(item);
+      if ((group.value && group.value!==item.group) || !matches(item.label,item.section,item.hint,keys,keys.replace(' ',' then '))) continue;
+      if (last!==item.section) {last=item.section;html+='<h3>'+escape(last)+'</h3>';}
+      const muted=keys && !prefs.letters && shortcutUsesText(keys);
+      html+='<button type="button" class="key-row" data-key-edit="'+item.id+'" aria-label="'+
+        escape('Edit '+item.label+', '+(keys?human(keys):'off')+(muted?', paused':''))+'"><span>'+escape(item.label)+
+        (item.hint?'<small>'+escape(item.hint)+'</small>':'')+'</span><span class="key-caps">'+(muted?'<small>Paused</small>':'')+
+        keyCaps(keys)+'</span>'+deskIcon('pencil')+'</button>';
+    }
+    const builtIn=standard.filter(([keys,label])=>matches(label,keys,'Built-in controls'));
+    if ((!group.value || group.value==='standard') && builtIn.length)
+      html+='<h3>Built-in controls · fixed</h3>'+builtIn.map(([keys,label])=>'<div class="key-row"><span>'+label+
+        '</span><span class="key-caps">'+keyCaps(keys.replace('↑ / ↓','↑/↓'))+'</span></div>').join('');
+    list.innerHTML=html || '<p class="empty">No shortcuts found. Try another action or category.</p>';
+    $('#keys-tip').textContent=workspaceOffline?.limited?'Reconnect to change shortcuts. Saved keys still work offline.':
+      'Press keys marked “then” in order. Plain keys pause while you type.';
+    for(const control of dialog.querySelectorAll('[data-key-edit],#key-reset,#key-letters'))
+      control.disabled=saving || Boolean(workspaceOffline?.limited);
+  }
+  function openGuide(){
+    clearPrefix();
+    query.value=group.value='';
+    showIndex();
+    list.scrollTop=0;
+    dialog.showModal();
+    if (matchMedia('(pointer:fine)').matches) query.focus();
+  }
+  function showIndex(message=''){
+    const previous=editing;
+    editing=null;
+    editPanel.hidden=true;
+    editPanel.replaceChildren();
+    $('#keys-index').hidden=false;
+    $('#keys-title').textContent='Keyboard shortcuts';
+    status.textContent=message;
+    drawList();
+    if(previous) (list.querySelector('[data-key-edit="'+previous.id+'"]') || (previous.reset?$('#key-reset'):query)).focus({preventScroll:true});
+  }
+  async function save(next,message){
+    if (saving) return;
+    saving=true;
+    status.textContent='Saving…';
+    const currentScope=tableDisplayScope;
+    const previous=editing;
+    const locked=Array.from(dialog.querySelectorAll('button:enabled,input:enabled,select:enabled'));
+    locked.forEach(el=>el.disabled=true);
+    try {
+      const result=await api('/shortcuts',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...next,revision:prefs.revision})});
+      if (currentScope!==tableDisplayScope) return;
+      prefs=result.shortcuts;
+      version++;
+      writeTableDisplay('shortcuts',prefs);
+      updateHints();
+      saving=false;
+      if (dialog.open && previous===editing) showIndex(message);
+    } catch(error) {
+      letters.checked=prefs.letters;
+      status.textContent=error.message;
+    } finally {
+      saving=false;
+      locked.forEach(el=>el.disabled=false);
+      if (dialog.open && !previous) letters.focus();
+    }
+  }
+  function updateCandidate(keys){
+    candidate=keys;
+    const error=shortcutProblem(editing.id,keys,prefs.bindings);
+    $('#key-record').innerHTML=keyCaps(keys);
+    $('#key-apply').disabled=Boolean(error) || keys===keysFor(editing);
+    status.textContent=error || (keys && !prefs.letters && shortcutUsesText(keys)?'Paused until you allow plain keys.':'');
+    $('#key-clear').disabled=!keys;
+    $('#key-default').disabled=keys===editing.keys;
+  }
+  const keyOptions='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
+  function startEdit(item){
+    editing=item;
+    status.textContent='';
+    $('#keys-index').hidden=true;
+    $('#keys-title').textContent=item.reset?'Restore defaults?':item.label;
+    editPanel.hidden=false;
+    if(item.reset){
+      editPanel.innerHTML='<p>Restore the original keys for every action and enable plain keys again?</p>'+
+        '<div class="dialog-actions"><button class="small" id="key-cancel">Cancel</button><button class="primary" id="key-apply">Restore defaults</button></div>';
+      $('#key-cancel').focus();
+      return;
+    }
+    const modOptions=[['','Plain key'],['Shift','Shift'],['Mod',primary],['Mod+Shift',primary+' + Shift'],['Alt',mac?'Option':'Alt'],['Alt+Shift',mac?'Option + Shift':'Alt + Shift'],['pair','Two keys']]
+      .filter(([mode])=>item.group!=='editor' || /^(Mod|Alt)/.test(mode));
+    const choices=[...keyOptions,',','/','?','Enter'].map(key=>[key,key]);
+    editPanel.innerHTML='<p class="hint">Select the key area and press your shortcut, or use the menus. For two keys, press them in order.</p>'+
+      '<button class="key-caps" type="button" id="key-record" aria-label="Record shortcut"></button>'+
+      '<div class="key-selectors">'+select('keyMode','Combination','',modOptions)+select('keyFirst','Key','',choices)+
+      select('keySecond','Then','',choices.slice(0,36))+'</div>'+
+      '<div class="key-choices"><button class="desk-link" id="key-clear">Unassign</button><button class="desk-link" id="key-default">Default · '+escape(human(item.keys))+'</button></div>'+
+      '<div class="dialog-actions"><button class="small" id="key-cancel">Cancel</button><button class="primary" id="key-apply">Save shortcut</button></div>';
+    setControls(keysFor(item));
+    $('#key-record').focus();
+  }
+  const control=name=>editPanel.querySelector('[name='+name+']');
+  function setControls(keys){
+    const [first,second]=keys.split(' ');
+    const parts=first.split('+');
+    control('keyFirst').value=parts.pop();
+    control('keyMode').value=second?'pair':parts.join('+') || (editing.group==='editor'?'Mod':'');
+    control('keySecond').value=second || 'A';
+    control('keySecond').parentNode.hidden=!second;
+    updateCandidate(keys);
+  }
+  function editWithMenus(){
+    const mode=control('keyMode').value,first=control('keyFirst').value;
+    control('keySecond').parentNode.hidden=mode!=='pair';
+    updateCandidate(!first?'':mode==='pair'?first+' '+control('keySecond').value:mode?mode+'+'+first:first);
+  }
+  let firstPress='';
+  editPanel.addEventListener('focusin',()=>{firstPress='';});
+  editPanel.addEventListener('change',editWithMenus);
+  $('#open-shortcuts').addEventListener('click',openGuide);
+  query.addEventListener('input',()=>{list.scrollTop=0;drawList();});
+  group.addEventListener('change',()=>{list.scrollTop=0;drawList();});
+  letters.addEventListener('change',()=>save({...prefs,letters:letters.checked},letters.checked?'Plain keys enabled.':'Plain keys paused.'));
+  dialog.addEventListener('cancel',e=>{
+    if (saving || editing) {e.preventDefault();if (!saving) showIndex();}
+  });
+  dialog.addEventListener('close',()=>{editing=null;});
+  dialog.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if (!button || saving) return;
+    if (button.dataset.keyEdit) return startEdit(shortcutCatalog.find(item=>item.id===button.dataset.keyEdit));
+    switch(button.id){
+      case 'keys-close':dialog.close();break;
+      case 'key-cancel':showIndex();break;
+      case 'key-reset':startEdit({reset:true});break;
+      case 'key-record':firstPress='';break;
+      case 'key-clear':setControls('');break;
+      case 'key-default':setControls(editing.keys);break;
+      case 'key-apply':{
+        if (editing.reset) return save(empty(),'Default shortcuts restored.');
+        if (shortcutProblem(editing.id,candidate,prefs.bindings)) return;
+        const bindings={...prefs.bindings,[editing.id]:candidate};
+        if (candidate===editing.keys) delete bindings[editing.id];
+        return save({...prefs,bindings},editing.label+(candidate?' · '+human(candidate):' · Unassigned'));
+      }
+    }
+  });
+  function keystroke(e){
+    if (e.getModifierState?.('AltGraph') || ((e.ctrlKey || e.metaKey) && e.altKey) || (e.ctrlKey && e.metaKey)) return '';
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && ['?',',','/'].includes(e.key)) return e.key;
+    let key=e.key.length===1?e.key.toUpperCase():e.key;
+    if (e.shiftKey && /^Digit[0-9]$/.test(e.code)) key=e.code.slice(-1);
+    if (e.altKey && !/^[A-Z0-9]$/.test(key) && /^Key[A-Z]$/.test(e.code)) key=e.code.slice(-1);
+    if (!/^[A-Z0-9]$/.test(key) && !(key==='Enter' && (e.ctrlKey || e.metaKey || e.altKey))) return '';
+    return (e.metaKey || e.ctrlKey?'Mod+':e.altKey?'Alt+':'')+(e.shiftKey?'Shift+':'')+key;
+  }
+  function clearPrefix(){
+    clearTimeout(timeout);
+    prefix='';
+    hints.hidden=true;
+    hints.replaceChildren();
+  }
+  function startPrefix(first,options){
+    clearPrefix();
+    prefix=first;
+    hints.innerHTML='<div class="key-hint-head"><strong>'+keyCaps(first)+' then…</strong><small>Esc to cancel</small></div><div class="key-hint-grid">'+
+      options.map(item=>'<span>'+keyCaps(keysFor(item).slice(-1))+escape(item.label)+'</span>').join('')+'</div>';
+    (topDeskDialog() || document.body).append(hints);
+    hints.hidden=false;
+    timeout=setTimeout(clearPrefix,3200);
+  }
+  function activate(selector){
+    const button=$(selector);
+    if (!button || button.closest('[hidden]')) return false;
+    if (button.disabled || button.getAttribute('aria-disabled')==='true'){
+      showSaveToast(button.dataset.disabledReason || 'This action is unavailable right now.');
+      return true;
+    }
+    button.click();
+    return true;
+  }
+  const commands={
+    guide:'#open-shortcuts',appearance:'#open-appearance',settings:'#profile-avatar',search:'#open-search',quick:'#quick-add',
+    sync:'#sync-indicator',inbox:'#inbox-trigger',theme:'#theme-shortcut',timer:'#focus-shortcut',
+    trash:'[data-student=trash]',import:'#semester-import',projectTask:'.project-summary [data-new=projectTask]',
+    simulate:'#module-details[open] [data-simulate]',assessment:'#module-details[open] [data-new=assessment]',
+    previous:'[data-month="-1"],[data-habit-shift="-1"]',next:'[data-month="1"],[data-habit-shift="1"]',
+    current:'[data-calendar-today],[data-habit-shift="0"]',month:'[data-calendar-mode=month]',
+    week:'[data-calendar-mode=week],[data-timetable-mode=grid]',agenda:'[data-calendar-mode=agenda],[data-timetable-mode=agenda]',
+    upcoming:'[data-deadline-mode=upcoming]',deadlineTable:'[data-deadline-mode=table]',
+    filters:'[data-deadline=all],[data-toggle-table-filters]',columns:'[data-deadline=columns],[data-table-column-visibility]',
+    row:'[data-custom-new=row]',column:'[data-custom-new=column]',savedView:'[data-custom-new=view]',
+    history:'#note-preview [data-note-history]',pin:'.document-list-item [data-select-document][aria-pressed=true] + [data-list-pin]',
+    comments:'#content .origin-detail [data-comments]'
+  };
+  function run(item,target){
+    const id=item.id;
+    if (item.group==='editor'){
+      if (id==='submit' || id==='save' && editor.open) return activate('#editor[open] form .dialog-actions .primary');
+      if (id==='save'){
+        const form=target.closest('[data-document-form]');
+        const saveButton=form.querySelector('.note-save');
+        if (saveButton.disabled) showSaveToast(saveButton.dataset.disabledReason || 'No unsaved changes.');
+        else saveButton.click();
+        return true;
+      }
+      saveRichSelection(activeRichEditor());
+      const block={heading:'h2',subheading:'h3',normal:'p'}[id];
+      if (block) applyRichCommand('formatBlock',block);
+      else applyRichCommand(id);
+      return true;
+    }
+    if (item.group==='go'){
+      const dest=id==='tasks'?'Today':id;
+      if (workspaceOffline?.limited && !workspaceOffline.offlineViews.has(dest)){
+        showSaveToast('Reconnect to open this section.');return true;
+      }
+      navigateWorkspace(dest,undefined,id==='tasks');
+      return true;
+    }
+    if (item.group==='new'){
+      if ($('#module-details').open) return activate('#module-details [data-new="'+id+'"]');
+      if (id==='diary' || id==='table') return view===(id==='diary'?'Diary':'Tables') && activate('#add');
+      if (id==='projectTask' || id==='assessment') return activate(commands[id]);
+      if (['assignment','class'].includes(id) && !modules().length || id==='module' && !semesters().length) return false;
+      if (workspaceOffline?.limited && !['task','note'].includes(id)){
+        showSaveToast('Reconnect to create this item.');return true;
+      }
+      if (id==='module' && view==='University') return activate('#add-module');
+      if (id==='note' && view==='Projects' && projectDetail && activate('#content [data-new=note]')) return true;
+      edit({type:id});
+      return true;
+    }
+    if (id==='write'){
+      const field=activeRichEditor();
+      if (!field) return false;
+      if (!field.getClientRects().length){
+        const selected=$('[data-select-document][aria-pressed=true]');
+        if (!selected) return false;
+        selected.click();
+      }
+      activeRichEditor()?.focus();
+      return true;
+    }
+    if (['previous','next'].includes(id) && ['Diary','Notes'].includes(view)){
+      const current=$('[data-select-document][aria-pressed=true]')?.closest('.document-list-item');
+      const other=id==='previous'?current?.previousElementSibling:current?.nextElementSibling;
+      const button=other?.querySelector('[data-select-document]');
+      if (!button) {showSaveToast(id==='previous'?'No earlier item in this list.':'No more items in this list.');return true;}
+      button.click();
+      const active=$('[data-select-document][aria-pressed=true]');
+      active?.scrollIntoView({block:'nearest'});
+      if (active?.getClientRects().length===0) document.activeElement?.blur();
+      return true;
+    }
+    if (id==='find'){
+      const field=Array.from(document.querySelectorAll('#content input[type=search]')).find(el=>el.getClientRects().length && !el.disabled);
+      if (!field) return false;
+      field.focus();field.select();return true;
+    }
+    if (id==='create') return activate('#add') || activate('#content [data-new=class]') || activate('#quick-add');
+    if (id==='check' && ['Calendar','Timetable'].includes(view)){showSchedule();return true;}
+    if (['phases','board','tableView','timeline'].includes(id)) return activate('[data-project-mode="'+(id==='tableView'?'table':id)+'"]');
+    if (['received','compose','sent','activity'].includes(id)) return activate('[data-sharing-tab="'+id+'"]');
+    if (id==='comments' && topDeskDialog()) return activate('#'+topDeskDialog().id+' .origin-detail [data-comments],#shared-preview[open] [data-comments]');
+    return commands[id] && activate(commands[id]);
+  }
+  function allowed(item,target,typing,modal){
+    const {id}=item;
+    if (item.group==='editor'){
+      if (id==='submit') return modal===editor;
+      if (id==='save') return Boolean(target.closest('[data-document-form],#editor.document-dialog[open]'));
+      return Boolean(target.closest('.rich-body[contenteditable=true]')) && (!modal || modal===editor);
+    }
+    if (modal){
+      if (typing) return false;
+      if (modal.id==='desk-settings') return id==='guide';
+      if (modal.id==='module-details') return ['simulate','assessment','assignment','class','project','note','comments'].includes(id);
+      return modal.id==='shared-preview' && id==='comments';
+    }
+    if (typing) return id==='search' && !shortcutUsesText(keysFor(item));
+    if (id==='simulate' || id==='assessment') return false;
+    if (id==='diary') return view==='Diary';
+    if (id==='table') return view==='Tables';
+    if (id==='projectTask' || ['phases','board','timeline','tableView'].includes(id)) return view==='Projects' && projectDetail;
+    if (['row','column','savedView'].includes(id)) return view==='Tables';
+    if (['filters','columns'].includes(id)) return ['Tables','Deadlines'].includes(view);
+    if (['received','compose','sent','activity'].includes(id)) return view==='Sharing';
+    if (['previous','next'].includes(id) && ['Notes','Diary'].includes(view)) return true;
+    if (['previous','next','current'].includes(id)) return ['Calendar','Habits'].includes(view);
+    if (['agenda','check','week'].includes(id)) return ['Calendar','Timetable'].includes(view);
+    if (['upcoming','deadlineTable'].includes(id)) return view==='Deadlines';
+    if (id==='month') return view==='Calendar';
+    if (id==='history') return view==='Notes';
+    if (id==='pin' || id==='write') return ['Notes','Diary'].includes(view);
+    if (id==='import') return view==='University';
+    if (id==='timer') return !$('#focus-shortcut').hidden;
+    if (id==='comments') return Boolean($(commands.comments));
+    return true;
+  }
+  function handle(event){
+    const target=event.target;
+    if (!ready || event.isComposing || event.keyCode===229 || event.defaultPrevented || !target.closest) return;
+    if (['Alt','Control','Meta','Shift','AltGraph'].includes(event.key)) return;
+    const key=keystroke(event);
+    if (dialog.open){
+      if (target.id==='key-record' && !saving && editing && !['Escape','Tab',' '].includes(event.key) && (key || event.key!=='Enter')){
+        event.preventDefault();
+        if (event.repeat) return;
+        if (!key) {status.textContent='Choose a letter, number or supported combination.';return;}
+        const pair=firstPress && /^[A-Z0-9]$/.test(key);
+        setControls(pair?firstPress+' '+key:key);
+        firstPress=pair?'':/^[A-Z0-9]$/.test(key)?key:'';
+      }
+      return;
+    }
+    if (!key) {
+      if (event.key==='Escape' && !document.querySelector('dialog[open]') && target.closest('[data-document-form]')){
+        event.preventDefault();
+        target.blur();
+        window.getSelection()?.removeAllRanges();
+        const active=$('[data-select-document][aria-pressed=true]');
+        if (active?.getClientRects().length) active.focus({preventScroll:true});
+      }
+      if (prefix && event.key==='Escape') event.preventDefault();
+      clearPrefix();return;
+    }
+    const typing=target.isContentEditable || target.closest('input,textarea,select,[role=textbox],[contenteditable=true]');
+    const modal=topDeskDialog() || $('dialog[open]');
+    const plain=shortcutUsesText(key);
+    if (plain && (!prefs.letters || typing || document.querySelector('details.table-menu[open]') ||
+      (!window.getSelection()?.isCollapsed && !prefix))) {clearPrefix();return;}
+    const combo=prefix && plain?prefix+' '+key:key;
+    if (event.repeat) {
+      if (prefix || shortcutCatalog.some(item=>keysFor(item)===combo && allowed(item,target,typing,modal))) event.preventDefault();
+      return;
+    }
+    clearPrefix();
+    const available=shortcutCatalog.filter(item=>allowed(item,target,typing,modal));
+    const action=available.find(item=>keysFor(item)===combo);
+    if (action) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!run(action,target)) showSaveToast(action.hint || 'Open the relevant item first.');
+      return;
+    }
+    const choices=available.filter(item=>keysFor(item).startsWith(combo+' '));
+    if (choices.length) {event.preventDefault();startPrefix(combo,choices);}
+  }
+  document.addEventListener('keydown',handle,true);
+  document.addEventListener('pointerdown',clearPrefix,true);
+  document.addEventListener('focusin',clearPrefix);
+  document.addEventListener('close',clearPrefix,true);
+  window.addEventListener('blur',clearPrefix);
+  return {initialize,get version(){return version;}};
+})();
 const demoWorkspace='semester-desk-sample';
 const demoStateKey='semester-desk-sample-v1';
 const demoId=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
@@ -7908,7 +8468,7 @@ function readDemoRoute(path,id) {
   switch (path) {
     case '/':
       return {
-        membership:{joined:1759276800},workspace:demoWorkspace,records:demoData.records.filter(record=>record.type!=='diary'),
+        membership:{joined:1759276800},workspace:demoWorkspace,shortcuts:demoData.shortcuts || null,records:demoData.records.filter(record=>record.type!=='diary'),
         completions:demoData.completions,listLayouts:demoData.listLayouts,
         reminderMinutes:demoData.reminderMinutes,canManageSite:true
       };
@@ -7932,6 +8492,11 @@ function readDemoRoute(path,id) {
 
 function updateDemoRoute(method,path,query,input) {
   const id=query.get('id');
+  if (path==='/shortcuts' && method==='PUT') {
+    if (!validShortcutPreferences(input)) throw Error('Check your shortcut choices.');
+    demoData.shortcuts={...input,revision:crypto.randomUUID()};
+    return {shortcuts:demoData.shortcuts};
+  }
   if (path==='/comments') {
     const comments=(demoData.comments??={})[id]??=[];
     if (method==='POST') {

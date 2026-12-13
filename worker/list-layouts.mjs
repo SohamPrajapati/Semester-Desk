@@ -59,3 +59,26 @@ async function listLayoutAPI(request,url,db,owner,email) {
   }
   return fail('This list changed on another device. Reload the workspace and try again.',409);
 }
+
+function readShortcutLayout(raw) {
+  try {
+    const data=JSON.parse(raw);
+    if (validShortcutPreferences(data) && idPattern.test(data.revision)) return data;
+  } catch {}
+  return null;
+}
+async function saveShortcutLayout(request,url,db,owner){
+  if (request.method!=='PUT') return fail('Method unavailable.',405);
+  if (request.headers.get('Origin')!==url.origin) return fail('Open Semester Desk directly.',403);
+  const input=await request.json().catch(()=>null);
+  if (!validShortcutPreferences(input) || (input.revision!==null && !idPattern.test(input.revision)))
+    return fail('Choose valid shortcuts without conflicts.');
+  const shortcuts={revision:crypto.randomUUID(),letters:input.letters,bindings:input.bindings};
+  const value=JSON.stringify(shortcuts);
+  const write=input.revision
+    ?db.prepare("UPDATE workspace_list_layouts SET layout=? WHERE owner=? AND list_key='shortcuts' AND json_extract(layout,'$.revision')=?")
+      .bind(value,owner,input.revision)
+    :db.prepare("INSERT OR IGNORE INTO workspace_list_layouts(owner,list_key,layout) VALUES (?,'shortcuts',?)").bind(owner,value);
+  if (!(await write.run()).meta.changes) return fail('Your shortcuts changed on another device. Reload before editing.',409);
+  return json({shortcuts});
+}

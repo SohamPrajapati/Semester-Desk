@@ -467,11 +467,6 @@ document.addEventListener('compositionend',documentInput);
 document.addEventListener('change',event=>{
   if (event.target.matches('select,input[type=date],input[type=checkbox]')) documentInput(event);
 });
-document.addEventListener('keydown',event=>{
-  if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase()!=='s') return;
-  const form=event.target.closest('[data-document-form]');
-  if (form) {event.preventDefault();form.requestSubmit();}
-});
 document.addEventListener('visibilitychange',()=>{
   if (document.visibilityState==='hidden') flushDocumentDrafts();
 });

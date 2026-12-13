@@ -13,6 +13,7 @@ function deskIcon(name){
   return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+parts.map(([tag,attrs])=>"<"+tag+Object.entries(attrs).filter(([key])=>key!=="key").map(([key,value])=>" "+key+'="'+value+'"').join("")+"></"+tag+">").join("")+"</svg>";
 }
 Object.assign(deskIcons,{
+  keyboard:[null,null,[['rect',{x:2,y:5,width:20,height:14,rx:3}],['path',{d:'M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6'}]]],
   grip:[null,null,[['circle',{cx:9,cy:5,r:1}],['circle',{cx:9,cy:12,r:1}],['circle',{cx:9,cy:19,r:1}],
     ['circle',{cx:15,cy:5,r:1}],['circle',{cx:15,cy:12,r:1}],['circle',{cx:15,cy:19,r:1}]]],
   pin:[null,null,[['path',{d:'M16 9V4l1-1H7l1 1v5c0 2-1 3-3 4v2h14v-2c-2-1-3-2-3-4ZM12 15v6'}]]],
@@ -29,6 +30,7 @@ Object.assign(deskIcons,{
 
 const syncCloud=['path',{d:'M6 17a4 4 0 0 1-.4-8 6.1 6.1 0 0 1 11.8 1.2 3.4 3.4 0 0 1 .6 6.8h-1'}];
 Object.assign(deskIcons,{
+  keyboard:[null,null,[['rect',{x:2,y:5,width:20,height:14,rx:3}],['path',{d:'M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6'}]]],
   pencil:[null,null,[['path',{d:'m15 5 4 4M4 20l4-.8L20 7a2.8 2.8 0 0 0-4-4L4.8 16Z'}]]],
   'cloud-saved':[null,null,[syncCloud,['path',{d:'m9 17 2 2 4-4'}]]],
   'cloud-syncing':[null,null,[syncCloud,['path',{d:'M9 16h6m-2-2 2 2-2 2'}]]],
@@ -38,6 +40,7 @@ Object.assign(deskIcons,{
 });
 
 Object.assign(deskIcons,{
+  keyboard:[null,null,[['rect',{x:2,y:5,width:20,height:14,rx:3}],['path',{d:'M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6'}]]],
   pencil:[null,null,[['path',{d:'m15 5 4 4M4 20l4-.8L20 7a2.8 2.8 0 0 0-4-4L4.8 16Z'}]]],
   eye:[null,null,[['path',{d:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z'}],['circle',{cx:12,cy:12,r:3}]]],
   comments:[null,null,[['path',{d:'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2ZM8 9h8M8 13h5'}]]],
@@ -49,6 +52,7 @@ Object.assign(deskIcons,{
 });
 
 Object.assign(deskIcons,{
+  keyboard:[null,null,[['rect',{x:2,y:5,width:20,height:14,rx:3}],['path',{d:'M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6'}]]],
   pencil:[null,null,[['path',{d:'m15 5 4 4M4 20l4-.8L20 7a2.8 2.8 0 0 0-4-4L4.8 16Z'}]]],
   bullets:[null,null,[['path',{d:'M4 6h1m-1 6h1m-1 6h1M9 6h11M9 12h11M9 18h11'}]]],
   numbered:[null,null,[['path',{d:'M4 6h1v4M4 10h2m-2 4h2v2H4v2h2m4-11h10m-10 9h10'}]]]

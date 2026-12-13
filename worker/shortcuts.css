@@ -1,0 +1,53 @@
+#shortcuts{width:min(576px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:20px;overscroll-behavior:contain}
+#shortcuts [hidden],#key-hints[hidden]{display:none!important}
+#shortcuts .section-head{flex-wrap:nowrap;gap:12px;margin:0 0 16px}
+#shortcuts .section-head h2{margin:0;line-height:1.25}
+#shortcuts .hint,#key-message{margin:10px 0 12px;color:var(--muted);font-size:.84rem;line-height:1.5}
+#key-message{color:var(--accent-ink);margin:10px 0 0}
+#key-message:empty{display:none}
+.keys-tools,.key-selectors{display:flex;align-items:end;gap:8px;min-width:0}
+.keys-tools .desk-search,.keys-tools #key-group{margin:0;width:auto;height:42px;min-width:0;flex:1}
+.keys-tools .desk-search{flex:1.6}
+.keys-tools input[type=search]{min-height:0;height:100%;width:100%;min-width:0}
+#key-results{max-height:min(51dvh,460px);overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 4px 2px 0}
+#key-results:focus-visible,#key-record:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#key-results h3{margin:16px 0 4px;font-size:.81rem;font-weight:650;color:var(--accent-ink);background:var(--highlight);padding:7px 10px;border-radius:8px}
+#key-results h3:first-child{margin-top:0}
+#shortcuts .key-row{display:flex;align-items:center;width:100%;gap:12px;padding:10px;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;background:transparent;color:var(--ink);font:500 .9rem/1.35 var(--app-font);white-space:normal;min-height:46px}
+.key-row>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+#shortcuts .key-row>svg{flex:none;color:var(--muted);width:15px;height:15px}
+.key-row small{color:var(--muted);display:block;font-size:.77rem;font-weight:400;margin-top:3px}
+#shortcuts button.key-row:is(:hover,:focus-visible):enabled{background:var(--highlight);color:var(--accent-ink);border-radius:8px;outline-offset:-2px;transform:none}
+#shortcuts button.key-row:is(:hover,:focus-visible) svg{color:var(--accent-ink)}
+.key-caps,.key-choices,.keys-footer{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.key-caps{justify-content:flex-end;font-size:.8rem}
+.key-caps kbd,#key-hints kbd{display:inline-grid;place-items:center;min-width:26px;height:25px;padding:0 6px;border:1px solid var(--line);border-bottom-width:2px;background:var(--canvas);color:var(--ink);border-radius:6px;font:600 .79rem var(--app-font)}
+.key-join{font-size:.72rem;color:var(--muted);font-weight:450}
+.keys-footer,.key-choices{justify-content:space-between;gap:6px 12px;margin-top:13px;font-size:.86rem}
+.keys-footer label{margin:0;display:flex;align-items:center;gap:7px;cursor:pointer}
+.keys-footer input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--green)}
+#key-record{width:100%;display:flex;justify-content:center;align-items:center;min-height:86px;background:var(--highlight);border:1px dashed var(--green);color:var(--accent-ink);border-radius:12px;margin:16px 0}
+#key-record kbd{font-size:1rem;height:35px;min-width:35px;background:var(--paper)}
+#key-edit .dialog-actions{margin-top:16px}
+.key-selectors label,.key-selectors select{width:100%;min-width:0;flex:1}
+.key-selectors label:first-child{flex:1.6}
+#key-hints{pointer-events:none;position:fixed;inset:auto 16px max(22px,env(safe-area-inset-bottom)) auto;width:min(420px,calc(100vw - 32px));border-radius:15px;background:var(--paper);color:var(--ink);box-shadow:0 12px 48px #10163226;border:1px solid var(--line);z-index:500;padding:14px 16px;max-height:70dvh;overflow:auto;font-size:.86rem}
+.key-hint-head,.key-hint-grid>span{display:flex;align-items:center;gap:8px}
+.key-hint-head{justify-content:space-between;margin-bottom:10px;color:var(--accent-ink)}
+.key-hint-head small{color:var(--muted)}
+.key-hint-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;line-height:1.35}
+@media(max-width:520px){
+  #shortcuts{padding:14px}
+  .keys-tools{flex-direction:column;align-items:stretch}
+  .keys-tools #key-group,.keys-tools .desk-search{flex:none;height:40px}
+  #key-results{max-height:43dvh}
+  #shortcuts .key-row{padding:9px 5px;gap:6px;font-size:.86rem}
+  .key-caps{max-width:49%;gap:3px}
+  #key-record{max-width:100%}
+  .key-caps kbd{min-width:21px;padding-inline:4px;font-size:.75rem}
+  #shortcuts input,#shortcuts select{font-size:16px}
+  .key-selectors{flex-wrap:wrap}
+  .key-selectors label:first-child{flex-basis:100%}
+  .key-hint-grid{font-size:.78rem}
+  #key-hints{bottom:calc(80px + env(safe-area-inset-bottom))}
+}

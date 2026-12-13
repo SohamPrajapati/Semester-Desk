@@ -166,7 +166,7 @@ function readDemoRoute(path,id) {
   switch (path) {
     case '/':
       return {
-        membership:{joined:1759276800},workspace:demoWorkspace,records:demoData.records.filter(record=>record.type!=='diary'),
+        membership:{joined:1759276800},workspace:demoWorkspace,shortcuts:demoData.shortcuts || null,records:demoData.records.filter(record=>record.type!=='diary'),
         completions:demoData.completions,listLayouts:demoData.listLayouts,
         reminderMinutes:demoData.reminderMinutes,canManageSite:true
       };
@@ -190,6 +190,11 @@ function readDemoRoute(path,id) {
 
 function updateDemoRoute(method,path,query,input) {
   const id=query.get('id');
+  if (path==='/shortcuts' && method==='PUT') {
+    if (!validShortcutPreferences(input)) throw Error('Check your shortcut choices.');
+    demoData.shortcuts={...input,revision:crypto.randomUUID()};
+    return {shortcuts:demoData.shortcuts};
+  }
   if (path==='/comments') {
     const comments=(demoData.comments??={})[id]??=[];
     if (method==='POST') {

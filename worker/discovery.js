@@ -156,9 +156,6 @@ function chooseMatch(index) {
   else if (['task','habit','revision','study','projectTask'].includes(item.type) && !workspaceOffline?.limited) edit(item);
 }
 document.addEventListener('keydown',event=>{
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==='k' && !document.querySelector('dialog[open]')) {
-    event.preventDefault();openWorkspaceSearch();
-  }
   if (event.target.id!=='workspace-query' || event.isComposing) return;
   if (event.key==='Enter') {event.preventDefault();chooseMatch(highlightedResult);}
   if (['ArrowDown','ArrowUp'].includes(event.key)) {

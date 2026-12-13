@@ -44,12 +44,26 @@
 <button type="button" class="primary" id="sync-keep-local" data-sync-choice="local">Use my edit</button>
 <button type="button" class="primary" id="sync-save-copy" data-sync-choice="copy" hidden>Save as a copy</button></div></section>
 </dialog>
+<div id="key-hints" hidden aria-live="polite"></div>
+<dialog id="shortcuts" aria-labelledby="keys-title">
+  <div class="section-head"><h2 id="keys-title">Keyboard shortcuts</h2><button class="small" type="button" id="keys-close">Close</button></div>
+  <div id="keys-index">
+    <div class="keys-tools"><label class="desk-search"><span data-desk-icon="search"></span><input type="search" aria-label="Find a shortcut" id="key-query" placeholder="Find an action or key" autocomplete="off"></label>
+    <select id="key-group" aria-label="Shortcut category"><option value="">All categories</option></select></div>
+    <p class="hint" id="keys-tip">Press keys marked “then” one after the other. Plain keys pause while you type.</p>
+    <div id="key-results" tabindex="0" role="region" aria-label="Shortcut list"></div>
+    <div class="keys-footer"><label><input id="key-letters" type="checkbox"> Allow plain keys</label><button class="desk-link" id="key-reset">Restore defaults</button></div>
+  </div>
+  <section id="key-edit" hidden></section>
+  <p id="key-message" role="status"></p>
+</dialog>
 <dialog id="desk-settings" aria-labelledby="desk-settings-title">
 <div class="section-head"><h2 id="desk-settings-title">Account &amp; settings</h2><button type="button" class="small" id="desk-settings-close">Close</button></div>
 <div class="settings-profile"><span class="desk-avatar" aria-hidden="true"></span><strong class="profile-name">Profile</strong><span class="desk-chip settings-role" data-site-owner hidden>Admin</span></div>
 <section class="settings-group" aria-label="Workspace settings"><h3>Workspace</h3>
 <ul class="settings-links">
 <li><button type="button" id="edit-desk-profile"><span data-desk-icon="account"></span>Profile<span data-desk-icon="chevron"></span></button></li>
+<li><button type="button" id="open-shortcuts" aria-haspopup="dialog"><span data-desk-icon="keyboard"></span>Keyboard shortcuts<span data-desk-icon="chevron"></span></button></li>
 <li><button type="button" id="open-appearance"><span data-desk-icon="appearance"></span>Appearance<span data-desk-icon="chevron"></span></button></li>
 <li><button type="button" data-view="Sharing"><span data-desk-icon="sharing"></span>Sharing<span data-desk-icon="chevron"></span></button></li>
 <li><button type="button" data-student="trash"><span data-desk-icon="trash"></span>Recycle bin<span data-desk-icon="chevron"></span></button></li>

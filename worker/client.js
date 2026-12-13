@@ -800,12 +800,14 @@ function setAdminAccount(admin) {
 }
 let accountEmail='',membership=null;
 async function load() {
+  const shortcutLoad=deskKeys.version;
   const layoutRevision=listLayoutRevision;
   try {
     const data=await (workspaceOffline ? workspaceOffline.readWorkspace(()=>api()) : api());
     records=data.records;
     const workspace=data.workspace || $('.layout').dataset.workspace;
     initializeTableDisplay(workspace);
+    deskKeys.initialize(data.shortcuts,shortcutLoad);
     if (!listLayoutSaving && listLayoutRevision===layoutRevision) initializeListLayouts(data.listLayouts);
     initializeInbox(workspace);
     const firstLoad=!ready;
@@ -904,24 +906,25 @@ function openAssessmentGrade(id) {
   edit(record);
   editor.querySelector('[name="score"]')?.focus();
 }
+function navigateWorkspace(destination,academicFilter,allTasks=false) {
+  if ($('#desk-settings').open) $('#desk-settings').close();
+  changeDeskScreen(()=>{
+    view=destination;
+    openModuleId='';
+    showAllTasks=allTasks;
+    projectDetail=false;
+    activeDocumentId='';
+    documentDetail=false;
+    if (academicFilter) focusAcademicDeadlines(academicFilter);
+    restoreLibraryDocument();
+    if (view==='Calendar') focusCalendarToday();
+  });
+}
 document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if (!button) return;
   const data=button.dataset;
-  if (data.view) {
-    if ($('#desk-settings').open) $('#desk-settings').close();
-    changeDeskScreen(()=>{
-      view=data.view;
-      openModuleId='';
-      showAllTasks=false;
-      projectDetail=false;
-      activeDocumentId='';
-      documentDetail=false;
-      if (data.academicFilter) focusAcademicDeadlines(data.academicFilter);
-      restoreLibraryDocument();
-      if (view==='Calendar') focusCalendarToday();
-    });
-  }
+  if (data.view) navigateWorkspace(data.view,data.academicFilter);
   if(data.allTasks==='open') changeDeskScreen(()=>showAllTasks=true);
   if(data.allTasks==='back') returnDeskScreen(s=>s.view==='Today' && !s.showAllTasks,()=>showAllTasks=false);
   if (data.openDate) changeDeskScreen(()=>{

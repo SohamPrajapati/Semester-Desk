@@ -535,6 +535,7 @@ async function handleWorkspace(request,env,identity,page) {
         return await workspaceHistory(url,env.DB,owner,email);
       if (['/api/workspace/comments','/api/workspace/recycle','/api/workspace/semester-import'].includes(url.pathname))
         return await studentAPI(request,url,env.DB,owner,email);
+      if (url.pathname==='/api/workspace/shortcuts') return saveShortcutLayout(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/list-layout') return await listLayoutAPI(request,url,env.DB,owner,email);
       if (url.pathname === '/api/workspace/custom-data') return await customDataAPI(request,url,env.DB,owner);
       if (['/api/workspace/shared-note','/api/workspace/shared-table','/api/workspace/shared-bundle'].includes(url.pathname)) return await openSharedItem(request,url,env.DB,owner,email);
@@ -556,8 +557,9 @@ async function handleWorkspace(request,env,identity,page) {
           env.DB.prepare('SELECT minutes FROM reminder_settings WHERE owner=?').bind(owner),
           env.DB.prepare('SELECT list_key,layout FROM workspace_list_layouts WHERE owner=?').bind(owner)
         ]);
-        const listLayouts=Object.fromEntries(layouts.results.map(row=>[row.list_key,parseListLayout(row.layout)]));
-        return json({workspace:owner,membership:identity.membership,records:records.results,completions:completions.results,listLayouts,canManageSite:identity.canManageSite===true,accountEmail:identity.email,reminderMinutes:reminders.results[0]?.minutes ?? 1440});
+        const shortcuts=readShortcutLayout(layouts.results.find(row=>row.list_key==='shortcuts')?.layout);
+        const listLayouts=Object.fromEntries(layouts.results.filter(row=>row.list_key!=='shortcuts').map(row=>[row.list_key,parseListLayout(row.layout)]));
+        return json({workspace:owner,shortcuts,membership:identity.membership,records:records.results,completions:completions.results,listLayouts,canManageSite:identity.canManageSite===true,accountEmail:identity.email,reminderMinutes:reminders.results[0]?.minutes ?? 1440});
       }
       if (url.pathname === '/api/workspace/diary' && request.method === 'GET') return await loadDiaryRecords(env.DB,owner);
       if (url.pathname === '/api/workspace/diary-encryption') return await updateDiaryEncryption(request,url,env.DB,owner);
