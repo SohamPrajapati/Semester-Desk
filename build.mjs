@@ -24,7 +24,8 @@ const fontStyles=(await Promise.all([
 const collaboration=await readFile('worker/collaboration.js','utf8');
 const discovery=await readFile('worker/discovery.js','utf8');
 const workspaceStyles=await readFile('worker/collaboration.css','utf8');
-const page = html.replace('</style>',fontStyles+polish+design+auroraStyles+workspaceStyles+'</style>')+[rich,planner,shareConfig,sharing,reminders,calendarExport,diaryProtection,workspaceTools,habits,extras,icons,semester,resource,navigation,collaboration,discovery,client,tablesUI,tablesTools,listOrder,listUI,inbox].join('\n')+'</script></body></html>';
+const [student,studentUI,studentStyles]=await Promise.all(['worker/student.mjs','worker/student.js','worker/student.css'].map(file=>readFile(file,'utf8')));
+const page = html.replace('</style>',fontStyles+polish+design+auroraStyles+workspaceStyles+studentStyles+'</style>')+[rich,planner,shareConfig,sharing,reminders,calendarExport,diaryProtection,workspaceTools,habits,extras,icons,semester,resource,navigation,collaboration,discovery,studentUI,client,tablesUI,tablesTools,listOrder,listUI,inbox].join('\n')+'</script></body></html>';
 if (process.argv.includes('--demo')) {
   const [sample,adapter,styles,icon]=await Promise.all(
     ['demo/sample.js','demo/workspace.js','demo/styles.css','portable/favicon.svg'].map(path=>readFile(path,'utf8')));
@@ -66,14 +67,15 @@ if (process.argv.includes('--demo')) {
     readFile('portable/favicon.svg','utf8'),readFile('portable/invite-links.mjs','utf8'),readFile('portable/google-sign-in.mjs','utf8'),
     optionalAsset('portable/google-button-light.png'),optionalAsset('portable/google-button-dark.png')
   ]);
-  const services=calendarExport+'\n'+calendarService+'\n'+adminReminder+'\n'+backup+
+  const iconSmall=await readFile('portable/app-icon-192.png');
+  const services='const appIconSmall='+JSON.stringify(iconSmall.toString('base64'))+';\n'+calendarExport+'\n'+calendarService+'\n'+adminReminder+'\n'+backup+
     '\nconst appIcon='+JSON.stringify(icon.toString('base64'))+';\nconst appBrandMark='+JSON.stringify(brandMark)+
     ';\nconst googleButtonImages='+JSON.stringify({light:googleLight.toString('base64'),dark:googleDark.toString('base64')})+';';
   const emailPage=page.replace('</script></body>',offlineDevice+'\n'+offlineWorkspace+'\n</script></body>');
   const shellVersion=createHash('sha256').update(emailPage).update(entry).digest('hex').slice(0,16);
   const offlineScript=offlineWorker.replace('semester-desk-offline-v4','semester-desk-offline-'+shellVersion);
   const offlineBundle='const offlineScript='+JSON.stringify(offlineScript)+';\n'+offlineAPI;
-  await writeFile('portable/dist/index.mjs','const page='+JSON.stringify(emailPage)+';\n'+semester+'\n'+resource+'\n'+shareConfig+'\n'+workspace+'\n'+diaryServer+'\n'+tablesAPI+'\n'+listOrder+'\n'+listAPI+'\n'+shareCopy+'\n'+templates+'\n'+accountBundle+'\n'+signInBundle+'\n'+entry+'\n'+google+'\n'+inviteLinks+'\n'+account+'\n'+link+'\n'+offlineBundle+'\n'+services);
+  await writeFile('portable/dist/index.mjs','const page='+JSON.stringify(emailPage)+';\n'+semester+'\n'+resource+'\n'+shareConfig+'\n'+workspace+'\n'+student+'\n'+diaryServer+'\n'+tablesAPI+'\n'+listOrder+'\n'+listAPI+'\n'+shareCopy+'\n'+templates+'\n'+accountBundle+'\n'+signInBundle+'\n'+entry+'\n'+google+'\n'+inviteLinks+'\n'+account+'\n'+link+'\n'+offlineBundle+'\n'+services);
   const directories=['drizzle','portable/migrations'];
   const migrations=(await Promise.all(directories.map(async directory=>
     (await readdir(directory)).filter(file=>file.endsWith('.sql')).sort().map(file=>directory+'/'+file)
@@ -86,6 +88,6 @@ if (process.argv.includes('--demo')) {
   await copyFile('.openai/hosting.json','dist/.openai/hosting.json').catch(error=>{
     if (error.code!=='ENOENT') throw error;
   });
-  await writeFile('dist/server/index.js','const page='+JSON.stringify(page)+';\n'+semester+'\n'+resource+'\n'+shareConfig+'\n'+workspace+'\n'+diaryServer+'\n'+tablesAPI+'\n'+listOrder+'\n'+listAPI+'\n'+shareCopy+'\n'+templates+'\n'+entry);
+  await writeFile('dist/server/index.js','const page='+JSON.stringify(page)+';\n'+semester+'\n'+resource+'\n'+shareConfig+'\n'+workspace+'\n'+student+'\n'+diaryServer+'\n'+tablesAPI+'\n'+listOrder+'\n'+listAPI+'\n'+shareCopy+'\n'+templates+'\n'+entry);
   await cp('drizzle','dist/drizzle',{recursive:true});
 }

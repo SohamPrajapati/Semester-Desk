@@ -45,7 +45,7 @@ npx wrangler deploy --config portable/wrangler.jsonc
 
 For an **existing** database, apply only the migrations it’s missing, in order, before deploying. Test sign-in with an invited address and confirm an uninvited address is denied.
 
-For an existing deployment, apply `drizzle/0015_workspace_history.sql` before updating the Worker. It creates the note version and sharing activity tables and triggers. Version history starts with the next saved edit. It keeps up to 30 earlier title and content pairs per note, accessible to the owner. Deleting a note deletes its versions. The activity feed displays recent edits to currently shared items. Revoking a share removes its events. These histories are separate from workspace snapshot exports.
+For an existing deployment, apply the missing migrations in order, including `drizzle/0015_workspace_history.sql` and `drizzle/0016_student_tools.sql` before updating the Worker. Migration 0016 creates the recycle bin and per-share comments. Restored items remain private. Revoking a share deletes its thread. Migration 0015 creates the note version and sharing activity tables and triggers. Version history starts with the next saved edit. It keeps up to 30 earlier title and content pairs per note, accessible to the owner. Deleted notes and their versions can be recovered for 30 days. The activity feed displays recent edits to currently shared items. Revoking a share removes its events. These histories are separate from workspace snapshot exports.
 
 The admin inbox uses `portable/migrations/0017_account_signup_notifications.sql` to record the first successful sign-in per invited account.
 

@@ -10,7 +10,7 @@ const directories=[
   ['demo',/^(?:[\w-]+\.(?:js|css)|wrangler\.jsonc)$/],
   ['worker',/^[\w-]+\.(?:js|mjs|css|html)$/],
   ['worker/fonts',/^(?:dm-sans|dm-serif-display|google-sans)[\w-]*\.(?:woff2|txt)$/],
-  ['portable',/^(?:[\w-]+\.(?:js|mjs|css)|README\.md|app-icon\.png|favicon\.svg|wrangler\.example\.jsonc)$/],
+  ['portable',/^(?:[\w-]+\.(?:js|mjs|css)|README\.md|app-icon(?:-192)?\.png|favicon\.svg|wrangler\.example\.jsonc)$/],
   ['portable/migrations',/^\d{4}_[\w_]+\.sql$/],
   ['drizzle',/^\d{4}_[\w_]+\.sql$/],
   ['scripts',/^[\w-]+\.mjs$/]

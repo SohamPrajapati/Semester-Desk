@@ -94,7 +94,7 @@ function sharingView() {
       :'<span class="desk-chip">Can view</span>';
     const scope=share.type==='semester' && share.semester_details===0?' · Module list only. Share again to include module details.':'';
     return '<div class="row share-row"><div class="row-info"><strong>'+escape(share.title)+'</strong><small>'+escape(share.recipient_email)+scope+'</small></div>'+
-      permission+'<button class="small" data-revoke-share="'+share.id+'" data-share-kind="'+(table?'table':'record')+
+      permission+discussionButton(share.id)+'<button class="small" data-revoke-share="'+share.id+'" data-share-kind="'+(table?'table':'record')+
       '" aria-label="Revoke access to '+escape(share.title)+' for '+escape(share.recipient_email)+'">Revoke</button></div>';
   }).join('');
   const empty = shareData ? 'Nothing here yet.' : sharingError ? 'Sharing details could not be loaded.' : 'Loading…';
@@ -137,9 +137,9 @@ function receivedSharesView(empty) {
   const types=new Set(groups.map(([share])=>share.type));
   if (!senders.has(receivedFilters.sender)) receivedFilters.sender='';
   if (!types.has(receivedFilters.type)) receivedFilters.type='';
-  return '<div class="shared-incoming-filters"><label class="desk-search">'+deskIcon('search')+
-    '<span class="screen-reader">Search shared items</span><input type="search" data-received-filter="query" placeholder="Search shared items" value="'+
-    escape(receivedFilters.query)+'"></label>'+
+  return '<div class="shared-incoming-filters"><label class="share-query">Search<span class="desk-search">'+deskIcon('search')+
+    '<input aria-label="Search shared items" type="search" data-received-filter="query" placeholder="Search shared items" value="'+
+    escape(receivedFilters.query)+'"></span></label>'+
     select('sender','From',receivedFilters.sender,[['','All senders'],...[...senders].sort((a,b)=>a[1].localeCompare(b[1]))])
       .replace('<select ','<select data-received-filter="sender" ')+
     select('type','Type',receivedFilters.type,[['','All types'],...[...types].map(type=>[type,label[type] || 'Table'])])
@@ -167,7 +167,7 @@ function receivedShareCards(groups) {
     const controls='<div class="shared-card-actions">'+(preview?
       '<button type="button" class="small" data-open-shared="'+share.share_id+'" data-share-kind="'+kind+
         '" aria-haspopup="dialog" aria-label="Open '+type.toLowerCase()+' '+escape(share.title)+'">Open</button>':'')+
-      '<button type="button" class="desk-link" data-copy-share="'+share.share_id+'" data-copy-kind="'+(share.type==='table'?'table':'record')+
+      discussionButton(share.share_id)+'<button type="button" class="desk-link" data-copy-share="'+share.share_id+'" data-copy-kind="'+(share.type==='table'?'table':'record')+
       '" data-copy-review="'+String(['module','semester'].includes(share.type))+
       '" aria-label="Copy '+escape(share.title)+' to my workspace">Copy to my workspace</button></div>';
     return '<article class="shared-card"><div class="shared-card-heading"><span class="card-icon">'+deskIcon(icon)+'</span>'+
@@ -568,7 +568,7 @@ async function refreshSharedPreview() {
     const sender=share?senderLabel(share):'Shared with me';
     content.insertAdjacentHTML('afterbegin','<div class="shared-byline"><span class="card-icon">'+deskIcon(shareIcon(type))+
       '</span><span class="shared-caption"><strong>Shared by '+escape(sender)+'</strong><small>'+escape(label[type] || 'Table')+
-      '</small></span>'+permissionBadge(current.permission)+'</div>');
+      '</small></span>'+permissionBadge(current.permission)+discussionButton(id)+'</div>');
     workspaceOffline?.updateControls();
   } catch(error) {
     if (sharedPreview===current && current.requestId===requestId && dialog.open) {

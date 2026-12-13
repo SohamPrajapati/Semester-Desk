@@ -39,6 +39,10 @@ Object.assign(deskIcons,{
 
 Object.assign(deskIcons,{
   pencil:[null,null,[['path',{d:'m15 5 4 4M4 20l4-.8L20 7a2.8 2.8 0 0 0-4-4L4.8 16Z'}]]],
+  eye:[null,null,[['path',{d:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z'}],['circle',{cx:12,cy:12,r:3}]]],
+  comments:[null,null,[['path',{d:'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2ZM8 9h8M8 13h5'}]]],
+  trash:[null,null,[['path',{d:'M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15m-9 4v7m4-7v7'}]]],
+  install:[null,null,[['path',{d:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5'}]]],
   search:[null,null,[['circle',{cx:10.5,cy:10.5,r:6}],['path',{d:'m15 15 4.5 4.5'}]]],
   phases:[null,null,[['path',{d:'M4 5h2m3 0h11M4 12h2m3 0h11M4 19h2m3 0h11'}]]],
   filter:[null,null,[['path',{d:'M4 7h16M7 12h10m-7 5h4'}]]]

@@ -26,9 +26,12 @@ function sharedRecords(type) {
 }
 const sharedLookup=(type,id)=>id?.startsWith('s-')?sharedRecords(type).find(row=>row.id===id):null;
 function sharedSignature(item,full=false) {
-  return '<span class="origin-label'+(full?' origin-detail':'')+'">'+deskIcon('sharing')+
-    '<span>'+escape((full?'Shared by ':'From ')+senderLabel(item.grant))+'</span>'+
-    '<span class="origin-role">'+(item.permission==='editor'?'Can edit':'View only')+'</span></span>';
+  const role=item.permission==='editor'?'Can edit':'View only';
+  const sender='Shared by '+senderLabel(item.grant);
+  if (!full) return '<span class="shared-mark" data-role="'+item.permission+'" title="'+escape(sender+' · '+role)+'" role="img" aria-label="'+
+    escape(sender+' · '+role)+'">'+deskIcon('sharing')+deskIcon(item.permission==='editor'?'pencil':'eye')+'</span>';
+  return '<span class="origin-label origin-detail">'+deskIcon('sharing')+'<span>'+escape(sender)+'</span><span class="origin-role">'+role+'</span>'+
+    discussionButton(item.share_id)+'</span>';
 }
 function sharedValue(item) {
   const data=receivedCache.get(item.share_id);
@@ -82,8 +85,8 @@ function sharedNoteReader(item) {
   const context=sharedSignature(item,true);
   if (!record) return back+context+'<div data-received-pending="'+item.share_id+'">'+sharedPending(item)+'</div>';
   if (item.permission==='editor' && (receivedCache.get(item.share_id)?.permission==='editor'))
-    return context+documentEditor(record,false,true);
-  return back+context+'<h2 class="shared-read-title">'+escape(record.title)+'</h2><div class="document-read">'+sharedNoteBody(record.body)+'</div>';
+    return documentEditor(record,false,true);
+  return back+'<h2 class="shared-read-title">'+escape(record.title)+'</h2>'+context+'<div class="document-read">'+sharedNoteBody(record.body)+'</div>';
 }
 function sharedProjectTasks(item) {
   const data=receivedCache.get(item.share_id);
@@ -243,8 +246,8 @@ function receivedAction(record) {
 function receivedRow(record) {
   const subtitle=[record.direct?'':record.grant.title,label[record.type],record.date && dayLabel(record.date),
     record.time,record.location,record.type==='revision' && dataFor(record).confidence].filter(Boolean).join(' · ');
-  return '<div class="row received-row"><div class="row-info"><strong>'+escape(record.title)+'</strong><small>'+
-    escape(subtitle)+'</small>'+sharedSignature(record)+'</div>'+editButton(record)+'</div>';
+  return '<div class="row received-row"><div class="row-info"><strong>'+escape(record.title)+sharedSignature(record)+'</strong><small>'+
+    escape(subtitle)+'</small>'+'</div>'+editButton(record)+'</div>';
 }
 document.addEventListener('click',event=>{
   const data=event.target.closest('button')?.dataset;
@@ -269,7 +272,7 @@ function receivedModuleCard(item) {
   return '<section class="panel module-card" data-module-format="'+escape(item.format)+'">'+
     '<div class="module-card-top"><span class="card-icon">'+deskIcon('University')+'</span>'+
     '<div class="module-card-tags"><span class="desk-chip">'+escape(item.format || 'Module')+'</span></div></div>'+
-    '<h2>'+escape(item.title)+'</h2>'+sharedSignature(item)+
+    '<h2>'+escape(item.title)+sharedSignature(item)+'</h2>'+
     '<div class="module-card-info">'+deskIcon('Calendar')+count('assessment')+' assessments · '+count('assignment')+' assignments</div>'+
     '<div class="module-card-footer"><button class="desk-link" data-received-module="'+item.id+'">Open module'+deskIcon('chevron')+'</button></div></section>';
 }

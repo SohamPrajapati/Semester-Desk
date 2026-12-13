@@ -1,0 +1,74 @@
+.shared-mark{display:inline-flex!important;align-items:center;vertical-align:middle;line-height:1;gap:3px;margin-inline:6px 1px;padding:3px 5px;border-radius:6px;background:var(--highlight);color:var(--accent-ink)!important;white-space:nowrap}
+.shared-mark>svg{width:12px!important;height:12px!important;flex:none}
+.shared-mark>svg+svg{width:11px!important;height:11px!important}
+.shared-mark[data-role=editor]{background:var(--done-bg);color:var(--done-ink)!important}
+.document-list-item.received-document .document-pick{padding-block:9px}
+.received-document .document-pick strong{display:flex;align-items:center;justify-content:space-between;min-width:0}
+.received-document .shared-mark{flex:none}
+#deadline-results td:is([data-field=date],[data-field=time],[data-field=type],[data-field=status],[data-field=estimate]){white-space:nowrap;overflow-wrap:normal}
+#deadline-results td:is([data-field=title],[data-field=context]){min-width:9rem}
+#deadline-results td[data-field=location]{min-width:6rem}
+#comment-form textarea:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.document-reader .origin-detail,.origin-label.origin-detail{display:flex;width:fit-content;max-width:100%;margin:2px 0 12px;padding:0;gap:6px 9px;background:transparent;color:var(--muted);font-size:.8rem}
+.origin-detail .origin-role{margin-left:0;background:var(--highlight);color:var(--accent-ink);padding:3px 8px}
+.origin-detail>svg{color:var(--accent-ink)}
+.shared-read-title{margin:8px 0}
+.shared-byline{flex-wrap:wrap}
+.comment-button,.simulate-link,.member-since{display:inline-flex;align-items:center;gap:5px;line-height:1.4;white-space:nowrap}
+.comment-button svg,.simulate-link svg,.member-since svg{width:15px;height:15px}
+.member-since{margin:0 0 12px;color:var(--muted);font-size:.85rem}
+.simulate-link{margin-block:2px 7px}
+#deadline-results td:last-child .small{white-space:nowrap;min-width:max-content;padding-inline:10px}
+#deadline-results td:last-child{width:1%;white-space:nowrap}
+#deadline-results [data-add-grade]{color:var(--accent-ink);background:var(--highlight);border-color:transparent}
+#deadline-fields label,#deadline-fields select{min-width:0;max-width:100%}
+.shared-incoming-filters>label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;margin:0!important;align-self:stretch}
+.shared-incoming-filters>label>select,.shared-incoming-filters .desk-search{margin:0;width:100%;height:42px;min-height:42px;box-sizing:border-box}
+.shared-incoming-filters .desk-search input[type=search]{height:38px;min-height:0}
+.calendar-detail .calendar-row{display:flex;align-items:center;gap:10px;padding-block:12px}
+.calendar-copy{flex:1;min-width:0;display:grid;gap:4px}
+.calendar-row .calendar-name{font-weight:650;font-size:.925rem;color:var(--ink);padding:0;text-align:left;overflow-wrap:anywhere;white-space:normal;line-height:1.35;min-width:0}
+.calendar-copy small{color:var(--muted);line-height:1.5;font-size:.78rem;overflow-wrap:anywhere}
+.calendar-actions{display:grid;justify-items:end;align-self:start;gap:3px;font-size:.81rem;font-weight:650;font-variant-numeric:tabular-nums}
+.calendar-actions button{display:inline-flex;gap:3px;align-items:center;white-space:nowrap}
+.calendar-actions svg{width:14px;height:14px}
+.calendar-row .slot-accent{height:30px;width:3px;margin-inline:6px;flex-shrink:0;border-radius:3px;background:var(--green)}
+.calendar-row .slot-accent[data-study=true]{background:var(--study-ink)}
+.student-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.student-pair label,.student-pair select,.student-pair input,.import-item,.bin-row>div{min-width:0;max-width:100%}
+.intake-fields select{background-color:var(--canvas);font-weight:600;min-height:44px}
+#student-dialog{width:min(510px,calc(100vw - 24px));max-height:88dvh;overflow:auto}
+#student-dialog .section-head{flex-wrap:nowrap;gap:10px}
+#student-dialog .section-head h2{flex:1;overflow-wrap:anywhere}
+#student-dialog .section-head button{flex:none}
+#student-body{margin-top:14px;min-width:0;overflow-wrap:anywhere}
+#student-body .hint{font-size:.86rem;line-height:1.5;margin:8px 0 12px}
+#student-body h3{margin-block:8px;font-size:1rem}
+#student-body label{margin-block:9px 5px}
+#student-body :is(input,textarea,select){max-width:100%;box-sizing:border-box}
+.student-list,.thread-list{margin-block:12px;max-height:45dvh;overflow-y:auto;overscroll-behavior:contain}
+.student-list>:is(p,button,div),.thread-list article{margin:0;padding:12px 0;border-top:1px solid var(--line);font-size:.9rem;line-height:1.45;width:100%;text-align:left;white-space:normal}
+.student-list small,.student-metric small{display:block;color:var(--muted);font-size:.8rem;line-height:1.5;margin-top:3px;font-weight:450}
+.bin-row,.thread-list article>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bin-row>div{flex:1 1 125px}
+.bin-row [data-erase]{padding:6px;color:var(--danger-ink)}
+.thread-list article p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.thread-list time{font-size:.75rem;color:var(--muted)}
+.thread-list article button{margin-left:auto}
+#comment-form textarea{display:block;width:100%;margin-top:7px;resize:vertical;min-height:84px;font:inherit;color:var(--ink);background:var(--canvas);border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.5}
+.student-metric,#forecast,.schedule-alert{padding:12px 14px;border-radius:12px;background:var(--highlight);color:var(--accent-ink);line-height:1.5;font-size:.9rem}
+.schedule-alert{display:flex;gap:8px;align-items:center;width:100%;border:0;background:var(--soon-bg);color:var(--soon-ink);margin-bottom:12px;font-size:.85rem;text-align:left}
+.schedule-alert svg:last-child{margin-left:auto}
+.schedule-alert svg{flex:none}
+#student-error:empty{display:none}
+#semester-import{display:inline-flex;align-items:center;gap:5px}
+#semester-import[hidden]{display:none}
+@media(max-width:686px){
+  body[data-view=University] .top{flex-wrap:wrap}
+  body[data-view=University] .heading-actions{display:flex;flex-wrap:wrap;width:100%;gap:6px}
+  body[data-view=University] .heading-actions button{flex:1 1 auto;padding-inline:8px;font-size:.8rem}
+  .shared-incoming-filters .share-query{grid-column:1/-1}
+  .student-pair:not(.intake-fields){grid-template-columns:1fr}
+  .student-pair select,.student-pair input{font-size:16px}
+}
+@media(max-width:360px){.intake-fields{grid-template-columns:1fr}}

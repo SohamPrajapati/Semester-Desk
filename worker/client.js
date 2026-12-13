@@ -195,6 +195,7 @@ function itemsOn(date,source=records) {
   }).map(record => ({...record, occurrence:date})).sort((a,b) => (a.time || '').localeCompare(b.time || ''));
 }
 function entry(record,compact=false) {
+  if (compact===true && view==='Calendar') return calendarEntry(record);
   if (record.grant) return receivedRow(record);
   compact=compact===true;
   const date = record.occurrence || record.date || '';
@@ -226,7 +227,7 @@ function todayBoardHeading(title,icon,attributes,action) {
     '<button type="button" class="desk-link" '+attributes+'>'+escape(action)+deskIcon('chevron')+'</button></div>';
 }
 function todayTaskRow(record) {
-  if (record.grant) return receivedRow(record);
+  if (record.grant) return todayAcademicRow(record);
   const date=record.occurrence || record.date;
   const planned=projectItem(record);
   const done=planned?record.format==='done':completions.has(occurrenceKey(record.id,date));
@@ -240,14 +241,13 @@ function todayTaskRow(record) {
     '<button type="button" class="desk-link today-row-action" data-edit="'+record.id+'" aria-label="Edit '+escape(record.title)+'">'+deskIcon('pencil')+'</button></div>';
 }
 function todayAcademicRow(record) {
-  if (record.grant) return receivedRow(record);
-  const module=byId(record.parent);
+  const module=record.grant?null:byId(record.parent);
   const assessment=record.type==='assessment';
   const when=record.date===today?'Today':record.date===shift(today,1)?'Tomorrow':shortDay(record.date);
-  const detail=[module?.title,record.time && record.time+' Berlin time',record.location].filter(Boolean).join(' · ');
+  const detail=[record.grant?(record.direct?'':record.grant.title):module?.title,record.time && record.time+' Berlin time',record.location].filter(Boolean).join(' · ');
   const kind=assessment?(assessmentFormat(record)==='MAP'?'Exam':assessmentFormat(record)==='MCA'?'Test':'Assessment'):'Assignment';
   return '<div class="today-board-row today-academic-row"><time class="today-academic-date" datetime="'+escape(record.date)+'">'+escape(when)+'</time>'+
-    '<span class="today-row-text">'+(module?'<button type="button" class="desk-link" data-jump-module="'+module.id+'" data-module-item="'+record.id+'">'+escape(record.title)+'</button>':
+    '<span class="today-row-text">'+(record.grant?'<button type="button" class="desk-link"'+receivedAction(record)+'>'+escape(record.title)+sharedSignature(record)+'</button>':module?'<button type="button" class="desk-link" data-jump-module="'+module.id+'" data-module-item="'+record.id+'">'+escape(record.title)+'</button>':
       '<strong>'+escape(record.title)+'</strong>')+(detail?'<small>'+escape(detail)+'</small>':'')+'</span>'+
     (assessment?todayPill(kind,'assessment'):'')+'</div>';
 }
@@ -343,7 +343,7 @@ function calendarView() {
     const counts=calendarCounts(date);
     const description=[dayLabel(date),...counts.map(kind=>kind.description)].join(', ');
     const badges=counts.map(kind=>'<span class="calendar-count '+kind.key+'-count" title="'+kind.description+'">'+kind.abbreviation+kind.count+'</span>').join('');
-    const names=calendarItems(date).slice(0,2).map(record=>'<span class="calendar-event-name" title="'+escape(record.title)+'">'+escape(record.title)+'</span>').join('');
+    const names=dayEvents(date,inWeek).slice(0,2).map(record=>'<span class="calendar-event-name" title="'+escape(record.title)+'">'+escape(record.title)+'</span>').join('');
     cells.push('<button class="day" data-day="'+date+'" aria-label="'+escape(description)+'" aria-pressed="'+(date===selected)+'"'+(date===today?' aria-current="date"':'')+'><span class="day-number">'+day+'</span>'
       +(badges?'<span class="day-counts" aria-hidden="true">'+badges+'</span>':'')+
       (names?'<span class="calendar-event-names" aria-hidden="true">'+names+'</span>':'')+'</button>');
@@ -362,16 +362,16 @@ function calendarView() {
     ? (agenda.length ? agenda.map(([date,items])=>'<h3 class="timeline-date">'+escape(shortDay(date))+'</h3>'+items.map(item=>entry(item,true)).join('')).join('')
       : '<p class="empty">Nothing scheduled for this month.</p>')
     : '<h3 class="calendar-selected-date">'+escape(activeDate)+'</h3>'+
-      (calendarItems(selected).map(item=>entry(item,true)).join('') || '<p class="empty">Nothing scheduled for this day.</p>');
+      (dayEvents(selected,inWeek).map(item=>entry(item,true)).join('') || '<p class="empty">Nothing scheduled for this day.</p>');
   const move=(direction,step)=>'<button class="small calendar-arrow" data-month="'+step+
     '" aria-label="'+direction+' '+(inWeek?'week':'month')+'">'+deskIcon('chevron')+'</button>';
   const dayPanel='<section class="panel calendar-detail" aria-label="'+(mode==='agenda'?'Calendar agenda':'Selected date')+'">'+details+'</section>';
-  return '<div class="calendar-workspace" data-calendar-layout="'+mode+'"><section class="panel calendar-panel"><div class="calendar-toolbar"><div class="calendar-period">'+
+  return scheduleNotice()+'<div class="calendar-workspace" data-calendar-layout="'+mode+'"><section class="panel calendar-panel"><div class="calendar-toolbar"><div class="calendar-period">'+
     move('Previous',-1)+'<h2>'+escape(title)+'</h2>'+move('Next',1)+'</div>'+
     '<div class="calendar-display" role="group" aria-label="Calendar view">'+toggles+'</div>'+
     '<button class="small calendar-add" data-new="study">Add study block</button></div>'+grid+
     '<div class="calendar-utils"><button class="desk-link" data-calendar-today>Today</button>'+
-    '<details><summary>Calendar tools</summary><div class="calendar-file-actions"><button class="small" data-export-month>Export month (.ics)</button>'+
+    '<details><summary>Calendar tools</summary><div class="calendar-file-actions"><button class="small" data-student="schedule">Check schedule</button><button class="small" data-export-month>Export month (.ics)</button>'+
     '<button class="small" data-workspace-tools="calendar">Subscriptions &amp; notifications</button></div>'+alarmChoice+'</details></div></section>'+dayPanel+'</div>'+
     (inWeek && !workspaceOffline?.limited?weeklyWorkload(selected):'');
 }
@@ -464,7 +464,7 @@ function moduleDetails(id,itemId) {
     '<button type="button" class="desk-link" data-rename-module="'+id+'">Rename module</button></div>'+
     '<section class="module-dialog-section"><div class="section-head"><h2>'+deskIcon('Calendar')+' Assessments</h2>'+
     add('assessment',subject.format==='MAP'?'Add final exam':'Add assessment')+'</div>'+
-    moduleAssessmentSummary(subject,assessments,legacy)+
+    moduleAssessmentSummary(subject,assessments,legacy)+'<button type="button" class="desk-link simulate-link" data-simulate="'+id+'">'+deskIcon('phases')+' Grade simulator</button>'+
     (assessments.length?assessments.map(record=>entry(record)).join(''):'<p class="empty">Add an assessment to record its date and result.</p>')+
     (legacy.length?'<details class="legacy-scores"><summary>Earlier score entries ('+legacy.length+')</summary>'+
       legacy.map(record=>row(record,dataFor(record).score+'% earned · '+dataFor(record).weight+'% module weight')).join('')+'</details>':'')+
@@ -545,15 +545,17 @@ function openDeadlineOptions(key) {
   const selected=key==='all' ? liveDeadlineColumns : liveDeadlineColumns.filter(item=>item.key===key);
   const value=fieldKey=>deadlineOptions[fieldKey] || '';
   const contextOptions=[['','All modules and projects'],...optionsFor([...deadlineModules(),...projects()],'').slice(1)];
+  const source=semesterDeadlines();
+  const options=(column,blank)=>[['',blank],...Array.from(new Set(source.map(row=>row[column]?.trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b)).map(v=>[v,v])];
   const fields={
     date:field('from','From',value('from'),'date')+field('to','To',value('to'),'date')+
       select('sort','Date order',filters.sort,[['asc','Earliest first'],['desc','Latest first']]),
     time:field('timeFilter','Exact time (Berlin)',value('timeFilter'),'time'),
     context:select('context','Module or project',value('context'),contextOptions),
-    title:field('titleFilter','Title contains',value('titleFilter')),
+    title:select('exactTitle','Item',value('exactTitle'),options('title','All items')),
     type:select('typeFilter','Type',value('typeFilter'),[['','All types'],...academicOptions]),
     status:select('statusFilter','Status',value('statusFilter'),[['','All statuses'],...['Due today','Upcoming','Scheduled','Overdue','Done','Grade needed','Past'].map(status=>[status,status])]),
-    location:field('locationFilter','Location contains',value('locationFilter')),
+    location:select('locationFilter','Location',value('locationFilter'),options('location','All locations').concat(source.some(row=>!row.location)?[['(empty)','No location']]:[])),
     estimate:select('estimateFilter','Work estimate',value('estimateFilter'),[['','All'],['yes','Has estimate'],['no','No estimate']])
   };
   $('#deadline-title').textContent=visibility?'Deadline columns':key==='all'?'Deadline filters':'Filter '+selected[0].name;
@@ -564,22 +566,29 @@ function openDeadlineOptions(key) {
   $('#deadline-error').textContent='';
   deadlineDialog().showModal();
 }
+function semesterDeadlines() {
+  const semester=selectedSemester(filters.deadlineSemester);
+  const currentModules=new Set(deadlineModules().map(module=>module.id));
+  return records.concat(['assignment','assessment','projectTask'].flatMap(sharedRecords)).filter(record=>{
+    if (!record.date || !['assignment','assessment','projectTask'].includes(record.type)) return false;
+    const project=projectItem(record);
+    return (record.grant?receivedTerm(record,semester):!semester || currentModules.has(project ? byId(record.parent)?.parent : record.parent));
+  });
+}
 function deadlinesView() {
   const option=deadlineOptions;
   const semester=selectedSemester(filters.deadlineSemester);
   const columns=liveDeadlineColumns.filter(column=>!hiddenDeadlines.has(column.key));
-  const currentModules=new Set(deadlineModules().map(module=>module.id));
-  const items=records.concat(['assignment','assessment','projectTask'].flatMap(sharedRecords)).filter(record=>{
-    if (!record.date || !['assignment','assessment','projectTask'].includes(record.type)) return false;
+  const items=semesterDeadlines().filter(record=>{
     const project=projectItem(record);
-    return (record.grant?receivedTerm(record,semester):!semester || currentModules.has(project ? byId(record.parent)?.parent : record.parent))
+    return (!option.exactTitle || record.title===option.exactTitle)
       && (!option.context || record.parent===option.context)
       && (!option.typeFilter || option.typeFilter===(project?'project':record.type))
       && (!option.from || record.date>=option.from) && (!option.to || record.date<=option.to)
       && (!option.timeFilter || record.time===option.timeFilter)
       && (!option.titleFilter || record.title.toLowerCase().includes(option.titleFilter))
       && (!option.statusFilter || liveDeadlineStatus(record)===option.statusFilter)
-      && (!option.locationFilter || (record.location || '').toLowerCase().includes(option.locationFilter))
+      && (!option.locationFilter || (record.location || '(empty)')===option.locationFilter)
       && (!option.estimateFilter || (liveEstimate(record)!==null)===(option.estimateFilter==='yes'));
   }).sort((a,b)=>(a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '') || a.title.localeCompare(b.title))*(filters.sort==='asc'?1:-1));
   const modes='<div class="deadline-display-modes" role="group" aria-label="Deadline view">'+
@@ -588,8 +597,8 @@ function deadlinesView() {
   const rows=items.length ? items.map(item=>{
     const state=pastAssessmentState(item);
     const action=state==='grade-needed'?'<button type="button" class="small" data-add-grade="'+item.id+
-      '" aria-label="Add grade for '+escape(item.title)+'">Add grade</button>':editButton(item);
-    return '<tr'+(state?' data-assessment-state="'+state+'"':'')+'>'+columns.map(column=>'<td>'+column.cell(item)+'</td>').join('')+'<td>'+(item.grant && hiddenDeadlines.has('title')?sharedSignature(item):'')+action+'</td></tr>';
+      '" aria-label="Add grade for '+escape(item.title)+'">+ Grade</button>':editButton(item);
+    return '<tr'+(state?' data-assessment-state="'+state+'"':'')+'>'+columns.map(column=>'<td data-field="'+column.key+'">'+column.cell(item)+'</td>').join('')+'<td>'+(item.grant && hiddenDeadlines.has('title')?sharedSignature(item):'')+action+'</td></tr>';
   }).join('') :
     '<tr><td colspan="'+(columns.length+1)+'" class="empty">No deadlines match this view.</td></tr>';
   const through=shift(habitMonday(today),6);
@@ -661,7 +670,7 @@ function timetableView() {
   const modes=[['grid','Week grid'],['agenda','Agenda']].map(([id,name])=>
     '<button type="button" class="small" data-timetable-mode="'+id+'" aria-pressed="'+String(filters.timetableLayout===id)+'">'+name+'</button>'
   ).join('');
-  return '<section class="panel"><div class="timetable-toolbar">'+
+  return scheduleNotice()+'<section class="panel"><div class="timetable-toolbar">'+
     semesterPicker('semester',semester,'Semester')+
     '<div class="timetable-controls"><div class="project-modes" role="group" aria-label="Timetable view">'+modes+'</div>'+
     '<button class="small" data-new="class"'+(modules().length?'':' disabled data-disabled-reason="Add a module in University first."')+'>Add class</button></div></div>'+
@@ -701,6 +710,7 @@ function render() {
   $('#date').textContent=({Today:'',Calendar:'Study blocks and deadlines',Timetable:'Recurring classes',Deadlines:'Assignments, assessments, and project deadlines',Habits:'Personal and study routines',Revision:'Topics to review',University:'Semesters and modules',Projects:'Phases and tasks'})[view] || '';
   document.body.dataset.view=view;
   $('#add').textContent=({University:'+ Add semester',Timetable:'+ Add class',Habits:'+ Add habit',Revision:'+ Add review',Projects:'+ Add project',Tables:'+ Add table',Notes:'+ Add note',Diary:'+ Write today'})[view] || '+ Add task';
+  $('#semester-import').hidden=view!=='University';
   $('#add').disabled=!ready || (view === 'Timetable' && !modules().length) || (view==='Diary' && (!diaryLoaded || diarySetup || (diaryEncryption && !diaryKey)));
   $('#add').hidden=['Today','Calendar','Timetable','Deadlines','Sharing'].includes(view);
   $('#add').dataset.disabledReason=view==='Diary'?'Unlock the diary first.':'Wait for the workspace to load.';
@@ -755,14 +765,14 @@ async function api(path='', options={}) {
     error.status=response.status;
     throw error;
   }
-  if (['PUT','DELETE'].includes(options.method) && ['/record','/project-status','/completion','/habit-minutes','/custom-data'].includes(path.split('?')[0]))
+  if (['POST','PUT','DELETE'].includes(options.method) && ['/record','/project-status','/completion','/habit-minutes','/custom-data','/semester-import','/recycle'].includes(path.split('?')[0]))
     document.dispatchEvent(new Event('semester-desk:changed'));
   return response.json();
 }
 function clearWorkspaceForSignIn() {
   for (const id of documentDrafts.keys()) discardDocumentDraft(id);
   setAdminAccount(false);
-  accountEmail='';
+  membership=null;accountEmail='';
   shareData=undefined;
   customData=undefined;
   initializeTableDisplay('');
@@ -788,7 +798,7 @@ function setAdminAccount(admin) {
   const label=$('[data-account-email-label]');
   if (label) label.textContent=admin?'Admin email':'Account email';
 }
-let accountEmail='';
+let accountEmail='',membership=null;
 async function load() {
   const layoutRevision=listLayoutRevision;
   try {
@@ -801,6 +811,7 @@ async function load() {
     const firstLoad=!ready;
     if (firstLoad) resumeLibrary();
     if (workspaceOffline?.limited && view==='Tables') customData=workspaceOffline.savedTables || customData;
+    membership=data.membership || membership;
     accountEmail=data.accountEmail || accountEmail;
     if (!workspaceOffline?.limited) setAdminAccount(data.canManageSite===true);
     reminderMinutes=data.reminderMinutes ?? 1440;
@@ -857,8 +868,7 @@ function edit(record) {
   const nameMarkup=record.mode==='settings'?'<label class="locked-name">Name<input type="text" value="'+escape(record.title)+'" disabled></label>':
     record.type==='assessment'?(kind==='MCA'?'<label>Assessment name<input name="title" maxlength="180" required placeholder="e.g. Test 2" value="'+escape(record.title)+'"></label>':''):
     ['class','profile'].includes(record.type)?'':record.type==='semester'?
-      '<label>Semester name<input name="title" maxlength="180" required placeholder="Winter 2026/27" aria-describedby="semester-format" value="'+
-      escape(record.title)+'"></label><p class="hint" id="semester-format">Try Summer 2026 or Winter 2026/27. Numbers follow start dates.</p>':
+      semesterInput(record.title):
       field('title','Name',record.title,'text',true);
   $('#fields').innerHTML=record.mode==='rename'?nameMarkup:
     (source?'<p class="shared-edit-context">Changes will be saved to '+escape(senderLabel(source))+'’s original.</p>':'')+nameMarkup
@@ -1144,7 +1154,7 @@ deadlineDialog().querySelector('form').addEventListener('submit',event=>{
     if (from && to && from>to) { $('#deadline-error').textContent='Choose an end date on or after the start date.'; return; }
     for (const [key,value] of data) {
       if (key==='sort') filters.sort=value;
-      else deadlineOptions[key]=value.trim().toLowerCase();
+      else deadlineOptions[key]=value.trim();
     }
     if (data.has('typeFilter')) deadlineOptions.typeFilter=data.get('typeFilter');
     if (data.has('statusFilter')) deadlineOptions.statusFilter=data.get('statusFilter');
@@ -1170,7 +1180,7 @@ function confirmDelete(record=formRecord) {
     ? [byId(record.parent)?.title,record.format].filter(Boolean).join(' · ')
     : record.title;
   $('#delete-title').textContent='Delete '+label[record.type].toLowerCase()+'?';
-  $('#delete-description').textContent='“'+title+'” will be permanently deleted.'+(linked[record.type]?' '+linked[record.type]:'');
+  $('#delete-description').textContent='“'+title+'” '+(['profile','diary'].includes(record.type)?'will be permanently deleted.':'will move to the recycle bin for 30 days. Sharing will end.')+(linked[record.type]?' '+linked[record.type]:'');
   $('#delete-error').textContent='';
   deleteDialog.showModal();
 }
@@ -1189,6 +1199,7 @@ deleteDialog.querySelector('form').addEventListener('submit',async event=>{
   try {
     clearTimeout(documentTimers.get(record.id));
     documentTimers.delete(record.id);
+    if (record.type==='note' && documentDrafts.has(record.id)) {await saveDocument(record.id);if (documentDrafts.has(record.id)) throw Error('Save your note before deleting.');}
     await documentWrites.get(record.id);
     await api('/record?id='+encodeURIComponent(record.id),{method:'DELETE'});
     deleteDialog.close();
@@ -1208,7 +1219,7 @@ deleteDialog.querySelector('form').addEventListener('submit',async event=>{
       await load();
     }
     if (openModuleId && byId(openModuleId)) moduleDetails(openModuleId);
-    if (!notice.textContent) notice.textContent=label[record.type]+' deleted.';
+    showSaveToast(['diary','profile'].includes(record.type)?'Deleted.':'Moved to recycle bin.');
   } catch (error) {
     $('#delete-error').textContent=error.message;
   } finally {
@@ -1299,7 +1310,7 @@ document.addEventListener('change',async event=>{
   }
   if (Object.hasOwn(filters,input.name)) {
     filters[input.name]=input.name==='universitySemester'?(input.value || 'all'):input.value;
-    if (input.name === 'deadlineSemester') delete deadlineOptions.context;
+    if (input.name === 'deadlineSemester') for (const key of ['context','exactTitle','locationFilter']) delete deadlineOptions[key];
     render();
     $('#content select[name="'+input.name+'"]')?.focus();
     return;
@@ -1401,7 +1412,7 @@ editor.querySelector('form').addEventListener('submit',async event=>{
   try {
     const payload={...formRecord,...Object.fromEntries(new FormData(event.target))};
     if (payload.type==='semester') {
-      const period=semesterPeriod(payload.title);
+      const period=semesterPeriod(intakeName(payload.intake,payload.intakeYear));
       if (!period) throw Error('Use Summer YYYY or Winter YYYY/YY, for example Winter 2026/27.');
       payload.title=period.title;
     }

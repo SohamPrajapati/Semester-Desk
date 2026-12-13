@@ -267,7 +267,7 @@ function phaseField(phase) {
 function extraFields(record){
   const data=dataFor(record);
   if(record.type==='module') return gradeOptions(record);
-  if(record.type==='profile') return '<div class="profile-photo-field"><span class="desk-avatar" aria-hidden="true"></span>'+
+  if(record.type==='profile') return membershipLine()+'<div class="profile-photo-field"><span class="desk-avatar" aria-hidden="true"></span>'+
     '<div><label>Profile photo<input type="file" name="avatarFile" accept="image/jpeg,image/png,image/webp"></label>'+
     (data.avatar?'<label><input type="checkbox" name="removeAvatar"> Remove current photo</label>':'')+'</div></div>'+
     field('first','First name',data.first,'text',true)+field('last','Last name',data.last)+

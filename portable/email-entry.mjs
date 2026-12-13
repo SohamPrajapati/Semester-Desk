@@ -379,6 +379,7 @@ export default {
     ctx.waitUntil((async()=>{
       try { await checkSupabaseAuth(env,instant); }
       catch { console.warn('Could not save the Supabase Auth health check.'); }
+      if (instant.getUTCMinutes()<15) await clearExpiredBin(env.DB).catch(()=>console.warn('Bin cleanup deferred.'));
       await deliverScheduledPush(env,instant);
     })());
   },
@@ -389,12 +390,12 @@ export default {
       if (url.pathname.startsWith('/calendar-feed/')) return await servePrivateCalendar(request,url,env);
       if (request.method==='GET' && url.pathname==='/manifest.webmanifest') return Response.json({
         id:'/',name:'Semester Desk',short_name:'Semester Desk',start_url:'/',display:'standalone',
-        background_color:'#f3f6f3',theme_color:'#26356f',icons:[{src:'/app-icon.png',sizes:'512x512',type:'image/png',purpose:'any'}]
+        background_color:'#f3f6f3',theme_color:'#26356f',scope:'/',icons:[{src:'/app-icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:'/app-icon.png',sizes:'512x512',type:'image/png',purpose:'any'}]
       },{headers:{'Content-Type':'application/manifest+json'}});
       if (request.method==='GET' && url.pathname==='/favicon.svg') return new Response(appBrandMark,
         {headers:{'Content-Type':'image/svg+xml','Cache-Control':'public,max-age=86400','X-Content-Type-Options':'nosniff'}});
-      if (request.method==='GET' && ['/app-icon.png','/favicon.ico'].includes(url.pathname)) return new Response(
-        Uint8Array.from(atob(appIcon),character=>character.charCodeAt(0)),{headers:{'Content-Type':'image/png','Cache-Control':'public,max-age=86400'}});
+      if (request.method==='GET' && ['/app-icon.png','/app-icon-192.png','/favicon.ico'].includes(url.pathname)) return new Response(
+        Uint8Array.from(atob(url.pathname==='/app-icon-192.png'?appIconSmall:appIcon),character=>character.charCodeAt(0)),{headers:{'Content-Type':'image/png','Cache-Control':'public,max-age=86400'}});
       const googleImage=url.pathname.match(/^\/assets\/google-button-(light|dark)\.png$/)?.[1];
       if (request.method==='GET' && googleImage && googleButtonImages[googleImage]) return new Response(
         Uint8Array.from(atob(googleButtonImages[googleImage]),letter=>letter.charCodeAt(0)),
@@ -439,7 +440,15 @@ export default {
       if (identity && url.pathname==='/access') return await manageSiteAccess(request,url,env,identity);
       if (identity) {
         const content=appPage.replace('data-workspace=""','data-workspace="'+escapeAccessHTML(identity.id)+'"');
-        return await handleWorkspace(request,env,{...identity,canManageSite:inviteAdmin(env,identity)},content);
+        const membership=request.method==='GET' && url.pathname==='/api/workspace'?await env.DB.prepare(
+          `SELECT (SELECT signed_in_at FROM site_account_signups WHERE workspace_id=?1) AS joined,
+            (SELECT MIN(instant) FROM (
+              SELECT MIN(created_at) AS instant FROM desk_passkeys WHERE workspace_id=?2
+              UNION ALL SELECT MIN(created_at) FROM site_invite_links WHERE owner=?2
+              UNION ALL SELECT MIN(saved_at) FROM note_versions WHERE owner=?2
+            )) AS first_activity`
+        ).bind(identity.id,identity.id).first():null;
+        return await handleWorkspace(request,env,{...identity,membership,canManageSite:inviteAdmin(env,identity)},content);
       }
       if (url.pathname==='/' && request.method==='GET') {
         return new Response(signInPage(env).replace('</head>',manifestLinks+'</head>'),{headers:{...authHeaders,'Content-Type':'text/html; charset=utf-8'}});

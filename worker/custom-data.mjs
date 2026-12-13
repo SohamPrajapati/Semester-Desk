@@ -24,7 +24,7 @@ async function deleteCustomData(db,owner,entity,id,tableId) {
   }
   const select=entity==='table' ? db.prepare('DELETE FROM custom_tables WHERE owner=? AND id=?').bind(owner,id)
     : db.prepare(`DELETE FROM ${table} WHERE owner=? AND table_id=? AND id=?`).bind(owner,tableId,id);
-  const result=await select.run();
+  const result=(await db.batch([...recycleSnapshot(db,owner,id,entity,tableId),select])).at(-1);
   return result.meta.changes ? json({ok:true}) : fail('This item is no longer available.',404);
 }
 

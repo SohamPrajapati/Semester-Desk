@@ -48,7 +48,7 @@ function projectOverview(list) {
       '<span class="project-tile-top"><span class="card-icon">'+deskIcon('Projects')+'</span>'+
       '<span class="project-tile-status" data-status="'+(total>0 && done===total?'done':inProgress?'doing':'todo')+'">'+
       (total>0 && done===total?'Done':inProgress?'In progress':'To do')+'</span></span>'+
-      '<strong>'+escape(project.title)+'</strong><small>'+(project.grant?sharedSignature(project):escape(byId(project.parent)?.title || 'Personal project'))+'</small>'+
+      '<strong>'+escape(project.title)+(project.grant?sharedSignature(project):'')+'</strong><small>'+escape(project.grant?'Shared project':byId(project.parent)?.title || 'Personal project')+'</small>'+
       '<span class="project-tile-progress"><progress aria-label="Tasks complete" value="'+done+'" max="'+Math.max(1,total)+'"></progress>'+
       '<small>'+done+' of '+total+' done</small></span>'+
       '<span class="project-tile-footer"><span>'+deskIcon('Calendar')+(next?'Next due '+escape(shortDay(next)):'No open deadlines')+
@@ -206,8 +206,8 @@ function filteredNotes() {
   return arrangedList(records.filter(record=>record.type==='note'
     && (!filters.noteModule || record.parent===filters.noteModule)
     && (!filters.noteProject || record.project_id===filters.noteProject)
-    && (!query || [record.title,...readRich(record.body).map(node=>richText(node))].join(' ').toLowerCase().includes(query))),'note').concat(filters.noteModule || filters.noteProject?[]:sharedRecords('note').filter(item=>
-      !query || [item.title,senderLabel(item.grant)].join(' ').toLowerCase().includes(query)));
+    && (!query || [record.title,...readRich(record.body).map(node=>richText(node))].join(' ').toLowerCase().includes(query))).concat(filters.noteModule || filters.noteProject?[]:sharedRecords('note').filter(item=>
+      !query || [item.title,senderLabel(item.grant)].join(' ').toLowerCase().includes(query))),'note');
 }
 function selectedDocument(entries) {
   return entries.find(entry=>entry.id===activeDocumentId) || entries[0];
@@ -221,16 +221,14 @@ function documentPicker(entries){
   const key=view==='Diary'?'diary':'note';
   const pinned=new Set(listLayouts[key]?.pinned);
   const online=!workspaceOffline?.limited;
-  const movable=online && key==='note' && entries.filter(entry=>!entry.grant).length>1;
+  const movable=online && key==='note' && entries.length>1;
   return entries.length?entries.map(record=>{
-    if (record.grant) return '<div class="document-list-item received-document"><button type="button" class="document-pick" data-select-document="'+record.id+
-      '" aria-pressed="'+String(record.id===active)+'"><strong>'+escape(record.title)+'</strong>'+sharedSignature(record)+'</button></div>';
-    const context=documentContext(record);
+    const context=record.grant?'':documentContext(record);
     const isPinned=pinned.has(record.id);
-    return '<div class="document-list-item" data-order-item="'+record.id+'" data-order-group="'+(isPinned?'pinned':'normal')+'">'+
+    return '<div class="document-list-item'+(record.grant?' received-document':'')+'" data-order-item="'+record.id+'" data-order-group="'+(isPinned?'pinned':'normal')+'">'+
       (movable?listMoveHandle(record):'')+
       '<button type="button" class="document-pick" data-select-document="'+record.id+
-      '" aria-pressed="'+String(record.id===active)+'"><strong>'+escape(record.title)+'</strong>'+
+      '" aria-pressed="'+String(record.id===active)+'"><strong>'+escape(record.title)+(record.grant?sharedSignature(record):'')+'</strong>'+
       (context?'<small>'+context+'</small>':'')+'</button>'+
       (online?'<button type="button" class="document-pin" data-list-pin aria-pressed="'+isPinned+'" aria-label="Pin '+escape(record.title)+
         '" title="'+(isPinned?'Unpin':'Pin to top')+'">'+deskIcon('pin')+'</button>':
@@ -282,7 +280,7 @@ function documentEditor(record,diary=false,shared=false) {
     '<div class="note-editor-head"><button type="button" class="desk-link document-back" data-document-list>Back to '+(diary?'entries':'notes')+'</button>'+
       '<label class="note-title"><span class="screen-reader">'+(diary?'Entry':'Note')+' title</span><input name="title" value="'+escape(fields.title)+'" maxlength="180" required></label>'+
       '<button type="submit" class="primary note-save"'+(!draft || documentWrites.has(id) || error?.conflict?' disabled':'')+'>Save<span class="screen-reader"> '+kind+'</span></button></div>'+
-    (shared?'<input type="hidden" name="parent"><input type="hidden" name="project_id">':diary?'<label class="diary-date">Entry date<input name="date" type="date" required value="'+escape(fields.date)+'"></label>':
+    (shared?sharedSignature(record,true)+'<input type="hidden" name="parent"><input type="hidden" name="project_id">':diary?'<label class="diary-date">Entry date<input name="date" type="date" required value="'+escape(fields.date)+'"></label>':
       '<div class="note-links" role="group" aria-label="Note organization">'+
       noteModuleSelect('parent',fields.parent,'No module')+noteProjectSelect('project_id',fields.project_id,'No project')+'</div>')+
     editorMarkup(fields.body,diary?'diary-body':'note-body')+

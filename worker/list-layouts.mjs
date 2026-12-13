@@ -1,22 +1,24 @@
 function validListKey(key) {
   return typeof key==='string' && (key==='note' || key==='diary' || (key.startsWith('table:') && idPattern.test(key.slice(6))));
 }
+const validLayoutId=id=>typeof id==='string' && (idPattern.test(id) || (id.startsWith('s-') && [38,75].includes(id.length) &&
+  idPattern.test(id.slice(2,38)) && (id.length===38 || (id[38]==='-' && idPattern.test(id.slice(39))))));
 function parseListLayout(raw) {
   try {
     const {pinned,order}=JSON.parse(raw);
-    if ([pinned,order].every(ids=>Array.isArray(ids) && ids.every(id=>typeof id==='string' && idPattern.test(id)) &&
+    if ([pinned,order].every(ids=>Array.isArray(ids) && ids.every(validLayoutId) &&
       ids.length===new Set(ids).size)) return {pinned,order};
   } catch {}
   return null;
 }
-async function listLayoutAPI(request,url,db,owner) {
+async function listLayoutAPI(request,url,db,owner,email) {
   if (request.method!=='PUT') return fail('Method unavailable.',405);
   if (request.headers.get('Origin')!==url.origin) return fail('Open the workspace directly and try again.',403);
   const input=await request.json().catch(()=>null);
   const {key,id,target,side,pin}=input || {};
-  if (!validListKey(key) || typeof id!=='string' || !idPattern.test(id)) return fail('Choose an item to move or pin.');
+  if (!validListKey(key) || !validLayoutId(id)) return fail('Choose an item to move or pin.');
   const pinnedChange=typeof pin==='boolean' && (key==='note' || key==='diary');
-  const move=(key==='note' || key.startsWith('table:')) && typeof target==='string' && idPattern.test(target) &&
+  const move=(key==='note' || key.startsWith('table:')) && validLayoutId(target) &&
     id!==target && ['before','after'].includes(side);
   if (pinnedChange===move) return fail('Choose an item to move or pin.');
   const itemQuery=key.startsWith('table:')?
@@ -26,6 +28,13 @@ async function listLayoutAPI(request,url,db,owner) {
   for (let attempt=0;attempt<3;attempt++) {
     const [items,previous]=await db.batch([itemQuery,query]);
     const ids=new Set(items.results.map(item=>item.id));
+    if (key==='note' && email) {
+      const received=await db.prepare(`SELECT DISTINCT 's-'||scope.share_id||
+        CASE WHEN scope.item=grant_row.record_id THEN '' ELSE '-'||scope.item END AS id
+        FROM shared_record_scope scope JOIN section_shares grant_row ON grant_row.id=scope.share_id
+        WHERE scope.kind='note' AND scope.recipient_email=? AND scope.owner<>?`).bind(email,owner).all();
+      for (const row of received.results) ids.add(row.id);
+    }
     if (!ids.has(id) || (move && !ids.has(target))) return fail('This item is unavailable.',404);
     const raw=previous.results[0]?.layout ?? null;
     const saved=parseListLayout(raw) || {pinned:[],order:[]};

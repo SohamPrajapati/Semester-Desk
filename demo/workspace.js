@@ -7,6 +7,7 @@ function readDemoWorkspace() {
 }
 
 const demoData=readDemoWorkspace();
+if (demoData.recycle) demoData.recycle=demoData.recycle.filter(r=>r.expires>Date.now()/1000);
 const demoInbox=sampleShares();
 let demoSignups=[{id:demoId(95),email:'maya.chen@example.com',signedInAt:Math.floor(Date.now()/1000)-3600}];
 let demoResetting=false;
@@ -137,6 +138,7 @@ function deleteDemoTableItem(entity,id) {
 function updateDemoLayout({key,id,pin,target,side}) {
   const source=key.startsWith('table:')?demoData.table.rows.filter(row=>row.table_id===key.slice(6)):
     demoData.records.filter(record=>record.type===key);
+  if(key==='note') source.push(...sharedRecords('note'));
   const previous=demoData.listLayouts[key] || {pinned:[],order:[]};
   const order=orderListByLayout(source,previous).map(item=>item.id);
   const pinned=new Set(previous.pinned.filter(item=>order.includes(item)));
@@ -164,10 +166,12 @@ function readDemoRoute(path,id) {
   switch (path) {
     case '/':
       return {
-        workspace:demoWorkspace,records:demoData.records.filter(record=>record.type!=='diary'),
+        membership:{joined:1759276800},workspace:demoWorkspace,records:demoData.records.filter(record=>record.type!=='diary'),
         completions:demoData.completions,listLayouts:demoData.listLayouts,
         reminderMinutes:demoData.reminderMinutes,canManageSite:true
       };
+    case '/recycle':return {items:(demoData.recycle || []).filter(r=>r.expires>Date.now()/1000)};
+    case '/comments':return {title:demoInbox.incoming.find(r=>r.share_id===id)?.title || 'Shared item',comments:demoData.comments?.[id] || []};
     case '/account-signups':
       return {signups:demoSignups};
     case '/diary':
@@ -185,11 +189,55 @@ function readDemoRoute(path,id) {
 }
 
 function updateDemoRoute(method,path,query,input) {
+  const id=query.get('id');
+  if (path==='/comments') {
+    const comments=(demoData.comments??={})[id]??=[];
+    if (method==='POST') {
+      if (!input.message.trim()) throw Error('Enter a comment.');
+      comments.push({id:Date.now(),mine:true,message:input.message.trim(),posted:Math.floor(Date.now()/1000)});
+    } else demoData.comments[id]=comments.filter(row=>row.id!==Number(query.get('comment')));
+    return readDemoRoute(path,id);
+  }
+  if (path==='/semester-import') {
+    let added=0;
+    for (const row of input.rows) {
+      const course=demoData.records.find(item=>item.id===row.parent);
+      const entry={...row,repeat:'none',id:crypto.randomUUID()};
+      if (row.type==='class') {entry.date=null;entry.title=course.title;}
+      if (row.type==='assessment' && course.format==='MAP') entry.title='Final exam';
+      if (demoData.records.some(r=>['parent','type','title','time','date','weekday','format'].every(key=>(r[key] || '')===(entry[key] || '')))) continue;
+      writeDemoRecord(entry);added++;
+    }
+    return {added};
+  }
+  if (path==='/recycle') {
+    const entry=demoData.recycle.find(r=>r.id===id);
+    if (!entry || entry.expires<Date.now()/1000) throw Error('The item is no longer available.');
+    if (method==='PUT') {
+      if (entry.records.some(row=>row.parent && ![...entry.records,...demoData.records].some(parent=>parent.id===row.parent))) throw Error('Restore the parent first.');
+      if (entry.tableId && !demoData.table.tables.some(t=>t.id===entry.tableId)) throw Error('Restore the table first.');
+      demoData.records.push(...entry.records);
+      demoData.completions.push(...entry.completions);
+      for (const [key,items] of Object.entries(entry.tables)) demoData.table[key].push(...items);
+    }
+    demoData.recycle=demoData.recycle.filter(r=>r!==entry);
+    return {ok:true};
+  }
   if (method==='DELETE') {
-    const id=query.get('id');
+    const before=structuredClone({records:demoData.records,table:demoData.table,completions:demoData.completions});
+    const entity=query.get('entity');
+    const original=entity?before.table[demoTableGroups[entity]].find(r=>r.id===id):before.records.find(r=>r.id===id);
     if (path==='/record') deleteDemoRecord(id);
     else if (path==='/custom-data') deleteDemoTableItem(query.get('entity'),id);
     else return;
+    if (original && !['diary','profile'].includes(original.type)) {
+      const tables={};
+      const missing=before.records.filter(row=>!demoData.records.some(r=>r.id===row.id));
+      for(const key of Object.keys(before.table)) tables[key]=before.table[key].filter(row=>
+        !demoData.table[key].some(r=>key==='cells'?r.row_id===row.row_id && r.column_id===row.column_id:r.id===row.id));
+      (demoData.recycle??=[]).unshift({id:crypto.randomUUID(),title:original.title,kind:entity || original.type,tableId:original.table_id,
+        expires:Math.floor(Date.now()/1000)+2592000,records:missing,tables,completions:before.completions.filter(row=>missing.some(r=>r.id===row.record_id))});
+    }
     return {ok:true};
   }
   if (method!=='PUT') return;

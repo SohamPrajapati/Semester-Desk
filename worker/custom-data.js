@@ -431,6 +431,7 @@ function confirmCustomDeletion(item=tableItem) {
     row:'Links to this row will be cleared.',
     view:'The table and its rows will stay available.'
   }[item.entity];
+  $('#custom-delete-copy').textContent+=' Restore it from the recycle bin within 30 days.';
   $('#custom-delete-error').textContent='';
   $('#custom-delete-dialog').showModal();
 }
@@ -452,6 +453,7 @@ $('#custom-delete-dialog form').addEventListener('submit',async event=>{
       writeTableDisplay('table/'+id,null);
       if (currentTable===id) selectCustomTable('');
     }
+    showSaveToast('Moved to recycle bin.');
     $('#custom-delete-dialog').close();
     if ($('#custom-editor').open) $('#custom-editor').close();
     await loadCustomData();
