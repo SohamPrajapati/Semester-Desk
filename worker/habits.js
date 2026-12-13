@@ -70,6 +70,14 @@ function habitsView() {
     rows.push('<tr><th scope="row">'+habitTitle(record)+'<small>'+escape(cadence)+'</small></th>'+cells+
       '<td class="habit-count">'+logged+' / '+Math.min(config.goal || possible,possible)+'</td></tr>');
   }
+  const shared=sharedRecords('habit').filter(item=>item.date<=dates[6]).map(item=>{
+    const settings=habitSettings(item);
+    const days=settings?.days || [];
+    return '<tr><th scope="row"><button class="habit-name"'+receivedAction(item)+'>'+escape(item.title)+'</button>'+sharedSignature(item)+'</th>'+
+      dates.map((date,i)=>'<td title="Schedule only">'+(date>=item.date && days.includes(i)?'●':'—')+'</td>').join('')+
+      '<td class="habit-count">Private</td></tr>';
+  });
+  if (shared.length) groups.set('Shared schedules',shared);
   const rows=Array.from(groups,([group,items])=>items.length?'<tbody><tr class="habit-row-group"><th scope="rowgroup" colspan="9">'+
     escape(group)+'</th></tr>'+items.join('')+'</tbody>':'').join('');
   return '<section class="panel habit-panel"><div class="filters habit-week"><button class="small" data-habit-shift="-1">Previous week</button><strong>'+

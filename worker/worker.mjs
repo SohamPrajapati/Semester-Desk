@@ -186,7 +186,7 @@ async function putRecord(db,owner,data,grant=null) {
   }
   const body = document ? data.body : habit ? JSON.stringify(habit) : planner ? JSON.stringify(planner) : null;
   if (document && !validDocumentBody(body)) return fail('Enter valid document content.');
-  const result = await db.prepare(
+  const write = db.prepare(
     `INSERT INTO records (owner,id,parent,type,title,date,time,repeat,format,location,weekday,end_time,project_id,body)
       SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?
       WHERE (? <> 'diary' OR NOT EXISTS (SELECT 1 FROM diary_encryption WHERE owner=?))
@@ -204,9 +204,10 @@ async function putRecord(db,owner,data,grant=null) {
         AND (?=0 OR (records.title=? AND COALESCE(records.parent,'')=? AND COALESCE(records.project_id,'')=?
           AND COALESCE(NULLIF(records.body,''),'[]')=?))
         AND (?=0 OR (records.title=? AND records.date=? AND COALESCE(NULLIF(records.body,''),'[]')=?))`
-  ).bind(owner,id,parent,type,title,date,time,repeat,format,location,weekday,endTime,projectId,body,type,owner,projectId,owner,projectId,data.editing === true ? 1 : 0,owner,id,type,grant?.id ?? null,owner,id,grant?.id ?? null,grant?.email ?? null,data.mode==='settings'?1:0,(grant || (type==='assessment' && !Object.hasOwn(planner || {},'result'))) ? 1 : 0,
+  ).bind(owner,id,parent,type,title,date,time,repeat,format,location,weekday,endTime,projectId,body,type,owner,projectId,owner,projectId,data.editing === true ? 1 : 0,owner,id,type,grant?.id ?? null,owner,id,grant?.id ?? null,grant?.email ?? null,data.mode==='settings'?1:0,((grant && !grant.writeBody) || (type==='assessment' && !Object.hasOwn(planner || {},'result'))) ? 1 : 0,
     noteBase?1:0,noteBase?.title ?? null,noteBase?.parent ?? null,noteBase?.project_id ?? null,noteBase?.body ?? null,
-    diaryBase?1:0,diaryBase?.title ?? null,diaryBase?.date ?? null,diaryBase?.body ?? null).run();
+    diaryBase?1:0,diaryBase?.title ?? null,diaryBase?.date ?? null,diaryBase?.body ?? null);
+  const result=grant?await runSharedWrite(db,owner,id,grant.actor,write):await write.run();
   if (result.meta.changes) return json({ok:true});
   if (noteBase) return fail('This note changed elsewhere. Copy your draft before opening the latest version.',409);
   if (diaryBase) return fail('This diary entry changed elsewhere. Copy your draft before opening the latest version.',409);
@@ -264,7 +265,7 @@ function sharedEditGrantSQL(child) {
     SELECT 1 FROM section_shares share
     JOIN records root ON root.owner=share.owner AND root.id=share.record_id
     WHERE share.id=? AND share.recipient_email=? AND share.owner=${child}.owner AND share.permission='editor'
-      AND ${child}.type IN (${editableRecordSQL}) AND ${child}.type NOT IN ('module','project')
+      AND ${child}.type IN (${editableRecordSQL})
       AND (${child}.id=root.id OR ${bundleMemberSQL(child)})
   )`;
 }
@@ -277,9 +278,11 @@ async function handleSharing(request,url,db,owner,email,recipients) {
           WHERE share.owner=? AND root.type IN (${shareableRecordSQL})`
       ).bind(owner),
       db.prepare(
-        `SELECT share.id AS share_id,share.owner AS sender_id,share.permission,root.title,root.type,root.format,
+        `SELECT share.id AS share_id,share.owner AS sender_id,share.permission,root.title,root.type,root.format,root.id AS root_id,
+          (SELECT MAX(event) FROM share_events WHERE share_id=share.id) AS revision,
           CASE WHEN json_valid(profile.body) THEN
             trim(coalesce(json_extract(profile.body,'$.first'),'')||' '||coalesce(json_extract(profile.body,'$.last'),'')) END AS sender_name,
+          CASE WHEN root.type IN ('semester','module','project') THEN child.parent END AS child_parent,
           child.id AS child_id,child.title AS child_title,child.type AS child_type,
           child.date,child.time,child.end_time,child.weekday,child.location,child.repeat,child.format AS child_format,
           (SELECT format FROM records WHERE owner=child.owner AND id=child.parent AND type='module') AS module_format,
@@ -292,7 +295,7 @@ async function handleSharing(request,url,db,owner,email,recipients) {
           JOIN records root ON root.owner=share.owner AND root.id=share.record_id
           LEFT JOIN records profile ON profile.owner=share.owner AND profile.id='${profileRecordId}' AND profile.type='profile'
           LEFT JOIN records child ON child.owner=root.owner AND (
-            (child.type IN ('module','assignment','assessment','class','projectTask') AND ${bundleMemberSQL('child')})
+            (child.type IN ('module','assignment','assessment','class','projectTask','note','project','revision','study') AND ${bundleMemberSQL('child')})
             OR (child.id=root.id AND root.type NOT IN ('semester','module','project','note'))
           )
           WHERE share.recipient_email=? AND share.owner<>? AND root.type IN (${shareableRecordSQL})
@@ -306,6 +309,7 @@ async function handleSharing(request,url,db,owner,email,recipients) {
       ).bind(owner),
       db.prepare(
         `SELECT share.id AS share_id,share.owner AS sender_id,'viewer' AS permission,root.title,'table' AS type,
+          (SELECT MAX(event) FROM share_events WHERE share_id=share.id) AS revision,
           CASE WHEN json_valid(profile.body) THEN
             trim(coalesce(json_extract(profile.body,'$.first'),'')||' '||coalesce(json_extract(profile.body,'$.last'),'')) END AS sender_name
           FROM table_shares share JOIN custom_tables root ON root.owner=share.owner AND root.id=share.table_id
@@ -429,17 +433,53 @@ async function openSharedItem(request,url,db,visitor,email) {
   }):fail('This table is no longer shared with you.',404);
 }
 
-async function editSharedNote(db,owner,data,email) {
+async function runSharedWrite(db,owner,item,actor,statement) {
+  const [,result]=await db.batch([
+    db.prepare('INSERT INTO share_writer(owner,item,actor) VALUES (?,?,?)').bind(owner,item,actor),
+    statement,
+    db.prepare('DELETE FROM share_writer WHERE owner=? AND item=?').bind(owner,item)
+  ]);
+  return result;
+}
+async function workspaceHistory(url,db,owner,email) {
+  if (url.pathname.endsWith('/note-versions')) {
+    const id=url.searchParams.get('id');
+    if (!idPattern.test(id)) return fail('Choose a note.');
+    const {results}=await db.prepare(`SELECT version,title,body,saved_at FROM note_versions
+      WHERE owner=? AND note_id=? ORDER BY version DESC LIMIT 30`).bind(owner,id).all();
+    return json({versions:results});
+  }
+  // Recheck the live grant and the item's current membership. Never send earlier text, grades or emails.
+  const {results}=await db.prepare(`WITH visible AS (
+    SELECT share_id,owner,recipient_email,item,item_title,root_title FROM shared_record_scope
+      WHERE owner=? OR recipient_email=?
+    UNION ALL
+    SELECT grant_row.id,t.owner,grant_row.recipient_email,t.id,t.title,t.title
+      FROM table_shares grant_row JOIN custom_tables t ON t.owner=grant_row.owner AND t.id=grant_row.table_id
+      WHERE t.owner=? OR grant_row.recipient_email=?
+  )
+  SELECT MAX(e.event) AS event,e.changed_at,e.kind,v.item_title AS title,v.root_title AS context,
+    CASE WHEN e.actor=? THEN 'You' ELSE COALESCE(
+      CASE WHEN json_valid(p.body) THEN NULLIF(trim(json_extract(p.body,'$.first')||' '||coalesce(json_extract(p.body,'$.last'),'')),'') END,
+      CASE WHEN e.actor=e.owner THEN 'Owner' ELSE 'Editor · ' || substr(e.actor,-6) END) END AS actor
+    FROM share_events e JOIN visible v ON v.owner=e.owner AND v.share_id=e.share_id AND v.item=e.item
+    LEFT JOIN records p ON p.owner=e.actor AND p.type='profile' AND p.id=?
+    GROUP BY e.owner,e.actor,e.item,e.changed_at
+    ORDER BY event DESC LIMIT 100`).bind(owner,email,owner,email,owner,profileRecordId).all();
+  return json({events:results});
+}
+
+async function editSharedNote(db,owner,data,email,actor) {
   const title=typeof data.title==='string'?data.title.trim():'';
   const base=data.noteBase;
   if (!title || title.length>180) return fail('Enter a note title up to 180 characters.');
   if (!validDocumentBody(data.body) || typeof base?.title!=='string' || typeof base?.body!=='string')
     return fail('Enter valid note content.');
-  const result=await db.prepare(
+  const result=await runSharedWrite(db,owner,data.id,actor,db.prepare(
     `UPDATE records SET title=?,body=? WHERE owner=? AND id=? AND type='note'
       AND title=? AND COALESCE(NULLIF(body,''),'[]')=?
       AND ${sharedEditGrantSQL('records')}`
-  ).bind(title,data.body,owner,data.id,base.title,base.body,data.share_id,email).run();
+  ).bind(title,data.body,owner,data.id,base.title,base.body,data.share_id,email));
   return result.meta.changes?json({ok:true}):fail('The note or your access changed. Copy your draft before reopening the note.',409);
 }
 
@@ -454,8 +494,32 @@ async function editSharedItem(request,url,db,visitor,email) {
       WHERE child.id=? AND child.owner<>? AND ${sharedEditGrantSQL('child')}`
   ).bind(data.id,visitor,data.share_id,email).first();
   if (!target) return fail('This item is unavailable or your editing access changed.',403);
-  if (target.type==='note') return editSharedNote(db,target.owner,data,email);
-  return putRecord(db,target.owner,{...data,type:target.type,parent:target.parent,editing:true},{id:data.share_id,email});
+  if (target.type==='projectTask' && data.statusOnly===true) {
+    if (!['todo','doing','done'].includes(data.format)) return fail('Choose a valid status.');
+    const result=await runSharedWrite(db,target.owner,data.id,visitor,db.prepare(
+      `UPDATE records SET format=? WHERE owner=? AND id=? AND type='projectTask' AND ${sharedEditGrantSQL('records')}`
+    ).bind(data.format,target.owner,data.id,data.share_id,email));
+    return result.meta.changes?json({ok:true}):fail('Editing access changed.',403);
+  }
+  if (target.type==='note') return editSharedNote(db,target.owner,data,email,visitor);
+  if (['module','project'].includes(target.type)) {
+    const title=typeof data.title==='string'?data.title.trim():'';
+    if (!title || title.length>180) return fail('Choose a valid name.');
+    let sql='title=?',args=[title];
+    if (target.type==='project') {
+      const body=validatedPlannerBody('project',data.body);
+      if (!body) return fail('Check the project phases.');
+      sql+=',body=?'; args.push(JSON.stringify(body));
+    } else {
+      if (data.weekday && (!/^[0-6]$/.test(data.weekday) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(data.time))) return fail('Check the weekly deadline.');
+      sql+=',weekday=?,time=?';args.push(data.weekday || null,data.weekday?data.time:null);
+    }
+    const result=await runSharedWrite(db,target.owner,data.id,visitor,db.prepare(
+      `UPDATE records SET ${sql} WHERE owner=? AND id=? AND type=? AND ${sharedEditGrantSQL('records')}`
+    ).bind(...args,target.owner,data.id,target.type,data.share_id,email));
+    return result.meta.changes?json({ok:true}):fail('Editing access changed.',403);
+  }
+  return putRecord(db,target.owner,{...data,type:target.type,parent:target.parent,editing:true},{id:data.share_id,email,actor:visitor,writeBody:target.type==='projectTask' && data.body!=null});
 }
 
 async function handleWorkspace(request,env,identity,page) {
@@ -466,6 +530,8 @@ async function handleWorkspace(request,env,identity,page) {
       return new Response(page,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
     }
     try {
+      if (request.method==='GET' && ['/api/workspace/note-versions','/api/workspace/share-activity'].includes(url.pathname))
+        return await workspaceHistory(url,env.DB,owner,email);
       if (url.pathname === '/api/workspace/list-layout') return await listLayoutAPI(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/custom-data') return await customDataAPI(request,url,env.DB,owner);
       if (['/api/workspace/shared-note','/api/workspace/shared-table','/api/workspace/shared-bundle'].includes(url.pathname)) return await openSharedItem(request,url,env.DB,owner,email);

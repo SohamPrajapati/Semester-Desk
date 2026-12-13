@@ -1,0 +1,68 @@
+/* Compact provenance in existing lists. The full label stays visible on the open item. */
+.origin-label {
+  display:flex;align-items:center;gap:4px 6px;max-width:100%;min-width:0;flex-wrap:wrap;
+  font-size:.75rem;line-height:1.45;color:var(--accent-ink);font-weight:550;margin-top:4px;
+  overflow-wrap:anywhere;letter-spacing:normal;text-transform:none;text-align:left;
+}
+.origin-label>svg{width:13px;height:13px;flex:none}
+.origin-label .origin-role{color:var(--accent-ink);background:var(--highlight);font-size:.69rem;font-weight:650;border-radius:20px;padding:2px 7px;white-space:nowrap}
+.origin-detail{margin:0 0 12px;padding:8px 11px;background:var(--highlight);border-radius:10px;font-size:.81rem}
+.origin-detail .origin-role{margin-left:auto;background:var(--paper)}
+.project-toolbar .origin-detail,.table-title-row .origin-detail{margin-bottom:0}
+.document-list-item.received-document .document-pick{width:100%;padding-block:10px}
+.received-row .row-info,.received-row strong,.activity-event>div,.workspace-result>span{min-width:0;overflow-wrap:anywhere}
+.shared-read-title{margin:1rem 0;overflow-wrap:anywhere}
+.module-card [data-received-module]::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.module-card [data-received-module]:focus-visible::after{outline:2px solid var(--green)}
+.received-term{margin-top:16px}
+.project-board .read-card,.project-task-name.read-card{cursor:default;text-align:left;color:var(--ink);text-decoration:none}
+.project-board .read-card{border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.note-footer-actions{flex-wrap:wrap}
+[data-note-history]{display:inline-flex;align-items:center;gap:4px}
+[data-note-history] svg{width:14px;height:14px}
+#open-search{display:grid;place-items:center;min-height:0;width:35px;height:35px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--accent-ink)}
+#open-search:hover,#open-search:focus-visible{background:var(--highlight);border-color:var(--green)}
+#open-search>span{display:flex}
+#workspace-search,#version-dialog{width:min(590px,calc(100vw - 24px));max-height:88dvh;overflow:auto}
+#workspace-search .desk-search{width:100%;max-width:none;margin:14px 0}
+#workspace-search .desk-search span{display:flex}
+#workspace-results{overflow-y:auto;max-height:min(450px,52dvh);overscroll-behavior:contain}
+.workspace-result,.activity-event{display:flex;text-align:left;align-items:center;width:100%;gap:12px;padding:11px 10px}
+.workspace-result{border:0;background:transparent;color:var(--ink);border-radius:11px;transition:background .15s}
+.workspace-result>svg{margin-left:auto;flex:none;color:var(--muted)}
+.workspace-result[aria-selected=true],.workspace-result:hover{background:var(--highlight);color:var(--accent-ink)}
+.workspace-result .card-icon,.activity-event .card-icon{flex:none;color:var(--accent-ink);background:var(--highlight);width:32px;height:32px}
+.workspace-result[aria-selected=true] .card-icon{background:var(--paper)}
+.workspace-result strong,.activity-event strong{font-weight:650;font-size:.93rem}
+.workspace-result small,.activity-event small,#search-summary{display:block;color:var(--muted);font-size:.78rem;margin-top:3px;font-weight:450;line-height:1.5}
+#search-summary{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}
+.activity-list{padding:0;list-style:none;margin:10px 0 0}
+.activity-event{border-top:1px solid var(--line);padding:14px 0}
+.activity-event>div{font-size:.94rem}
+#version-text{margin-top:14px;padding:15px;max-height:42dvh;overflow:auto;overflow-wrap:anywhere;border-radius:12px;border:1px solid var(--line);background:var(--canvas)}
+#version-content select{min-width:0;max-width:100%}
+@media(max-width:600px){
+ #open-search{width:30px;height:31px}
+ .header-status{gap:2px}
+ .workspace-actions{gap:4px}
+ .header-location{min-width:0}
+ .header-page{min-width:0}
+ #desk-location{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .sharing-tabs{flex-wrap:wrap}
+}
+@media(max-width:420px){
+ .desk-header .mobile-brand{display:none}
+ .desk-header .header-status button,.desk-header #quick-add,.desk-header .desk-avatar{min-width:29px;width:29px;height:31px;min-height:31px}
+ .desk-header .workspace-actions{gap:3px}
+ .desk-header{padding-inline:9px;gap:5px}
+}
+@media(max-width:520px){
+ .desk-header .workspace-actions .quick-add-label{display:none}
+ .desk-header .workspace-actions #quick-add{justify-content:center;padding-inline:0}
+ .desk-header .workspace-actions{flex-shrink:0}
+}
+
+.document-read .check-grip{display:none!important}
+.origin-label>span:first-of-type{overflow-wrap:anywhere;min-width:0}
+.document-reader .document-read{overflow-wrap:anywhere}
+.read-card .board-card-title{color:var(--ink)}

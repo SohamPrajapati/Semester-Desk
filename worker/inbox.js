@@ -27,6 +27,8 @@ $('#inbox-dialog').addEventListener('close',()=>{
 
 function initializeInbox(workspace='') {
   if (inboxWorkspace===workspace) return;
+  receivedCache.clear(); receivedErrors.clear(); receivedRequests.clear();
+  activityRows=null;shareData=undefined;
   inboxWorkspace=workspace;
   inboxSeen.clear();
   dashboardReminder=null;
@@ -193,7 +195,7 @@ $('#inbox-dialog').addEventListener('click',event=>{
   if (action==='sharing') {
     const share=shareData?.incoming?.find(item=>item.share_id===button.dataset.inboxTarget);
     changeDeskScreen(()=>{sharingTab='received';view='Sharing';});
-    if (share) openSharedPreview(share.share_id,previewKind(share.type));
+    if (share) openGrant(share.share_id,previewKind(share.type));
   }
   if (!action) openWorkspaceTools('calendar');
 });

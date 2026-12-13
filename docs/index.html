@@ -1328,6 +1328,74 @@ a.inbox-signup:hover strong{text-decoration:underline}
 :root:is([data-theme=aurora-light],[data-theme=aurora-dark],[data-theme=meridian-light],[data-theme=meridian-dark]) .portal header:not(.portal-nav) {
   border:1px solid var(--hero-edge);border-radius:13px;padding:16px;
 }
+/* Compact provenance in existing lists. The full label stays visible on the open item. */
+.origin-label {
+  display:flex;align-items:center;gap:4px 6px;max-width:100%;min-width:0;flex-wrap:wrap;
+  font-size:.75rem;line-height:1.45;color:var(--accent-ink);font-weight:550;margin-top:4px;
+  overflow-wrap:anywhere;letter-spacing:normal;text-transform:none;text-align:left;
+}
+.origin-label>svg{width:13px;height:13px;flex:none}
+.origin-label .origin-role{color:var(--accent-ink);background:var(--highlight);font-size:.69rem;font-weight:650;border-radius:20px;padding:2px 7px;white-space:nowrap}
+.origin-detail{margin:0 0 12px;padding:8px 11px;background:var(--highlight);border-radius:10px;font-size:.81rem}
+.origin-detail .origin-role{margin-left:auto;background:var(--paper)}
+.project-toolbar .origin-detail,.table-title-row .origin-detail{margin-bottom:0}
+.document-list-item.received-document .document-pick{width:100%;padding-block:10px}
+.received-row .row-info,.received-row strong,.activity-event>div,.workspace-result>span{min-width:0;overflow-wrap:anywhere}
+.shared-read-title{margin:1rem 0;overflow-wrap:anywhere}
+.module-card [data-received-module]::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.module-card [data-received-module]:focus-visible::after{outline:2px solid var(--green)}
+.received-term{margin-top:16px}
+.project-board .read-card,.project-task-name.read-card{cursor:default;text-align:left;color:var(--ink);text-decoration:none}
+.project-board .read-card{border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.note-footer-actions{flex-wrap:wrap}
+[data-note-history]{display:inline-flex;align-items:center;gap:4px}
+[data-note-history] svg{width:14px;height:14px}
+#open-search{display:grid;place-items:center;min-height:0;width:35px;height:35px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--accent-ink)}
+#open-search:hover,#open-search:focus-visible{background:var(--highlight);border-color:var(--green)}
+#open-search>span{display:flex}
+#workspace-search,#version-dialog{width:min(590px,calc(100vw - 24px));max-height:88dvh;overflow:auto}
+#workspace-search .desk-search{width:100%;max-width:none;margin:14px 0}
+#workspace-search .desk-search span{display:flex}
+#workspace-results{overflow-y:auto;max-height:min(450px,52dvh);overscroll-behavior:contain}
+.workspace-result,.activity-event{display:flex;text-align:left;align-items:center;width:100%;gap:12px;padding:11px 10px}
+.workspace-result{border:0;background:transparent;color:var(--ink);border-radius:11px;transition:background .15s}
+.workspace-result>svg{margin-left:auto;flex:none;color:var(--muted)}
+.workspace-result[aria-selected=true],.workspace-result:hover{background:var(--highlight);color:var(--accent-ink)}
+.workspace-result .card-icon,.activity-event .card-icon{flex:none;color:var(--accent-ink);background:var(--highlight);width:32px;height:32px}
+.workspace-result[aria-selected=true] .card-icon{background:var(--paper)}
+.workspace-result strong,.activity-event strong{font-weight:650;font-size:.93rem}
+.workspace-result small,.activity-event small,#search-summary{display:block;color:var(--muted);font-size:.78rem;margin-top:3px;font-weight:450;line-height:1.5}
+#search-summary{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}
+.activity-list{padding:0;list-style:none;margin:10px 0 0}
+.activity-event{border-top:1px solid var(--line);padding:14px 0}
+.activity-event>div{font-size:.94rem}
+#version-text{margin-top:14px;padding:15px;max-height:42dvh;overflow:auto;overflow-wrap:anywhere;border-radius:12px;border:1px solid var(--line);background:var(--canvas)}
+#version-content select{min-width:0;max-width:100%}
+@media(max-width:600px){
+ #open-search{width:30px;height:31px}
+ .header-status{gap:2px}
+ .workspace-actions{gap:4px}
+ .header-location{min-width:0}
+ .header-page{min-width:0}
+ #desk-location{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .sharing-tabs{flex-wrap:wrap}
+}
+@media(max-width:420px){
+ .desk-header .mobile-brand{display:none}
+ .desk-header .header-status button,.desk-header #quick-add,.desk-header .desk-avatar{min-width:29px;width:29px;height:31px;min-height:31px}
+ .desk-header .workspace-actions{gap:3px}
+ .desk-header{padding-inline:9px;gap:5px}
+}
+@media(max-width:520px){
+ .desk-header .workspace-actions .quick-add-label{display:none}
+ .desk-header .workspace-actions #quick-add{justify-content:center;padding-inline:0}
+ .desk-header .workspace-actions{flex-shrink:0}
+}
+
+.document-read .check-grip{display:none!important}
+.origin-label>span:first-of-type{overflow-wrap:anywhere;min-width:0}
+.document-reader .document-read{overflow-wrap:anywhere}
+.read-card .board-card-title{color:var(--ink)}
 .demo-banner {
   display:flex;
   align-items:center;
@@ -1351,7 +1419,7 @@ a.inbox-signup:hover strong{text-decoration:underline}
 <button class="rail-profile" data-open-settings type="button"><span class="desk-avatar" aria-hidden="true"></span><span class="rail-profile-copy"><strong class="profile-name">Profile</strong><small>Account &amp; settings</small></span><span class="rail-profile-arrow" data-desk-icon="chevron"></span></button>
 </aside><div class="desk-body">
 <header class="desk-header"><div class="header-location"><span class="mobile-brand"><span class="mark" data-desk-icon="brand" aria-hidden="true"></span></span><span class="header-section-icon" id="desk-section-icon" aria-hidden="true"></span><div class="header-page"><span id="desk-section" class="header-section" hidden></span><span id="desk-location">Today</span></div><button type="button" id="sync-indicator" class="sync-indicator" aria-label="Cloud sync" aria-haspopup="dialog" aria-controls="sync-dialog" hidden></button></div>
-<div class="workspace-actions"><div class="header-status"><button class="small theme-shortcut" id="theme-shortcut" type="button" aria-label="Switch theme" disabled></button><button type="button" class="small inbox-trigger" id="inbox-trigger" aria-label="Notifications" disabled><span data-desk-icon="bell"></span><span id="inbox-count" aria-hidden="true" hidden></span></button></div><button type="button" class="small" id="focus-shortcut" aria-label="Focus timer" hidden><span data-desk-icon="clock"></span><span class="focus-label">Focus timer</span></button><button type="button" class="primary" id="quick-add" aria-label="Quick add" disabled><span data-desk-icon="add"></span><span class="quick-add-label">Quick add</span></button><button type="button" class="small desk-avatar" id="profile-avatar" data-open-settings aria-label="Account and settings"></button></div></header><div class="demo-banner"><p><strong>Demo workspace</strong><span>Sample data. Edits stay in this browser.</span></p><button type="button" class="small" id="reset-demo">Reset demo</button></div>
+<div class="workspace-actions"><div class="header-status"><button type="button" id="open-search" class="small" aria-label="Search workspace" title="Search workspace (Ctrl or ⌘ K)" aria-haspopup="dialog"><span data-desk-icon="search"></span></button><button class="small theme-shortcut" id="theme-shortcut" type="button" aria-label="Switch theme" disabled></button><button type="button" class="small inbox-trigger" id="inbox-trigger" aria-label="Notifications" disabled><span data-desk-icon="bell"></span><span id="inbox-count" aria-hidden="true" hidden></span></button></div><button type="button" class="small" id="focus-shortcut" aria-label="Focus timer" hidden><span data-desk-icon="clock"></span><span class="focus-label">Focus timer</span></button><button type="button" class="primary" id="quick-add" aria-label="Quick add" disabled><span data-desk-icon="add"></span><span class="quick-add-label">Quick add</span></button><button type="button" class="small desk-avatar" id="profile-avatar" data-open-settings aria-label="Account and settings"></button></div></header><div class="demo-banner"><p><strong>Demo workspace</strong><span>Sample data. Edits stay in this browser.</span></p><button type="button" class="small" id="reset-demo">Reset demo</button></div>
 <main><div class="top"><div><h1 id="heading">Today</h1><p class="date" id="date"></p></div><div class="heading-actions"><button id="add" class="secondary" disabled>+ Add task</button><button id="add-module" class="primary" data-new="module" hidden disabled>Add module</button></div></div>
 <nav id="section-nav" aria-label="Section views" hidden></nav><p id="notice" role="status"></p><div id="content" aria-busy="true"><p class="pending">Loading your workspace…</p></div></main></div>
 <nav class="mobile-workspace-nav" aria-label="Workspace"><button data-view="Today" aria-current="true">Today</button><button data-view="Calendar">Plan</button><button data-view="University">University</button><button data-view="Projects">Projects</button><button data-view="Notes">Library</button></nav></div>
@@ -1359,6 +1427,14 @@ a.inbox-signup:hover strong{text-decoration:underline}
 <span class="screen-reader" id="sync-announcement" role="status"></span>
 <span class="screen-reader" id="save-announcement" role="status"></span>
 <div id="save-toast" popover="manual" hidden aria-hidden="true"><span class="save-toast-icon" data-desk-icon="check"></span><span id="save-toast-message"></span></div>
+<dialog id="workspace-search" aria-labelledby="search-title">
+<form method="dialog" class="section-head"><h2 id="search-title">Search workspace</h2><button class="small">Close</button></form>
+<label class="desk-search"><span data-desk-icon="search"></span><input id="workspace-query" type="search" role="combobox" aria-label="Search workspace" aria-controls="workspace-results" aria-expanded="true" autocomplete="off" placeholder="Search notes, projects, modules…" autofocus></label>
+<div id="workspace-results" role="listbox" aria-label="Search results"></div><small id="search-summary" role="status"></small>
+</dialog>
+<dialog id="version-dialog" aria-labelledby="version-title">
+<form method="dialog" class="section-head"><h2 id="version-title">Version history</h2><button class="small">Close</button></form>
+<div id="version-content"></div></dialog>
 <dialog id="inbox-dialog" aria-labelledby="inbox-title">
 <form method="dialog" class="section-head"><h2 id="inbox-title">Notifications</h2><button class="small" type="submit">Close</button></form>
 <div id="inbox-items"></div>
@@ -1767,7 +1843,7 @@ document.addEventListener('toggle',event=>{
 },true);
 
 function projectStats(project) {
-  const tasks=records.filter(record=>projectItem(record) && record.parent===project.id);
+  const tasks=project.grant?sharedProjectTasks(project):records.filter(record=>projectItem(record) && record.parent===project.id);
   const done=tasks.filter(task=>task.format==='done').length;
   const next=tasks.filter(task=>task.format!=='done' && task.date).map(task=>task.date).sort()[0];
   return {total:tasks.length,done,next,inProgress:tasks.some(task=>task.format==='doing')};
@@ -1775,7 +1851,7 @@ function projectStats(project) {
 function projectOverview(list) {
   const summaries=list.map(project=>({project,...projectStats(project)}));
   const scope=filters.projectScope;
-  const shown=summaries.filter(({project})=>scope==='all' || Boolean(project.parent)===(scope==='module'));
+  const shown=summaries.filter(({project})=>scope==='all' || !project.grant && Boolean(project.parent)===(scope==='module'));
   const metrics=deskMetrics([
     ['Projects',list.length],['Open tasks',summaries.reduce((sum,p)=>sum+p.total-p.done,0)],
     ['Tasks done',summaries.reduce((sum,p)=>sum+p.done,0)]
@@ -1790,7 +1866,7 @@ function projectOverview(list) {
       '<span class="project-tile-top"><span class="card-icon">'+deskIcon('Projects')+'</span>'+
       '<span class="project-tile-status" data-status="'+(total>0 && done===total?'done':inProgress?'doing':'todo')+'">'+
       (total>0 && done===total?'Done':inProgress?'In progress':'To do')+'</span></span>'+
-      '<strong>'+escape(project.title)+'</strong><small>'+escape(byId(project.parent)?.title || 'Personal project')+'</small>'+
+      '<strong>'+escape(project.title)+'</strong><small>'+(project.grant?sharedSignature(project):escape(byId(project.parent)?.title || 'Personal project'))+'</small>'+
       '<span class="project-tile-progress"><progress aria-label="Tasks complete" value="'+done+'" max="'+Math.max(1,total)+'"></progress>'+
       '<small>'+done+' of '+total+' done</small></span>'+
       '<span class="project-tile-footer"><span>'+deskIcon('Calendar')+(next?'Next due '+escape(shortDay(next)):'No open deadlines')+
@@ -1811,20 +1887,26 @@ function todayProject() {
     '<progress aria-label="Project progress" value="'+done+'" max="'+total+'"></progress></div></section>';
 }
 function projectView() {
-  const list = projects();
-  if (!list.length) return '<section class="panel"><p class="empty">Create a project to start planning.</p></section>';
-  const project=byId(filters.activeProject);
-  if (!projectDetail || project?.type!=='project') return projectOverview(list);
+  const list = [...projects(),...sharedRecords('project')];
+  const loose=sharedRecords('projectTask').filter(task=>task.direct);
+  const individual=loose.length?'<section class="panel"><h2>Project tasks</h2>'+loose.map(receivedRow).join('')+'</section>':'';
+  if (!list.length) return individual || '<section class="panel"><p class="empty">Create a project to start planning.</p></section>';
+  const project=list.find(item=>item.id===filters.activeProject);
+  if (projectDetail && project?.grant) return receivedProject(project,list);
+  if (!projectDetail || project?.type!=='project') return projectOverview(list)+individual;
   const tasks = records.filter(record=>projectItem(record) && record.parent===project.id)
     .sort((a,b)=>(a.date || '9999').localeCompare(b.date || '9999') || a.title.localeCompare(b.title));
+  return projectContent(project,tasks,list);
+}
+function projectContent(project,tasks,list,shared=null) {
   const phases=projectPhases(project);
   const done=tasks.filter(task=>task.format==='done').length;
   const heading = '<section class="panel project-summary"><button type="button" class="desk-link detail-back" data-project-list>Back to projects</button><div class="project-toolbar">'+
-    select('activeProject','Project',project.id,list.map(item=>[item.id,item.title]))+
+    select('activeProject','Project',shared?.id || project.id,list.map(item=>[item.id,item.title+(item.grant?' · From '+senderLabel(item.grant):'')]))+(shared?sharedSignature(shared,true):'')+
     '<div class="module-actions"><button class="primary" data-new="projectTask" data-parent="'+project.id+'">+ Add task</button>'+
     '<button class="small" data-share-record="'+project.id+'">Share</button></div></div>'+
     '<div class="section-head"><div><h2>'+escape(project.title)+'</h2><p class="hint">'+done+' of '+tasks.length+' tasks done'+
-    (project.parent?' · '+escape(byId(project.parent)?.title || ''):'')+'</p></div>'+
+    (!shared && project.parent?' · '+escape(byId(project.parent)?.title || ''):'')+'</p></div>'+
     '<div class="project-progress"><progress aria-label="Project progress" value="'+done+'" max="'+Math.max(1,tasks.length)+'"></progress>'+
     editButton(project)+'</div></div>'+
     '<div class="project-modes" role="group" aria-label="Project views">'+projectViews.map(([key,name])=>
@@ -1836,7 +1918,7 @@ function projectView() {
   else if (filters.projectLayout==='board') content=projectBoard(tasks,phaseName);
   else if (filters.projectLayout==='timeline') content='<section class="panel">'+projectTimeline(tasks)+'</section>';
   else content=projectTaskTable(project,tasks,phaseName,done);
-  return heading+content+projectResources(project);
+  return heading+content+(shared?'':projectResources(project));
 }
 function projectTaskButton(task) {
   return '<button type="button" class="desk-link project-task-name" data-edit="'+task.id+'" aria-label="Edit '+escape(task.title)+'">'+escape(task.title)+'</button>';
@@ -1942,7 +2024,8 @@ function filteredNotes() {
   return arrangedList(records.filter(record=>record.type==='note'
     && (!filters.noteModule || record.parent===filters.noteModule)
     && (!filters.noteProject || record.project_id===filters.noteProject)
-    && (!query || [record.title,...readRich(record.body).map(node=>richText(node))].join(' ').toLowerCase().includes(query))),'note');
+    && (!query || [record.title,...readRich(record.body).map(node=>richText(node))].join(' ').toLowerCase().includes(query))),'note').concat(filters.noteModule || filters.noteProject?[]:sharedRecords('note').filter(item=>
+      !query || [item.title,senderLabel(item.grant)].join(' ').toLowerCase().includes(query)));
 }
 function selectedDocument(entries) {
   return entries.find(entry=>entry.id===activeDocumentId) || entries[0];
@@ -1956,11 +2039,14 @@ function documentPicker(entries){
   const key=view==='Diary'?'diary':'note';
   const pinned=new Set(listLayouts[key]?.pinned);
   const online=!workspaceOffline?.limited;
+  const movable=online && key==='note' && entries.filter(entry=>!entry.grant).length>1;
   return entries.length?entries.map(record=>{
+    if (record.grant) return '<div class="document-list-item received-document"><button type="button" class="document-pick" data-select-document="'+record.id+
+      '" aria-pressed="'+String(record.id===active)+'"><strong>'+escape(record.title)+'</strong>'+sharedSignature(record)+'</button></div>';
     const context=documentContext(record);
     const isPinned=pinned.has(record.id);
     return '<div class="document-list-item" data-order-item="'+record.id+'" data-order-group="'+(isPinned?'pinned':'normal')+'">'+
-      (key==='note' && online && entries.length>1?listMoveHandle(record):'')+
+      (movable?listMoveHandle(record):'')+
       '<button type="button" class="document-pick" data-select-document="'+record.id+
       '" aria-pressed="'+String(record.id===active)+'"><strong>'+escape(record.title)+'</strong>'+
       (context?'<small>'+context+'</small>':'')+'</button>'+
@@ -1975,6 +2061,10 @@ const documentErrors=new Map();
 const documentTimers=new Map();
 const documentBodyStates=new WeakMap();
 function documentRecord(id,type) {
+  if (type==='note' && id?.startsWith('s-')) {
+    const item=sharedLookup('note',id);
+    return item && sharedNoteRecord(item);
+  }
   return type==='diary'?diaryEntries.find(entry=>entry.id===id):byId(id);
 }
 function noteRecordFields(record) {
@@ -1998,7 +2088,8 @@ const noteModuleSelect=(name,value,blank)=>noteLinkSelect(name,'Module',value,mo
   module=>byId(module.parent)?.title || 'Modules');
 const noteProjectSelect=(name,value,blank)=>noteLinkSelect(name,'Project',value,projects(),blank,
   project=>project.parent?'Module projects':'Personal projects');
-function documentEditor(record,diary=false) {
+function documentEditor(record,diary=false,shared=false) {
+  if (record?.grant && !shared) return sharedNoteReader(record);
   if (!record) return '<p class="empty">'+(diary?'Write your first diary entry.':'Select or add a note.')+'</p>';
   const id=record.id;
   const draft=documentDrafts.get(id);
@@ -2009,15 +2100,15 @@ function documentEditor(record,diary=false) {
     '<div class="note-editor-head"><button type="button" class="desk-link document-back" data-document-list>Back to '+(diary?'entries':'notes')+'</button>'+
       '<label class="note-title"><span class="screen-reader">'+(diary?'Entry':'Note')+' title</span><input name="title" value="'+escape(fields.title)+'" maxlength="180" required></label>'+
       '<button type="submit" class="primary note-save"'+(!draft || documentWrites.has(id) || error?.conflict?' disabled':'')+'>Save<span class="screen-reader"> '+kind+'</span></button></div>'+
-    (diary?'<label class="diary-date">Entry date<input name="date" type="date" required value="'+escape(fields.date)+'"></label>':
+    (shared?'<input type="hidden" name="parent"><input type="hidden" name="project_id">':diary?'<label class="diary-date">Entry date<input name="date" type="date" required value="'+escape(fields.date)+'"></label>':
       '<div class="note-links" role="group" aria-label="Note organization">'+
       noteModuleSelect('parent',fields.parent,'No module')+noteProjectSelect('project_id',fields.project_id,'No project')+'</div>')+
     editorMarkup(fields.body,diary?'diary-body':'note-body')+
     '<div class="note-footer"><span role="status" data-document-status></span>'+
       '<div class="note-footer-actions"><button type="button" class="desk-link" data-document-reload="'+id+'"'+
       (error?.conflict?'':' hidden')+'>Load latest</button>'+
-      (diary?'':'<button type="button" class="desk-link" data-share-record="'+id+'">'+deskIcon('sharing')+' Share note</button>')+
-      '<button type="button" class="desk-link" data-delete-document="'+id+'">Delete '+kind+'</button></div></div></form>';
+      (shared?'':(diary?'':'<button type="button" class="desk-link" data-note-history="'+id+'">'+deskIcon('clock')+' History</button><button type="button" class="desk-link" data-share-record="'+id+'">'+deskIcon('sharing')+' Share note</button>')+
+      '<button type="button" class="desk-link" data-delete-document="'+id+'">Delete '+kind+'</button>')+'</div></div></form>';
 }
 function editorForm(id) {
   return id ? $('[data-document-form="'+id+'"]') : $('[data-document-form]');
@@ -2119,7 +2210,17 @@ function saveDocument(id) {
         const saved=await saveDiaryForm(payload);
         value.cipher=saved.cipher || '';
       } else {
-        await api('/record',{method:'PUT',headers:{'Content-Type':'application/json'},
+        if (record.grant) {
+          if (record.permission!=='editor' || workspaceOffline?.limited) throw Error('Reconnect and check editing access.');
+          await api('/shared-item',{method:'PUT',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({id:record.source,type:'note',share_id:record.share_id,title:value.title,body:value.body,noteBase:base})});
+          const saved=sharedValue(record);
+          if (saved) Object.assign(saved,{title:value.title,body:value.body});
+          for (const row of shareData?.incoming || []) if (row.share_id===record.share_id) {
+            if (record.direct) row.title=value.title;
+            if (row.child_id===record.source) row.child_title=value.title;
+          }
+        } else await api('/record',{method:'PUT',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({...payload,noteBase:base})});
       }
       const current=documentRecord(id,type);
@@ -2215,7 +2316,7 @@ document.addEventListener('submit',async event=>{
 function notesView() {
   const notes=filteredNotes();
   return '<div class="document-workspace" data-document-detail="'+String(documentDetail && Boolean(notes.length))+'">'+
-    '<section class="panel" data-document-list-pane><div class="section-head"><h2>My notes</h2>'+
+    '<section class="panel" data-document-list-pane><div class="section-head"><h2>Notes</h2>'+
     '<span id="note-count" class="hint">'+notes.length+' '+(notes.length===1?'note':'notes')+'</span></div>'+
     (workspaceOffline?.limited?'<p class="hint">'+(workspaceOffline.partialNotes
       ?'Showing the notes saved on this device. Reconnect for the full list.':'Notes saved on this device')+'</p>':'')+
@@ -2384,10 +2485,10 @@ function sharingView() {
       '" aria-label="Revoke access to '+escape(share.title)+' for '+escape(share.recipient_email)+'">Revoke</button></div>';
   }).join('');
   const empty = shareData ? 'Nothing here yet.' : sharingError ? 'Sharing details could not be loaded.' : 'Loading…';
-  const tabs=[['received','Shared with me'],['compose','Share items'],['sent','Sent']];
+  const tabs=[['received','Shared with me'],['compose','Share items'],['sent','Sent'],['activity','Activity']];
   const tabBar='<div class="project-modes sharing-tabs" role="group" aria-label="Sharing views">'+tabs.map(([key,title])=>
     '<button type="button" class="small" data-sharing-tab="'+key+'" aria-pressed="'+(sharingTab===key)+'">'+title+'</button>').join('')+'</div>';
-  return tabBar+'<section class="panel sharing-compose"'+(sharingTab==='compose'?'':' hidden')+
+  return tabBar+(sharingTab==='activity'?activityPanel():'')+'<section class="panel sharing-compose"'+(sharingTab==='compose'?'':' hidden')+
     '><div class="section-head"><h2>'+deskIcon('sharing')+' Share items</h2></div>'+setup+'</section>'+
     '<section class="panel sharing-received"'+(sharingTab==='received'?'':' hidden')+'><h2>Shared with me</h2>'+receivedSharesView(empty)+'</section>'+
     '<section class="panel"'+(sharingTab==='sent'?'':' hidden')+'><h2>Items I’ve shared</h2>'+
@@ -2404,11 +2505,6 @@ function receivedGroups() {
 }
 const senderKey=share=>share.sender_id || 'unknown';
 const senderLabel=share=>share.sender_name || (share.sender_id?'Friend · '+share.sender_id.slice(-6):'Unknown sender');
-const sharedSections={
-  Notes:['note'],Tables:['table'],Projects:['project','projectTask'],University:['semester','module'],
-  Today:['task'],Calendar:['study'],Habits:['habit'],Revision:['revision'],
-  Timetable:['class'],Deadlines:['assignment','assessment']
-};
 function shareIcon(type) {
   return ({note:'Notes',project:'Projects',semester:'University',module:'University',table:'Tables',
     task:'check',habit:'Habits',revision:'Revision',study:'Calendar',class:'Timetable'})[type] || 'Deadlines';
@@ -2420,35 +2516,6 @@ function permissionBadge(permission) {
   const edit=permission==='editor';
   return '<span class="share-permission" data-editable="'+edit+'">'+
     (edit?deskIcon('pencil')+' Can edit':'View only')+'</span>';
-}
-function sharedLaunch(share) {
-  return '<button type="button" class="shared-launch" data-open-shared="'+escape(share.share_id)+
-    '" data-share-kind="'+previewKind(share.type)+'" aria-haspopup="dialog">'+
-    '<span class="card-icon">'+deskIcon(shareIcon(share.type))+'</span>'+
-    '<span class="shared-caption"><strong>'+escape(share.title)+'</strong><small>From '+escape(senderLabel(share))+'</small></span>'+
-    permissionBadge(share.permission)+deskIcon('chevron')+'</button>';
-}
-function refreshWorkspaceShares() {
-  const target=$('#workspace-shares');
-  if (!target) return;
-  const types=sharedSections[view];
-  const query=view==='Notes'?noteQuery.trim().toLowerCase():'';
-  const shares=workspaceOffline?.limited || !types?[]:receivedGroups().map(group=>group[0]).filter(share=>
-    types.includes(share.type) && (!query || [share.title,senderLabel(share)].join(' ').toLowerCase().includes(query)));
-  target.hidden=!shares.length;
-  target.innerHTML=shares.length?'<h3>'+deskIcon('sharing')+' Shared with me</h3><div class="workspace-share-list">'+
-    shares.map(sharedLaunch).join('')+'</div>':'';
-}
-function mountWorkspaceShares() {
-  if (!sharedSections[view] || workspaceOffline?.limited || (view==='Projects' && $('.project-summary'))) return;
-  const target=document.createElement('section');
-  target.id='workspace-shares';
-  target.className='workspace-shares';
-  if (view==='Notes') $('[data-document-list-pane]')?.append(target);
-  else if (view==='Today' && !showAllTasks) $('.today-grid>div')?.append(target);
-  else if (view==='Tables') $('#content').prepend(target);
-  else $('#content').append(target);
-  refreshWorkspaceShares();
 }
 function receivedSharesView(empty) {
   const groups=receivedGroups();
@@ -2511,6 +2578,7 @@ document.addEventListener('click',event=>{
   const tab=event.target.closest('[data-sharing-tab]');
   if (!tab) return;
   sharingTab=tab.dataset.sharingTab;
+  if (sharingTab==='activity') void loadActivity();
   render();
   $('[data-sharing-tab="'+sharingTab+'"]')?.focus();
 });
@@ -2616,15 +2684,16 @@ async function loadSharing() {
       const incoming=await api('/sharing');
       if (!ready || workspace!==inboxWorkspace) return;
       const changed=Boolean(sharingError) || JSON.stringify(incoming)!==JSON.stringify(shareData);
+      const previousGrants=shareData?.incoming;
       shareData=incoming;
       sharingError='';
       updateInbox();
-      if (changed) refreshWorkspaceShares();
+      if (changed) refreshReceivedViews(previousGrants);
       if (changed && sharedPreview && $('#shared-preview').open) {
         const previous=sharedPreview;
         const row=incoming.incoming.find(item=>item.share_id===previous.id);
         if (!row) $('#shared-preview').close();
-        else if (row.permission!==previous.permission || previous.kind==='entry') void refreshSharedPreview();
+        else void refreshSharedPreview();
       }
       if (view==='Sharing' && changed) {
         render();
@@ -2715,7 +2784,8 @@ document.addEventListener('submit',async event=>{
 
 function openSharedEditor(shareId,itemId) {
   const bundle=$('#shared-preview').open && sharedPreview?.id===shareId && sharedPreview.kind==='bundle'?sharedPreview.data:null;
-  const item=bundle?.items.find(entry=>entry.id===itemId);
+  const item=bundle?.root.id===itemId?bundle.root:bundle?.items.find(entry=>entry.id===itemId);
+  if (item?.type==='module' && bundle.permission==='editor') return edit({...item,share_id:shareId});
   if (item?.type==='note' && bundle.permission==='editor') {
     editSharedNotePreview(item,shareId);
     return;
@@ -2762,16 +2832,24 @@ function sharedNoteBody(body) {
     '<p class="empty">This note is empty.</p>';
 }
 function sharedBundleMarkup({root,items,permission,details},shareId) {
+  const sharedLink=(item,kind)=>{
+    const source=shareData?.incoming.find(r=>r.share_id===shareId);
+    const target=sharedRecords(kind).find(row=>row.source===item.id && row.grant.sender_id===source?.sender_id);
+    if (!target) return '';
+    return '<button class="project-resource-card" data-received-'+kind+'="'+target.id+'"><span class="card-icon">'+
+      deskIcon(shareIcon(kind))+'</span><span class="project-resource-text"><strong>'+escape(item.title)+'</strong><small>'+
+      (target.permission==='editor'?'Can edit':'View only')+'</small></span>'+deskIcon('chevron')+'</button>';
+  };
   const entries=list=>list.map(item=>{
     if (item.type!=='note') {
       return sharedItem(sharedBundleRow(item,root,shareId,permission));
     }
-    return '<details class="shared-bundle-note"><summary>'+escape(item.title)+'</summary>'+
+    return sharedLink(item,'note') || '<details class="shared-bundle-note"><summary>'+escape(item.title)+'</summary>'+
       '<div class="document-read">'+sharedNoteBody(item.body)+'</div>'+
       (permission==='editor'?'<button class="small" data-edit-share="'+shareId+'" data-shared-item="'+item.id+
         '" aria-label="Edit '+escape(item.title)+'">Edit note</button>':'')+'</details>';
   }).join('');
-  const section=(title,body)=>body?'<section class="shared-bundle-section"><h3>'+title+'</h3>'+body+'</section>':'';
+  const section=(title,body)=>body?'<section class="shared-bundle-section module-dialog-section"><h3>'+title+'</h3>'+body+'</section>':'';
   const projectBody=project=>{
     const tasks=items.filter(item=>item.type==='projectTask' && item.parent===project.id);
     const notes=items.filter(item=>item.type==='note' && item.project_id===project.id);
@@ -2802,7 +2880,7 @@ function sharedBundleMarkup({root,items,permission,details},shareId) {
     return (context.length?'<p class="hint">'+context.join(' · ')+'</p>':'')+
       groups.map(([title,kinds])=>section(title,entries(list.filter(item=>kinds.includes(item.type))))).join('')+
       section('Linked notes',entries(list.filter(item=>item.type==='note' && !projectIds.has(item.project_id))))+
-      section('Linked projects',projects.map(project=>'<div class="shared-bundle-phase"><h4>'+escape(project.title)+'</h4>'+
+      section('Linked projects',projects.map(project=>sharedLink(project,'project') || '<div class="shared-bundle-phase"><h4>'+escape(project.title)+'</h4>'+
         projectBody(project)+'</div>').join(''));
   };
   if (root.type==='module') return moduleBody(root,items)+
@@ -2828,13 +2906,13 @@ function sharedTableMarkup(data) {
   return '<p class="hint">Linked records are available only if they’re shared separately.</p>'+
     table(['Name',...data.columns.map(column=>column.title)],rows,data.title);
 }
-function openSharedPreview(id,kind) {
+function openSharedPreview(id,kind,moduleId='',childId='') {
   if (!['note','table','bundle','entry'].includes(kind) || workspaceOffline?.limited) return;
   const dialog=$('#shared-preview');
   const title=$('#shared-preview-title');
   const content=$('#shared-preview-content');
   const editButton=$('#shared-preview-edit');
-  const current={id,kind};
+  const current={id,kind,moduleId,childId};
   sharedPreview=current;
   title.textContent={note:'Shared note',table:'Shared table',bundle:'Shared bundle',entry:'Shared item'}[kind];
   content.innerHTML='<p class="hint" role="status">Loading…</p>';
@@ -2853,21 +2931,30 @@ async function refreshSharedPreview() {
   const editButton=$('#shared-preview-edit');
   try {
     const share=shareData?.incoming.find(item=>item.share_id===id);
-    const data=kind==='entry'?share:await api('/shared-'+kind+'?id='+encodeURIComponent(id));
+    const data=kind==='entry'?shareData?.incoming.find(r=>r.share_id===id && (!current.childId || r.child_id===current.childId)):await api('/shared-'+kind+'?id='+encodeURIComponent(id));
     if (sharedPreview!==current || current.requestId!==requestId || !dialog.open) return;
     if (!data) throw Error('This item is no longer shared with you.');
+    if (current.moduleId) {
+      data.root=data.items.find(row=>row.type==='module' && row.id===current.moduleId);
+      if (!data.root) throw Error('Module unavailable.');
+      data.items=data.items.filter(row=>row.parent===data.root.id || data.items.some(project=>project.type==='project' &&
+        project.parent===data.root.id && (row.project_id===project.id || row.parent===project.id)));
+    }
     current.permission=data.permission || 'viewer';
-    title.textContent=data.root?.title || data.title;
+    title.textContent=data.root?.title || (kind==='entry'?data.child_title:data.title);
     current.data=data;
     if (kind==='note') {
       content.innerHTML='<div class="document-read">'+sharedNoteBody(data.body)+'</div>';
       editButton.hidden=data.permission!=='editor';
     } else if (kind==='entry') content.innerHTML=sharedItem(data);
     else content.innerHTML=kind==='bundle'?sharedBundleMarkup(data,id):sharedTableMarkup(data);
-    const type=data.root?.type || share?.type || kind;
+    if (data.root?.type==='module' && data.permission==='editor')
+      content.insertAdjacentHTML('afterbegin','<button class="desk-link" data-edit-share="'+id+'" data-shared-item="'+data.root.id+'">Edit module</button>');
+    const type=data.root?.type || (kind==='entry'?data.child_type:share?.type) || kind;
+    if (kind==='entry' && !shareEditorKinds.has(type)) current.permission='viewer';
     const sender=share?senderLabel(share):'Shared with me';
     content.insertAdjacentHTML('afterbegin','<div class="shared-byline"><span class="card-icon">'+deskIcon(shareIcon(type))+
-      '</span><span class="shared-caption"><strong>'+escape(sender)+'</strong><small>'+escape(label[type] || 'Table')+
+      '</span><span class="shared-caption"><strong>Shared by '+escape(sender)+'</strong><small>'+escape(label[type] || 'Table')+
       '</small></span>'+permissionBadge(current.permission)+'</div>');
     workspaceOffline?.updateControls();
   } catch(error) {
@@ -3405,6 +3492,14 @@ function habitsView() {
     rows.push('<tr><th scope="row">'+habitTitle(record)+'<small>'+escape(cadence)+'</small></th>'+cells+
       '<td class="habit-count">'+logged+' / '+Math.min(config.goal || possible,possible)+'</td></tr>');
   }
+  const shared=sharedRecords('habit').filter(item=>item.date<=dates[6]).map(item=>{
+    const settings=habitSettings(item);
+    const days=settings?.days || [];
+    return '<tr><th scope="row"><button class="habit-name"'+receivedAction(item)+'>'+escape(item.title)+'</button>'+sharedSignature(item)+'</th>'+
+      dates.map((date,i)=>'<td title="Schedule only">'+(date>=item.date && days.includes(i)?'●':'—')+'</td>').join('')+
+      '<td class="habit-count">Private</td></tr>';
+  });
+  if (shared.length) groups.set('Shared schedules',shared);
   const rows=Array.from(groups,([group,items])=>items.length?'<tbody><tr class="habit-row-group"><th scope="rowgroup" colspan="9">'+
     escape(group)+'</th></tr>'+items.join('')+'</tbody>':'').join('');
   return '<section class="panel habit-panel"><div class="filters habit-week"><button class="small" data-habit-shift="-1">Previous week</button><strong>'+
@@ -3509,9 +3604,9 @@ function weeklyWorkload(date){
     '</strong> scheduled for study · '+escape(coverage)+'</p>'+(missing?'<p class="hint">'+missing+' deadlines have no work estimate.</p>':'')+'</section>';
 }
 function revisionView(){
-  const reviews=records.filter(r=>r.type==='revision').sort((a,b)=>a.date.localeCompare(b.date));
+  const reviews=records.filter(r=>r.type==='revision').concat(sharedRecords('revision')).sort((a,b)=>a.date.localeCompare(b.date));
   return '<section class="panel"><h2>Revision queue</h2>'+(reviews.length?
-    reviews.map(record=>'<div class="row"><div class="row-info"><strong>'+escape(record.title)+'</strong><small>'+
+    reviews.map(record=>record.grant?receivedRow(record):'<div class="row"><div class="row-info"><strong>'+escape(record.title)+'</strong><small>'+
       escape([byId(record.parent)?.title,byId(dataFor(record).reference)?.title,dayLabel(record.date),dataFor(record).confidence+' confidence'].filter(Boolean).join(' · '))+
       '</small></div>'+editButton(record)+'</div>').join(''):'<p class="empty">Add a topic and choose when to review it.</p>')+'</section>';
 }
@@ -3743,7 +3838,7 @@ function extraFields(record){
       (phases.length>=30?' disabled':'')+'>+ Add phase</button></fieldset>';
   }
   if(record.type==='projectTask') return select('phase','Phase',record.phase || data.phase || '',
-    [['','Unassigned'],...projectPhases(byId(record.parent)).map(({id,title})=>[id,title])])+
+    [['','Unassigned'],...projectPhases(record.sharedProject || byId(record.parent)).map(({id,title})=>[id,title])])+
     numberField('estimate','Work estimate (minutes)',data.estimate??'',0,10080);
   if(estimatedTypes.includes(record.type)) return numberField('estimate','Work estimate (minutes)',data.estimate??'',0,10080);
   return '';
@@ -3860,6 +3955,8 @@ let pendingDeskLink;
 let linkedTableRow;
 
 function deskLinkFor(data) {
+  const remote=data.selectDocument || data.jumpProject || data.receivedNote || data.receivedModule || data.receivedProject;
+  if (remote?.startsWith('s-')) return {desk:'Sharing',share:remote.slice(2,38),item:remote.slice(39)};
   if (data.jumpModule || data.moduleDetails)
     return {desk:'University',module:data.jumpModule || data.moduleDetails,...(data.moduleItem?{item:data.moduleItem}:{})};
   if (data.jumpProject) return {desk:'Projects',project:data.jumpProject};
@@ -3934,7 +4031,10 @@ function applyDeskLink(link) {
   }
   if (view==='Sharing' && link.share) return async ()=>{
     await loadSharing();
-    if (view==='Sharing' && !document.querySelector('dialog[open]')) openSharedPreview(link.share,link.kind);
+    if (view==='Sharing' && !document.querySelector('dialog[open]')) {
+      const item=['note','project','table','module'].map(type=>sharedLookup(type,shareKey(link.share,link.item))).find(Boolean);
+      if (item) openReceived(item); else openGrant(link.share,link.kind);
+    }
   };
 }
 
@@ -4008,7 +4108,7 @@ function loadDeskDestination() {
   if (view==='Tables' || (view==='Projects' && projectDetail)) loadCustomData();
   if (workspaceOffline?.limited) return;
   if (view==='Diary') loadDiary();
-  if (view==='Sharing') loadSharing();
+  if (view==='Sharing') {loadSharing();if (sharingTab==='activity') void loadActivity();}
 }
 function changeDeskScreen(update) {
   const before=currentDeskScreen();
@@ -4135,6 +4235,471 @@ function initializeDeskHistory() {
     loadDeskDestination();
   });
 }
+
+// Received records stay out of the owner's record set, backups and offline queue.
+const receivedCache=new Map(),receivedRequests=new Map(),receivedErrors=new Map();
+const shareKey=(shareId,child='')=>'s-'+shareId+(child?'-'+child:'');
+function sharedRecords(type) {
+  if (!shareData || workspaceOffline?.limited) return [];
+  const found=new Map();
+  for (const row of shareData.incoming) {
+    const direct=row.type===type;
+    if (!direct && (row.child_type!==type || !shareBundleTypes.has(row.type))) continue;
+    const source=direct?row.root_id || row.share_id:row.child_id;
+    const key=row.sender_id+'/'+source;
+    const previous=found.get(key);
+    if (previous && (previous.permission==='editor' || row.permission!=='editor')) continue;
+    const permission=row.permission==='editor' && shareEditorKinds.has(type)?'editor':'viewer';
+    const id=shareKey(row.share_id,direct?'':source);
+    const result={id,source,type,share_id:row.share_id,grant:row,permission,direct,
+      title:direct?row.title:row.child_title,format:direct?row.format:row.child_format,
+      parent:direct?null:row.child_parent,project_id:direct?null:row.child_project};
+    if (!shareBundleTypes.has(type) && type!=='note') Object.assign(result,{
+      date:row.date,time:row.time,weekday:row.weekday,end_time:row.end_time,location:row.location,
+      repeat:row.repeat,body:row.child_body,format:row.child_format || result.format,assessmentFormat:row.module_format
+    });
+    found.set(key,result);
+  }
+  return [...found.values()];
+}
+const sharedLookup=(type,id)=>id?.startsWith('s-')?sharedRecords(type).find(row=>row.id===id):null;
+function sharedSignature(item,full=false) {
+  return '<span class="origin-label'+(full?' origin-detail':'')+'">'+deskIcon('sharing')+
+    '<span>'+escape((full?'Shared by ':'From ')+senderLabel(item.grant))+'</span>'+
+    '<span class="origin-role">'+(item.permission==='editor'?'Can edit':'View only')+'</span></span>';
+}
+function sharedValue(item) {
+  const data=receivedCache.get(item.share_id);
+  if (!data) return;
+  return item.direct?data.root || data:data.items?.find(child=>child.id===item.source);
+}
+function sharedPending(item) {
+  const error=receivedErrors.get(item.share_id);
+  if (!error) void fetchReceived(item);
+  return error?'<p role="alert">'+escape(error)+' <button class="small" data-retry-received="'+item.share_id+'">Retry</button></p>':
+    '<p role="status" class="pending">Opening '+escape(item.title)+'…</p>';
+}
+async function fetchReceived(item) {
+  const id=item.share_id;
+  if (receivedRequests.has(id)) return receivedRequests.get(id);
+  const scope=inboxWorkspace;
+  const kind=previewKind(item.grant.type);
+  const promise=(async()=>{
+    try {
+      const result=await api('/shared-'+kind+'?id='+encodeURIComponent(id));
+      if (inboxWorkspace!==scope || !shareData?.incoming.some(row=>row.share_id===id)) return;
+      receivedErrors.delete(id);
+      receivedCache.set(id,result);
+      if (!sharedValue(item)) receivedErrors.set(id,'This item is no longer available.');
+    } catch(error) {
+      if (inboxWorkspace!==scope) return;
+      receivedErrors.set(id,error.message);
+    } finally {
+      if (inboxWorkspace===scope) receivedRequests.delete(id);
+    }
+    if (scope!==inboxWorkspace) return;
+    if (view==='Notes' && $('#note-preview [data-received-pending="'+id+'"]')) {
+      $('#note-preview').innerHTML=documentEditor(selectedDocument(filteredNotes()));
+      initializeDocumentEditor();
+      workspaceOffline?.updateControls();
+    }
+    if (
+        (view==='Projects' && projectDetail && filters.activeProject.startsWith('s-'+id)) ||
+        (view==='Tables' && currentTable===item.id)) render();
+  })();
+  receivedRequests.set(id,promise);
+  return promise;
+}
+function sharedNoteRecord(item) {
+  const value=sharedValue(item);
+  return value?{...item,title:value.title,body:value.body,parent:null,project_id:null,source:value.id}:null;
+}
+function sharedNoteReader(item) {
+  const record=sharedNoteRecord(item);
+  const back='<button type="button" class="desk-link document-back" data-document-list>Back to notes</button>';
+  const context=sharedSignature(item,true);
+  if (!record) return back+context+'<div data-received-pending="'+item.share_id+'">'+sharedPending(item)+'</div>';
+  if (item.permission==='editor' && (receivedCache.get(item.share_id)?.permission==='editor'))
+    return context+documentEditor(record,false,true);
+  return back+context+'<h2 class="shared-read-title">'+escape(record.title)+'</h2><div class="document-read">'+sharedNoteBody(record.body)+'</div>';
+}
+function sharedProjectTasks(item) {
+  const data=receivedCache.get(item.share_id);
+  return data?data.items.filter(row=>row.type==='projectTask' && row.parent===item.source):
+    shareData.incoming.filter(row=>row.share_id===item.share_id && row.child_type==='projectTask' &&
+      (!row.child_parent || row.child_parent===item.source)).map(row=>({format:row.child_format,date:row.date}));
+}
+function receivedProject(item,list) {
+  const remote=sharedValue(item);
+  const back='<button type="button" class="desk-link detail-back" data-project-list>Back to projects</button>';
+  if (!remote) return '<section class="panel project-summary">'+back+sharedPending(item)+'</section>';
+  const data=receivedCache.get(item.share_id);
+  const canEdit=item.permission==='editor' && data.permission==='editor';
+  const tasks=sharedProjectTasks(item).sort((a,b)=>(a.date || '9999').localeCompare(b.date || '9999') || a.title.localeCompare(b.title));
+  const html=projectContent(remote,tasks,list,item);
+  const template=document.createElement('template');
+  template.innerHTML=html;
+  const fragment=template.content;
+  for (const control of fragment.querySelectorAll('[data-new],[data-share-record]')) control.remove();
+  for (const button of fragment.querySelectorAll('[data-edit]')) {
+    if (canEdit) {
+      button.dataset.receivedEdit=item.id;
+      button.dataset.remoteItem=button.dataset.edit;
+      delete button.dataset.edit;
+    } else if (button.matches('.board-card,.project-task-name')) {
+      const span=document.createElement('div');
+      span.className=button.className+' read-card';
+      span.innerHTML=button.innerHTML;
+      span.querySelector('svg')?.remove();
+      button.replaceWith(span);
+    } else button.remove();
+  }
+  for (const input of fragment.querySelectorAll('[data-check],[data-project-status]')) {
+    const taskId=input.dataset.check || input.dataset.projectStatus;
+    delete input.dataset.check;delete input.dataset.projectStatus;
+    if (canEdit) {
+      input.dataset.receivedStatus=item.id;
+      input.dataset.remoteItem=taskId;
+    } else if (input.tagName==='SELECT') input.replaceWith(document.createTextNode(input.selectedOptions[0].textContent));
+    else input.disabled=true;
+  }
+  const notes=sharedRecords('note').filter(row=>data.items.some(note=>note.type==='note' && note.project_id===remote.id && note.id===row.source && row.grant.sender_id===item.grant.sender_id));
+  return template.innerHTML+(notes.length?'<section class="panel project-resource-panel"><h2>'+deskIcon('Notes')+' Linked notes</h2>'+
+    notes.map(note=>'<button class="project-resource-card" data-received-note="'+note.id+'">'+deskIcon('Notes')+escape(note.title)+'</button>').join('')+'</section>':'');
+}
+function tableChoices() {
+  return [...customData.tables.map(item=>[item.id,item.title]),...sharedRecords('table').map(item=>
+    [item.id,item.title+' · From '+senderLabel(item.grant)])];
+}
+function receivedTable(item) {
+  const table=sharedValue(item);
+  return '<section class="panel table-main"><div class="table-title-row"><h2>'+deskIcon('Tables')+
+    '<span>'+escape(item.title)+'</span></h2>'+sharedSignature(item,true)+'</div>'+
+    '<div class="table-select-row">'+select('customTable','Table',item.id,tableChoices())+'</div>'+
+    (table?sharedTableMarkup(table):sharedPending(item))+'</section>';
+}
+function openReceived(item) {
+  if (!item) return;
+  if (!['note','project','table'].includes(item.type)) {
+    if (item.type==='module' && !item.direct) return openReceivedModule(item);
+    return openSharedPreview(item.share_id,previewKind(item.grant.type));
+  }
+  flushDocumentDrafts();
+  if (![...documentDrafts.keys()].some(id=>id.startsWith('s-'+item.share_id))) receivedCache.delete(item.share_id);
+  receivedErrors.delete(item.share_id);
+  changeDeskScreen(()=>{
+    if (item.type==='note') {
+      view='Notes';noteQuery='';filters.noteModule=filters.noteProject='';rememberLibraryDocument(item.id);
+    } else if (item.type==='project') {
+      view='Projects';filters.activeProject=item.id;projectDetail=true;
+    } else {view='Tables';selectCustomTable(item.id);}
+  });
+}
+function openGrant(id,kind){
+  const row=shareData?.incoming.find(r=>r.share_id===id);
+  const target=row && sharedRecords(row.type).find(r=>r.share_id===id && r.direct);
+  if (target && ['note','table','project'].includes(row.type)) return openReceived(target);
+  return openSharedPreview(id,kind);
+}
+async function openReceivedModule(item) {
+  openSharedPreview(item.share_id,'bundle',item.source);
+}
+function refreshReceivedViews(previousGrants) {
+  if ($('#workspace-search').open) {searchEntries=searchIndex();filterWorkspaceSearch();}
+  if (sharingTab==='activity' && view==='Sharing') void loadActivity();
+  for (const id of receivedCache.keys()) {
+    const row=shareData?.incoming.find(item=>item.share_id===id);
+    const previous=previousGrants?.find(grant=>grant.share_id===id);
+    const changed=row?.revision!==previous?.revision;
+    const editing=[...documentDrafts.keys()].some(key=>key.startsWith('s-'+id)) ||
+      (editorForm()?.dataset.documentForm.startsWith('s-'+id) && editorForm().contains(document.activeElement));
+    if (!row || (receivedCache.get(id).permission || 'viewer')!==row.permission || (changed && !editing)) receivedCache.delete(id);
+  }
+  for (const id of documentDrafts.keys()) {
+    if (id.startsWith('s-') && sharedLookup('note',id)?.permission!=='editor') {
+      discardDocumentDraft(id);
+      showSaveToast('Editing access ended. Unsent changes could not be saved.');
+    }
+  }
+  if (editor.open && formRecord?.share_id && !shareData?.incoming.some(r=>r.share_id===formRecord.share_id && r.permission==='editor')) editor.close();
+  if (view==='Notes') {
+    const list=$('#note-results');
+    if (!list) return;
+    const notes=filteredNotes();
+    list.innerHTML=documentPicker(notes);
+    $('#note-count').textContent=notes.length+' '+(notes.length===1?'note':'notes');
+    const current=selectedDocument(notes);
+    const previous=editorForm()?.dataset.documentForm;
+    if (!previous || previous!==current?.id || (current?.grant && (!sharedValue(current) || current.permission!=='editor'))) {
+      captureDocumentDraft(undefined,false);
+      $('#note-preview').innerHTML=documentEditor(current);
+      initializeDocumentEditor();
+      workspaceOffline?.updateControls();
+    }
+  } else if (['University','Tables','Projects','Today','Timetable','Deadlines','Revision','Calendar','Habits'].includes(view)) {
+    if (!$('#content').contains(document.activeElement) || !document.activeElement.matches('input,textarea,[contenteditable=true]')) render();
+  }
+}
+document.addEventListener('click',event=>{
+  const data=event.target.closest('button')?.dataset || {};
+  if (data.retryReceived) {receivedErrors.delete(data.retryReceived);render();}
+  if (data.receivedNote && $('#shared-preview').open) $('#shared-preview').close();
+  if (data.receivedNote) openReceived(sharedLookup('note',data.receivedNote));
+  if (data.receivedProject) {
+    if ($('#shared-preview').open) $('#shared-preview').close();
+    openReceived(sharedLookup('project',data.receivedProject));
+  }
+  if (data.receivedModule) openReceived(sharedLookup('module',data.receivedModule));
+  if (data.receivedEdit) {
+    const item=sharedLookup('project',data.receivedEdit);
+    const source=item && sharedValue(item);
+    const task=source && (source.id===data.remoteItem?source:sharedProjectTasks(item).find(t=>t.id===data.remoteItem));
+    if (task && item.permission==='editor') edit({...task,share_id:item.share_id,sharedProject:source});
+  }
+});
+document.addEventListener('change',async event=>{
+  const control=event.target;
+  const item=sharedLookup('project',control.dataset.receivedStatus);
+  if (!item || item.permission!=='editor') return;
+  const task=sharedProjectTasks(item).find(t=>t.id===control.dataset.remoteItem);
+  if (!task) return;
+  control.disabled=true;
+  try {
+    const format=control.tagName==='SELECT'?control.value:control.checked?'done':'todo';
+    await api('/shared-item',{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:task.id,type:'projectTask',statusOnly:true,format,share_id:item.share_id})});
+    task.format=format;
+    if (view==='Projects' && filters.activeProject===item.id) render();
+    showSaveToast('Task updated.');
+    void loadSharing();
+  } catch(error) {notice.textContent=error.message;render();}
+});
+function receivedAction(record) {
+  return record.permission==='editor'?' data-edit-share="'+record.share_id+'" data-shared-item="'+record.source+'"':
+    ' data-received-info="'+record.id+'" data-received-type="'+record.type+'"';
+}
+function receivedRow(record) {
+  const subtitle=[record.direct?'':record.grant.title,label[record.type],record.date && dayLabel(record.date),
+    record.time,record.location,record.type==='revision' && dataFor(record).confidence].filter(Boolean).join(' · ');
+  return '<div class="row received-row"><div class="row-info"><strong>'+escape(record.title)+'</strong><small>'+
+    escape(subtitle)+'</small>'+sharedSignature(record)+'</div>'+editButton(record)+'</div>';
+}
+document.addEventListener('click',event=>{
+  const data=event.target.closest('button')?.dataset;
+  if (!data?.receivedInfo) return;
+  const item=sharedLookup(data.receivedType,data.receivedInfo);
+  if (!item) return;
+  openSharedPreview(item.share_id,'entry','',item.source);
+});
+function receivedTerm(share,term) {
+  return !term || share.grant.type!=='semester' || share.grant.title===byId(term)?.title;
+}
+function receivedSemesterCards() {
+  const semesters=sharedRecords('semester');
+  return semesters.map(item=>'<section class="panel semester-summary academic-summary received-term">'+
+    '<div class="semester-overview-head"><div class="semester-heading"><span class="card-icon">'+deskIcon('University')+
+    '</span><div><h2>'+escape(item.title)+'</h2>'+sharedSignature(item)+'</div></div>'+
+    '<button class="small" data-open-shared="'+item.share_id+'" data-share-kind="bundle">Open semester</button></div></section>').join('');
+}
+function receivedModuleCard(item) {
+  const children=shareData.incoming.filter(row=>row.share_id===item.share_id && row.child_parent===item.source);
+  const count=type=>children.filter(row=>row.child_type===type).length;
+  return '<section class="panel module-card" data-module-format="'+escape(item.format)+'">'+
+    '<div class="module-card-top"><span class="card-icon">'+deskIcon('University')+'</span>'+
+    '<div class="module-card-tags"><span class="desk-chip">'+escape(item.format || 'Module')+'</span></div></div>'+
+    '<h2>'+escape(item.title)+'</h2>'+sharedSignature(item)+
+    '<div class="module-card-info">'+deskIcon('Calendar')+count('assessment')+' assessments · '+count('assignment')+' assignments</div>'+
+    '<div class="module-card-footer"><button class="desk-link" data-received-module="'+item.id+'">Open module'+deskIcon('chevron')+'</button></div></section>';
+}
+const calendarItems=date=>itemsOn(date,[...records,...['task','assignment','assessment','projectTask','study'].flatMap(sharedRecords)]);
+
+const historyStamp=seconds=>new Date(seconds*1000).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'medium'});
+let activityRows=null,activityError='';
+function activityPanel(){
+  const body=activityError?'<p role="alert">'+escape(activityError)+'</p>':!activityRows?'<p role="status">Loading changes…</p>':
+    activityRows.map(row=>'<li class="activity-event"><span class="card-icon">'+deskIcon(shareIcon(row.kind))+'</span>'+
+      '<div><strong>'+escape(row.actor)+'</strong> edited <strong>'+escape(row.title)+'</strong><small>'+
+      escape([label[row.kind] || 'Table',row.context!==row.title && row.context,historyStamp(row.changed_at)].filter(Boolean).join(' · '))+
+      '</small></div></li>').join('');
+  return '<section class="panel" id="share-activity"><div class="section-head"><h2>'+deskIcon('clock')+
+    ' Recent edits</h2><button class="desk-link" data-refresh-activity>Refresh</button></div>'+
+    (activityRows?.length && !activityError?'<ol class="activity-list">'+body+'</ol>':body || '<p class="empty">Edits to items you share or receive will appear here.</p>')+'</section>';
+}
+async function loadActivity(){
+  const scope=inboxWorkspace;
+  activityError='';
+  try {
+    const data=await api('/share-activity');
+    if (scope===inboxWorkspace) activityRows=data.events;
+  } catch(error) {if (scope===inboxWorkspace) activityError=error.message;}
+  if (view==='Sharing' && sharingTab==='activity' && $('#share-activity')) $('#share-activity').outerHTML=activityPanel();
+}
+let noteHistory;
+async function openNoteHistory(id) {
+  const note=byId(id);
+  if (!note || note.type!=='note' || workspaceOffline?.limited) return;
+  const dialog=$('#version-dialog'),content=$('#version-content');
+  const current=noteHistory={id};
+  content.innerHTML='<p class="pending" role="status">Loading versions…</p>';
+  dialog.showModal();
+  try {
+    captureDocumentDraft(undefined,false);
+    await saveDocument(id);
+    if (documentDrafts.has(id) || workspaceOffline?.hasPending(id)) throw Error('Finish saving this note before opening history.');
+    current.base=noteRecordFields(note);
+    const {versions}=await api('/note-versions?id='+encodeURIComponent(id));
+    if (noteHistory!==current || !dialog.open) return;
+    current.versions=versions;
+    if (!versions.length) {
+      content.innerHTML='<p class="empty">No earlier versions yet. The last 30 saved changes to the title or text will appear here.</p>';
+      return;
+    }
+    content.innerHTML='<p class="hint">Up to 30 previous versions. Restoring keeps the current version in history and preserves your links.</p>'+
+      select('noteVersion','Before the change on','0',versions.map((row,i)=>[String(i),historyStamp(row.saved_at)+' · '+row.title]))+
+      '<div id="version-text" class="document-read"></div><p role="alert" class="error" id="version-error"></p>'+
+      '<div class="dialog-actions"><button type="button" class="primary" data-restore-version>Restore this version</button></div>';
+    previewVersion(0);
+  } catch(error) {if (noteHistory===current) content.textContent=error.message;}
+}
+function previewVersion(index) {
+  const row=noteHistory.versions[index];
+  noteHistory.selected=row;
+  $('#version-text').innerHTML='<h3>'+escape(row.title)+'</h3>'+sharedNoteBody(row.body);
+  $('#version-error').textContent='';
+}
+async function restoreNoteVersion(button) {
+  const state=noteHistory;
+  if (!state?.selected || workspaceOffline?.limited || button.disabled) return;
+  const {base,id,selected:{title,body}}=state;
+  button.disabled=true;
+  try {
+    if (documentDrafts.has(id) || documentWrites.has(id)) throw Error('Save any pending changes and reopen history.');
+    // Use the server's note comparison, bypassing the offline queue for a deliberate restore.
+    const response=await requestWorkspace('/record',{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...base,type:'note',id,title,body,editing:true,noteBase:base})});
+    if (!response.ok) throw Error(response.status===409?'This note changed. Reload the latest version before restoring.':'Could not restore this version. Please try again.');
+    if (noteHistory===state) $('#version-dialog').close();
+    if (!documentDrafts.has(id) && byId(id)) {
+      editorForm(id)?.remove();
+      Object.assign(byId(id),{title,body});
+      if (view==='Notes') {noteQuery='';render();}
+    }
+    await load();
+    document.dispatchEvent(new Event('semester-desk:changed'));
+    showSaveToast('Version restored.');
+  } catch(error) {
+    if (state===noteHistory) $('#version-error').textContent=error.message;
+    button.disabled=false;
+  }
+}
+let searchResults=[],highlightedResult=0;
+function searchIndex() {
+  const types=[...shareRecordKinds,'table'];
+  const rows=records.filter(row=>types.includes(row.type));
+  const tables=customData?.tables || shareData?.tables || [];
+  const all=[...rows,...tables.map(row=>({...row,type:'table'})),...types.flatMap(sharedRecords)];
+  return all.map(row=>{
+    const description=[label[row.type] || 'Table',row.grant?'Shared by '+senderLabel(row.grant):byId(row.parent)?.title,
+      row.date && shortDay(row.date),row.format,row.location].filter(Boolean).join(' · ');
+    const body=row.type==='note' && !row.grant?readRich(row.body).map(node=>richText(node)).join(' '):'';
+    const extra=row.type==='module'?dataFor(row).code:'';
+    return {row,description,index:[row.title,description,extra,body].join(' ').toLowerCase()};
+  });
+}
+let searchEntries=[];
+function filterWorkspaceSearch(){
+  const query=$('#workspace-query').value.trim().toLowerCase();
+  const tokens=query.split(/\s+/);
+  const items=searchEntries.filter(item=>tokens.every(word=>item.index.includes(word)));
+  const rank=item=>item.row.title.toLowerCase().startsWith(query)?0:item.row.title.toLowerCase().includes(query)?1:2;
+  if (query) items.sort((a,b)=>rank(a)-rank(b));
+  searchResults=items.slice(0,60);
+  $('#workspace-results').innerHTML=searchResults.map(({row,description},index)=>
+    '<button type="button" class="workspace-result" id="match-'+index+'" data-workspace-result="'+index+'" role="option" aria-selected="false">'+
+    '<span class="card-icon">'+deskIcon(shareIcon(row.type))+'</span><span><strong>'+escape(row.title)+'</strong><small>'+
+    escape(description)+'</small></span>'+deskIcon('chevron')+'</button>').join('') || '<p class="empty">No results. Try a shorter search.</p>';
+  $('#search-summary').textContent=items.length>60?'Showing the first 60 matches. Type more to narrow the results.':'Private diary entries stay out of search.';
+  highlightMatch(0);
+}
+function highlightMatch(index){
+  const field=$('#workspace-query');
+  field.removeAttribute('aria-activedescendant');
+  if (!searchResults.length) return;
+  $('#workspace-results [aria-selected=true]')?.setAttribute('aria-selected','false');
+  highlightedResult=(index+searchResults.length)%searchResults.length;
+  const selected=$('#match-'+highlightedResult);
+  selected.setAttribute('aria-selected','true');
+  field.setAttribute('aria-activedescendant',selected.id);
+  selected.scrollIntoView({block:'nearest'});
+}
+function openWorkspaceSearch(){
+  if (!ready || document.querySelector('dialog[open]')) return;
+  searchEntries=searchIndex();
+  $('#workspace-query').value='';
+  $('#workspace-search').showModal();
+  filterWorkspaceSearch();
+  $('#workspace-query').focus();
+}
+function chooseMatch(index) {
+  const item=searchResults[index]?.row;
+  if (!item) return;
+  $('#workspace-search').close();
+  if (item.grant) {
+    if (['note','project','table','semester','module'].includes(item.type)) openReceived(item);
+    else if (item.permission==='editor') openSharedEditor(item.share_id,item.source);
+    else openSharedPreview(item.share_id,'entry','',item.source);
+    return;
+  }
+  const id=item.id;
+  changeDeskScreen(()=>{
+    showAllTasks=false;projectDetail=false;
+    if (item.type==='note') {
+      view='Notes';noteQuery='';filters.noteModule=filters.noteProject='';rememberLibraryDocument(id);
+    } else if (item.type==='table') {view='Tables';selectCustomTable(id);}
+    else if (['project','projectTask'].includes(item.type)) {
+      view='Projects';filters.activeProject=item.type==='project'?id:item.parent;projectDetail=true;
+    } else if (['semester','module','assignment','assessment','class'].includes(item.type)) {
+      view='University';
+      filters.universitySemester=item.type==='semester'?id:item.type==='module'?item.parent:byId(item.parent)?.parent;
+    } else if (item.type==='task') {view='Today';showAllTasks=true;}
+    else if (item.type==='habit') view='Habits';
+    else if (item.type==='revision') view='Revision';
+    else {view='Calendar';selected=item.date;month=item.date.slice(0,7);}
+  });
+  if (view==='Diary') return;
+  if (view==='University' && item.type!=='semester') moduleDetails(item.type==='module'?id:item.parent,id);
+  else if (['task','habit','revision','study','projectTask'].includes(item.type) && !workspaceOffline?.limited) edit(item);
+}
+document.addEventListener('keydown',event=>{
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase()==='k' && !document.querySelector('dialog[open]')) {
+    event.preventDefault();openWorkspaceSearch();
+  }
+  if (event.target.id!=='workspace-query' || event.isComposing) return;
+  if (event.key==='Enter') {event.preventDefault();chooseMatch(highlightedResult);}
+  if (['ArrowDown','ArrowUp'].includes(event.key)) {
+    event.preventDefault();highlightMatch(highlightedResult+(event.key==='ArrowDown'?1:-1));
+  }
+});
+document.addEventListener('input',event=>{if(event.target.id==='workspace-query') filterWorkspaceSearch();});
+document.addEventListener('change',event=>{if(event.target.name==='noteVersion') previewVersion(event.target.value);});
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if (!button) return;
+  const data=button.dataset;
+  if (data.noteHistory) openNoteHistory(data.noteHistory);
+  if ('restoreVersion' in data) restoreNoteVersion(button);
+  if ('refreshActivity' in data) loadActivity();
+  if (button.id==='open-search') openWorkspaceSearch();
+  if ('workspaceResult' in data) chooseMatch(Number(data.workspaceResult));
+});
+document.getElementById('version-dialog').addEventListener('close',()=>{
+  noteHistory=null;
+  document.getElementById('version-content').replaceChildren();
+});
+document.getElementById('workspace-search').addEventListener('close',()=>{
+  searchEntries=[];searchResults=[];
+  document.getElementById('workspace-results').replaceChildren();
+});
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -4324,8 +4889,8 @@ function assignmentDefault(module,now = new Date()) {
   return {date,time:module.time};
 }
 
-function itemsOn(date) {
-  return records.filter(record => {
+function itemsOn(date,source=records) {
+  return source.filter(record => {
     if (['habit','revision'].includes(record.type) || !record.date || record.date > date) return false;
     if (record.date === date) return true;
     if (record.repeat === 'daily') return true;
@@ -4333,6 +4898,7 @@ function itemsOn(date) {
   }).map(record => ({...record, occurrence:date})).sort((a,b) => (a.time || '').localeCompare(b.time || ''));
 }
 function entry(record,compact=false) {
+  if (record.grant) return receivedRow(record);
   compact=compact===true;
   const date = record.occurrence || record.date || '';
   const planned = projectItem(record);
@@ -4363,6 +4929,7 @@ function todayBoardHeading(title,icon,attributes,action) {
     '<button type="button" class="desk-link" '+attributes+'>'+escape(action)+deskIcon('chevron')+'</button></div>';
 }
 function todayTaskRow(record) {
+  if (record.grant) return receivedRow(record);
   const date=record.occurrence || record.date;
   const planned=projectItem(record);
   const done=planned?record.format==='done':completions.has(occurrenceKey(record.id,date));
@@ -4376,6 +4943,7 @@ function todayTaskRow(record) {
     '<button type="button" class="desk-link today-row-action" data-edit="'+record.id+'" aria-label="Edit '+escape(record.title)+'">'+deskIcon('pencil')+'</button></div>';
 }
 function todayAcademicRow(record) {
+  if (record.grant) return receivedRow(record);
   const module=byId(record.parent);
   const assessment=record.type==='assessment';
   const when=record.date===today?'Today':record.date===shift(today,1)?'Tomorrow':shortDay(record.date);
@@ -4387,16 +4955,17 @@ function todayAcademicRow(record) {
     (assessment?todayPill(kind,'assessment'):'')+'</div>';
 }
 function todayView() {
-  const dated=itemsOn(today);
+  const dated=calendarItems(today);
   const due=dated.filter(record=>['task','assignment','projectTask'].includes(record.type));
-  const personalTasks=records.filter(record=>record.type==='task');
+  const personalTasks=records.filter(record=>record.type==='task').concat(sharedRecords('task'));
   if(showAllTasks) return '<section class="panel"><div class="section-head"><h2>Personal tasks</h2>'+
     '<button class="small" data-all-tasks="back">Back to Today</button></div>'+
     (personalTasks.length ? personalTasks.map(record=>{
+      if(record.grant) return receivedRow(record);
       const scheduled=itemsOn(today).find(item=>item.id===record.id);
       if(scheduled) return entry(scheduled);
       if(record.date && record.repeat!=='none' && record.date<today) {
-        const next=Array.from({length:7},(_,i)=>shift(today,i+1)).flatMap(itemsOn).find(item=>item.id===record.id);
+        const next=Array.from({length:7},(_,i)=>shift(today,i+1)).flatMap(date=>itemsOn(date)).find(item=>item.id===record.id);
         if(next) return entry(next);
       }
       return entry(record);
@@ -4410,13 +4979,13 @@ function todayView() {
   const tomorrow=shift(today,1);
   const through=[tomorrow,days[6]].sort().at(-1);
   const inDateOrder=(a,b)=>a.date.localeCompare(b.date) || (a.time || '99:99').localeCompare(b.time || '99:99') || a.title.localeCompare(b.title);
-  const assessments=records.filter(r=>r.type==='assessment' && r.date>=today).sort(inDateOrder);
+  const assessments=records.concat(sharedRecords('assessment')).filter(r=>r.type==='assessment' && r.date>=today).sort(inDateOrder);
   const soon=assessments.filter(r=>r.date<=through);
   const exams=soon.length?soon:assessments.slice(0,1);
   const assessmentPanel=exams.length?'<section class="panel today-board today-assessments">'+
     todayBoardHeading(soon.length?'Exams & tests':'Next assessment','University','data-view="Deadlines" data-academic-filter="assessment"','Assessments')+
     exams.map(todayAcademicRow).join('')+'</section>':'';
-  const assignments=records.filter(r=>r.type==='assignment' && r.date>today && r.date<=shift(today,7) &&
+  const assignments=records.concat(sharedRecords('assignment')).filter(r=>r.type==='assignment' && r.date>today && r.date<=shift(today,7) &&
     !completions.has(occurrenceKey(r.id,r.date))).sort(inDateOrder);
   const assignmentPanel=assignments.length?'<section class="panel today-board">'+
     todayBoardHeading('Upcoming assignments','Deadlines','data-view="Deadlines" data-academic-filter="assignment"','All assignments')+
@@ -4454,7 +5023,7 @@ const calendarKinds = [
 ];
 function calendarCounts(date) {
   const counts = {assignment:0,assessment:0,project:0,task:0,study:0};
-  for (const record of itemsOn(date)) {
+  for (const record of calendarItems(date)) {
     const key = projectItem(record) ? 'project' : record.type;
     if (Object.hasOwn(counts,key)) counts[key]++;
   }
@@ -4477,7 +5046,7 @@ function calendarView() {
     const counts=calendarCounts(date);
     const description=[dayLabel(date),...counts.map(kind=>kind.description)].join(', ');
     const badges=counts.map(kind=>'<span class="calendar-count '+kind.key+'-count" title="'+kind.description+'">'+kind.abbreviation+kind.count+'</span>').join('');
-    const names=itemsOn(date).slice(0,2).map(record=>'<span class="calendar-event-name" title="'+escape(record.title)+'">'+escape(record.title)+'</span>').join('');
+    const names=calendarItems(date).slice(0,2).map(record=>'<span class="calendar-event-name" title="'+escape(record.title)+'">'+escape(record.title)+'</span>').join('');
     cells.push('<button class="day" data-day="'+date+'" aria-label="'+escape(description)+'" aria-pressed="'+(date===selected)+'"'+(date===today?' aria-current="date"':'')+'><span class="day-number">'+day+'</span>'
       +(badges?'<span class="day-counts" aria-hidden="true">'+badges+'</span>':'')+
       (names?'<span class="calendar-event-names" aria-hidden="true">'+names+'</span>':'')+'</button>');
@@ -4491,12 +5060,12 @@ function calendarView() {
     '" aria-pressed="'+String(mode===key)+'">'+name+'</button>').join('');
   const grid=mode==='agenda' ? '' : legend+'<div class="calendar">'+habitDays.map(d=>'<span class="weekday">'+d+'</span>').join('')+cells.join('')+'</div>';
   const activeDate=dayLabel(selected);
-  const agenda=dates.map(date=>[date,itemsOn(date)]).filter(([,items])=>items.length);
+  const agenda=dates.map(date=>[date,calendarItems(date)]).filter(([,items])=>items.length);
   const details=mode==='agenda'
     ? (agenda.length ? agenda.map(([date,items])=>'<h3 class="timeline-date">'+escape(shortDay(date))+'</h3>'+items.map(item=>entry(item,true)).join('')).join('')
       : '<p class="empty">Nothing scheduled for this month.</p>')
     : '<h3 class="calendar-selected-date">'+escape(activeDate)+'</h3>'+
-      (itemsOn(selected).map(item=>entry(item,true)).join('') || '<p class="empty">Nothing scheduled for this day.</p>');
+      (calendarItems(selected).map(item=>entry(item,true)).join('') || '<p class="empty">Nothing scheduled for this day.</p>');
   const move=(direction,step)=>'<button class="small calendar-arrow" data-month="'+step+
     '" aria-label="'+direction+' '+(inWeek?'week':'month')+'">'+deskIcon('chevron')+'</button>';
   const dayPanel='<section class="panel calendar-detail" aria-label="'+(mode==='agenda'?'Calendar agenda':'Selected date')+'">'+details+'</section>';
@@ -4510,7 +5079,10 @@ function calendarView() {
     (inWeek && !workspaceOffline?.limited?weeklyWorkload(selected):'');
 }
 function universityView() {
+  const sharedModules=sharedRecords('module').filter(row=>receivedTerm(row,filters.universitySemester==='all'?'':filters.universitySemester));
+  const receivedGrid=sharedModules.length?'<div class="module-grid">'+sharedModules.map(receivedModuleCard).join('')+'</div>':'';
   const terms=semesterChoices();
+  if (!terms.length && (receivedGrid || sharedRecords('semester').length)) return receivedSemesterCards()+receivedGrid;
   if (!terms.length) return '<section class="panel"><p class="empty">Add a semester, then add your modules and deadlines.</p></section>';
   const all=filters.universitySemester==='all';
   const activeId=selectedSemester(null);
@@ -4528,6 +5100,7 @@ function universityView() {
   const completed=assignments.filter(item=>liveDeadlineStatus(item)==='Done').length;
   const picker=semesterPicker('universitySemester',all?'all':term.id,'Semester','all');
   const boards=(items)=>'<div class="module-grid">'+items.map(subject=>{
+      if (subject.grant) return receivedModuleCard(subject);
       const exams=records.filter(record=>record.type==='assessment'&&record.parent===subject.id);
       const classes=[...new Set(records.filter(record=>record.type==='class'&&record.parent===subject.id).map(record=>record.format))];
       const work=assignments.filter(record=>record.parent===subject.id);
@@ -4555,7 +5128,7 @@ function universityView() {
     return '<section class="semester-group"><div class="semester-group-heading"><h3>'+escape(label)+'</h3>'+
       '<span class="desk-chip">'+items.length+' '+(items.length===1?'module':'modules')+'</span></div>'+
       (items.length?boards(items):'<p class="hint">No modules yet.</p>')+'</section>';
-  }).join(''):subjects.length?boards(subjects):'<section class="panel"><p class="empty">Add a module to this semester.</p></section>';
+  }).join('')+receivedGrid:subjects.length || sharedModules.length?boards([...subjects,...sharedModules]):'<section class="panel"><p class="empty">Add a module to this semester.</p></section>';
   const period=semesterPeriod(term.title);
   const ordinal=period?current.label.split(' · ')[0]:'Semester';
   const status=period?(today<period.start?'Upcoming':today<period.end?'Current':'Past'):'';
@@ -4571,7 +5144,7 @@ function universityView() {
     (all?'':'<button type="button" class="small" data-edit="'+term.id+'">Edit semester</button>')+'</div></div>'+
     '<div class="semester-overview-stats">'+deskMetrics(semesterMetrics,'semester-metrics semester-grades')+
     deskMetrics([['Modules',subjects.length],...creditMetrics,['Assignments done',completed+' / '+assignments.length]],'semester-metrics')+
-    '</div></section><div class="semester-modules"><h2>Modules</h2>'+results+'</div>';
+    '</div></section><div class="semester-modules"><h2>Modules</h2>'+results+'</div>'+receivedSemesterCards();
 }
 
 function moduleDetails(id,itemId) {
@@ -4618,11 +5191,13 @@ function table(headers, rows, title, renderHeader=escape, rowIds=[], orderScope=
       cells.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 function editButton(record) {
+  if (record.grant) return '<button class="small"'+receivedAction(record)+'>'+(record.permission==='editor'?'Edit':'View')+'</button>';
   const title = record.type === 'class' ? [byId(record.parent)?.title,record.format,weekLabel(record.weekday),record.time].join(' ') : record.title;
   return '<button class="small" data-edit="'+record.id+'" aria-label="Edit '+escape(title)+'">Edit</button>';
 }
 function pastAssessmentState(record) {
   if (record.type!=='assessment' || !record.date || record.date>=today) return '';
+  if (record.grant) return 'past';
   const result=dataFor(record).result;
   if (assessmentFormat(record)==='MCA') return Number.isFinite(result?.score)?'graded':'grade-needed';
   return Number.isFinite(result?.grade) || result?.failed===true || Number.isFinite(result?.score)?'graded':'past';
@@ -4646,8 +5221,8 @@ function liveEstimate(record) {
 const liveDeadlineColumns = [
   {key:'date',name:'Date',cell:r=>escape(r.date)},
   {key:'time',name:'Time',cell:r=>escape(r.time || '—')},
-  {key:'context',name:'Module / project',cell:r=>escape(byId(r.parent)?.title || '—')},
-  {key:'title',name:'Item',cell:r=>escape(r.title)},
+  {key:'context',name:'Module / project',cell:r=>escape(r.grant?(r.direct?'—':r.grant.title):byId(r.parent)?.title || '—')},
+  {key:'title',name:'Item',cell:r=>escape(r.title)+(r.grant?sharedSignature(r):'')},
   {key:'type',name:'Type',cell:r=>escape(label[r.type])},
   {key:'status',name:'Status',cell:r=>'<span class="deadline-status" data-status="'+liveDeadlineStatus(r)+'">'+liveDeadlineStatus(r)+'</span>'},
   {key:'location',name:'Location',cell:r=>escape(r.location || '—')},
@@ -4697,10 +5272,10 @@ function deadlinesView() {
   const semester=selectedSemester(filters.deadlineSemester);
   const columns=liveDeadlineColumns.filter(column=>!hiddenDeadlines.has(column.key));
   const currentModules=new Set(deadlineModules().map(module=>module.id));
-  const items=records.filter(record=>{
+  const items=records.concat(['assignment','assessment','projectTask'].flatMap(sharedRecords)).filter(record=>{
     if (!record.date || !['assignment','assessment','projectTask'].includes(record.type)) return false;
     const project=projectItem(record);
-    return (!semester || currentModules.has(project ? byId(record.parent)?.parent : record.parent))
+    return (record.grant?receivedTerm(record,semester):!semester || currentModules.has(project ? byId(record.parent)?.parent : record.parent))
       && (!option.context || record.parent===option.context)
       && (!option.typeFilter || option.typeFilter===(project?'project':record.type))
       && (!option.from || record.date>=option.from) && (!option.to || record.date<=option.to)
@@ -4717,7 +5292,7 @@ function deadlinesView() {
     const state=pastAssessmentState(item);
     const action=state==='grade-needed'?'<button type="button" class="small" data-add-grade="'+item.id+
       '" aria-label="Add grade for '+escape(item.title)+'">Add grade</button>':editButton(item);
-    return '<tr'+(state?' data-assessment-state="'+state+'"':'')+'>'+columns.map(column=>'<td>'+column.cell(item)+'</td>').join('')+'<td>'+action+'</td></tr>';
+    return '<tr'+(state?' data-assessment-state="'+state+'"':'')+'>'+columns.map(column=>'<td>'+column.cell(item)+'</td>').join('')+'<td>'+(item.grant && hiddenDeadlines.has('title')?sharedSignature(item):'')+action+'</td></tr>';
   }).join('') :
     '<tr><td colspan="'+(columns.length+1)+'" class="empty">No deadlines match this view.</td></tr>';
   const through=shift(habitMonday(today),6);
@@ -4760,8 +5335,8 @@ function timetableGrid(classes) {
     '<tr><th scope="row">'+escape(time)+'</th>'+visibleDays.map(([key])=>
       '<td>'+(days.get(key) || []).map(record=>{
         const tag=workspaceOffline?.limited?'div':'button';
-        return '<'+tag+' class="class-slot" data-class-type="'+escape(record.format)+'"'+(tag==='button'?' data-edit="'+record.id+'"':'')+
-          '><strong>'+escape(byId(record.parent)?.title)+'</strong><span>'+escape(record.time+'–'+record.end_time)+
+        return '<'+tag+' class="class-slot" data-class-type="'+escape(record.format)+'"'+(record.grant?receivedAction(record):tag==='button'?' data-edit="'+record.id+'"':'')+
+          '><strong>'+escape(record.grant?record.title:byId(record.parent)?.title)+(record.grant?sharedSignature(record):'')+'</strong><span>'+escape(record.time+'–'+record.end_time)+
           '</span><span>'+escape([record.format,record.location].filter(Boolean).join(' · '))+'</span></'+tag+'>';
       }
       ).join('')+'</td>'
@@ -4776,7 +5351,7 @@ function timetableAgenda(classes) {
     if (!sessions.length) return '';
     return '<section class="agenda-day" aria-label="'+day+'"><h2>'+day+'</h2><ul>'+sessions.map(record=>
       '<li><span class="agenda-time">'+escape(record.time+'–'+record.end_time)+'</span>'
-      +'<div class="agenda-details"><strong>'+escape(byId(record.parent)?.title)+'</strong>'
+      +'<div class="agenda-details"><strong>'+escape(record.grant?record.title:byId(record.parent)?.title)+(record.grant?sharedSignature(record):'')+'</strong>'
       +'<span>'+escape([record.format,record.location].filter(Boolean).join(' · '))+'</span></div>'
       +editButton(record)+'</li>'
     ).join('')+'</ul></section>';
@@ -4784,7 +5359,7 @@ function timetableAgenda(classes) {
 }
 function timetableView() {
   const semester=selectedSemester(filters.semester);
-  const classes=records.filter(record=>record.type==='class' && (!semester || byId(record.parent)?.parent===semester));
+  const classes=records.filter(record=>record.type==='class' && (!semester || byId(record.parent)?.parent===semester)).concat(sharedRecords('class').filter(row=>receivedTerm(row,semester)));
   const schedule = filters.timetableLayout === 'agenda' ? timetableAgenda : timetableGrid;
   const modes=[['grid','Week grid'],['agenda','Agenda']].map(([id,name])=>
     '<button type="button" class="small" data-timetable-mode="'+id+'" aria-pressed="'+String(filters.timetableLayout===id)+'">'+name+'</button>'
@@ -4857,7 +5432,7 @@ function render() {
     : displays[view]();
   $('#content').setAttribute('aria-busy','false');
   if (['Notes','Diary'].includes(view)) initializeDocumentEditor();
-  if (!unavailable && !missingSnapshot) mountWorkspaceShares();
+
   if (view==='Sharing') refreshShareChoices($('#share-form'));
   workspaceOffline?.updateControls();
   refreshDeskHistory();
@@ -4991,9 +5566,9 @@ function edit(record) {
   $('#fields').innerHTML=record.mode==='rename'?nameMarkup:
     (source?'<p class="shared-edit-context">Changes will be saved to '+escape(senderLabel(source))+'’s original.</p>':'')+nameMarkup
     +(record.shared_title && record.shared_title!==record.title ? '<p class="hint">'+escape(record.shared_title)+'</p>' : '')
-    +(record.type==='module' && !record.parent?select('parent','Semester','',
+    +(record.type==='module' && !record.share_id && !record.parent?select('parent','Semester','',
       [['','Choose a semester'],...semesterChoices().map(({term,label})=>[term.id,label])],true):'')
-    +(record.type==='habit'?habitFields(record):'')+(record.share_id?'':extraFields(record))
+    +(record.type==='habit'?habitFields(record):'')+(record.share_id && !record.sharedProject?'':extraFields(record))
     +(record.type==='task'?field('date','Due date (optional)',record.date ?? (record.id?'':view==='Calendar'?selected:''),'date'):'')
     +(['assignment','assessment','diary'].includes(record.type)?field('date','Date',record.date || (view==='Calendar'?selected:today),'date',true):'')
     +(record.type==='class' && record.parent ? '<p class="hint">'+escape(byId(record.parent)?.title)+'</p>' : '')
@@ -5006,7 +5581,7 @@ function edit(record) {
     +(record.type==='class'?select('weekday','Day of week',record.weekday || '1',weekdays)+field('time','Start time (Berlin)',record.time,'time',true)+field('end_time','End time (Berlin)',record.end_time,'time',true):'')
     +(record.type==='class'?select('format','Class type',record.format,['Lecture','Lab','Seminar','Tutorial','Other'].map(kind=>[kind,kind])):'')
     +(['assessment','class'].includes(record.type)?field('location','Location (optional)',record.location):'')
-    +(record.type==='module'?select('format','Assessment format',record.format,[['MAP','MAP'],['MCA','MCA'],['Other','Other']]):'')
+    +(record.type==='module' && !record.share_id?select('format','Assessment format',record.format,[['MAP','MAP'],['MCA','MCA'],['Other','Other']]):'')
     +(record.type==='task'?select('repeat','Repeat',record.repeat,[['none','Does not repeat'],['daily','Daily'],['weekly','Weekly']]):'')
     +(projectItem(record) ? field('date','Due date (optional)',record.date,'date')+select('format','Status',record.format || 'todo',statuses) : '')
     +(!record.share_id && ['project','note'].includes(record.type) ? select('parent','Module',record.parent || '',optionsFor(modules(),'No module')) : '')
@@ -5156,14 +5731,19 @@ document.addEventListener('click',event=>{
     editorForm(data.documentReload)?.remove();
     discardDocumentDraft(data.documentReload);
     if (view==='Diary') loadDiary();
-    else load();
+    else if (data.documentReload.startsWith('s-')) {
+      const item=sharedLookup('note',data.documentReload);
+      if (item) openReceived(item);
+    } else load();
   }
   if (data.deleteDocument) {
     const record=documentRecord(data.deleteDocument,view==='Diary'?'diary':'note');
     if (record) confirmDelete({...record,editing:true});
   }
   if (data.selectDocument) {
-    changeDeskScreen(()=>rememberLibraryDocument(data.selectDocument));
+    const shared=sharedLookup('note',data.selectDocument);
+    if (shared) openReceived(shared);
+    else changeDeskScreen(()=>rememberLibraryDocument(data.selectDocument));
     const heading=$('[data-document-reader] :is(.note-title input,h2)');
     if (heading && matchMedia('(max-width: 686px)').matches) {
       heading.tabIndex=-1;
@@ -5189,7 +5769,7 @@ document.addEventListener('click',event=>{
   if ('cancelDiaryEncryption' in data) {diarySetup=false;render();}
   if ('lockDiary' in data) void lockDiary();
   if ('retrySharing' in data) loadSharing();
-  if (data.openShared) openSharedPreview(data.openShared,data.shareKind);
+  if (data.openShared) openGrant(data.openShared,data.shareKind);
   if (data.copyShare) copyReceivedShare(button);
   if (data.revokeShare) revokeShare(button);
   if (data.editShare) openSharedEditor(data.editShare,data.sharedItem);
@@ -5223,6 +5803,7 @@ document.addEventListener('click',event=>{
     if (workspaceOffline?.limited) document.getElementById('table-row-'+data.id)?.scrollIntoView({block:'nearest'});
     else editCustomItem('row',data.customJump,data.id);
   }
+  if (data.jumpProject?.startsWith('s-')) return openReceived(sharedLookup('project',data.jumpProject));
   if (data.jumpProject) changeDeskScreen(()=>{
     filters.activeProject=data.jumpProject;
     projectDetail=true;
@@ -5364,7 +5945,7 @@ $('#content').addEventListener('input',event=>{
   noteQuery=event.target.value;
   const notes=filteredNotes();
   $('#note-results').innerHTML=documentPicker(notes);
-  refreshWorkspaceShares();
+
   $('#note-count').textContent=notes.length+' '+(notes.length===1?'note':'notes');
   $('.document-workspace').dataset.documentDetail=String(documentDetail && Boolean(notes.length));
   captureDocumentDraft(undefined,false);
@@ -5390,7 +5971,9 @@ document.addEventListener('change',async event=>{
     $('[name="customSavedView"]')?.focus();
     return;
   }
+  if (input.name==='activeProject' && input.value.startsWith('s-')) return openReceived(sharedLookup('project',input.value));
   if (input.name==='customTable') {
+    if (input.value.startsWith('s-')) return openReceived(sharedLookup('table',input.value));
     selectCustomTable(input.value);
     render();
     document.querySelector('[name="customTable"]')?.focus();
@@ -5530,7 +6113,7 @@ editor.querySelector('form').addEventListener('submit',async event=>{
       delete payload.avatarFile;
     }
     if (payload.type==='habit') payload.body=habitPayload(payload,event.target);
-    else if(payload.mode!=='rename' && !payload.share_id && !(workspaceOffline?.limited && ['assignment','projectTask'].includes(payload.type)))
+    else if(payload.mode!=='rename' && (!payload.share_id || payload.sharedProject) && !(workspaceOffline?.limited && ['assignment','projectTask'].includes(payload.type)))
       payload.body=extraPayload(payload,event.target);
     const richBody=$('#rich-body');
     if (richBody) payload.body=JSON.stringify(Array.from(richBody.childNodes,node=>richNode(node)));
@@ -5544,7 +6127,9 @@ editor.querySelector('form').addEventListener('submit',async event=>{
     if (!payload.share_id && ['note','diary'].includes(payload.type) && view===(payload.type==='note'?'Notes':'Diary'))
       changeDeskScreen(()=>rememberLibraryDocument(payload.id));
     if (payload.share_id) {
+      if (![...documentDrafts.keys()].some(id=>id.startsWith('s-'+payload.share_id))) receivedCache.delete(payload.share_id);
       await loadSharing();
+      if (view==='Projects' && projectDetail) render();
       if (sharedPreview?.id===payload.share_id) await refreshSharedPreview();
     } else if (payload.type==='diary') {
       await loadDiary();
@@ -5694,10 +6279,12 @@ function customTableView() {
     ? '<p class="error">'+escape(customError)+'</p><button class="small" data-custom-retry>Retry</button>'
     : '<p class="pending">Loading tables…</p>')+'</section>';
   const utilities='<div class="table-utilities"><button class="small" data-table-create="template">Use template</button><button class="small" data-table-create="csv">Import CSV</button></div>';
+  const received=sharedLookup('table',currentTable) || (!customData.tables.length && sharedRecords('table')[0]);
+  if (received) {selectCustomTable(received.id);return receivedTable(received);}
   if (!customData.tables.length) return '<section class="panel">'+(workspaceOffline?.limited?'':utilities)+
     '<p class="empty">'+(workspaceOffline?.limited?'No saved tables.':'Create a blank table, start with a template, or import a spreadsheet.')+'</p></section>';
   const selected=customData.tables.find(item=>item.id===currentTable) ?? customData.tables[0];
-  selectCustomTable(selected.id);
+  if (shareData || !currentTable.startsWith('s-')) selectCustomTable(selected.id);
   const columns=customData.columns.filter(column=>column.table_id===selected.id);
   const saved=customData.views.filter(item=>item.table_id===selected.id);
   const viewOptions=customTableOptions(selected.id);
@@ -5722,7 +6309,7 @@ function customTableView() {
       '<button class="small" data-custom-edit="table" data-id="'+selected.id+'">Rename table</button>'+
       '<button class="small table-delete" data-custom-delete-table="'+selected.id+'">Delete table</button></div></details></div></div>'+
     '<p class="hint table-help">Each row is one item. Select a cell to edit it.</p>'+
-    '<div class="table-select-row">'+select('customTable','Table',selected.id,customData.tables.map(item=>[item.id,item.title]))+
+    '<div class="table-select-row">'+select('customTable','Table',selected.id,tableChoices())+
       select('customSavedView','Saved view',viewOptions.viewId || '',[['','All rows'],...saved.map(item=>[item.id,item.title])])+
       '<div class="table-view-actions"><button class="small" data-custom-new="view" data-table="'+selected.id+'">Save as view</button>'+
       (viewOptions.viewId?'<button class="small" data-custom-edit="view" data-id="'+viewOptions.viewId+'">Manage view</button>':'')+'</div></div>'+
@@ -6410,6 +6997,8 @@ $('#inbox-dialog').addEventListener('close',()=>{
 
 function initializeInbox(workspace='') {
   if (inboxWorkspace===workspace) return;
+  receivedCache.clear(); receivedErrors.clear(); receivedRequests.clear();
+  activityRows=null;shareData=undefined;
   inboxWorkspace=workspace;
   inboxSeen.clear();
   dashboardReminder=null;
@@ -6576,7 +7165,7 @@ $('#inbox-dialog').addEventListener('click',event=>{
   if (action==='sharing') {
     const share=shareData?.incoming?.find(item=>item.share_id===button.dataset.inboxTarget);
     changeDeskScreen(()=>{sharingTab='received';view='Sharing';});
-    if (share) openSharedPreview(share.share_id,previewKind(share.type));
+    if (share) openGrant(share.share_id,previewKind(share.type));
   }
   if (!action) openWorkspaceTools('calendar');
 });
@@ -6681,16 +7270,27 @@ function sampleShares() {
     {share_id:demoId(85),sender_id:demoId(84),sender_name:'Alex Rivera',type:'note',title:demoData.sharedNote?.title || 'Lab planning',permission:'editor'},
     {share_id:demoId(82),sender_id:demoId(84),sender_name:'Alex Rivera',type:'project',title:'Accessibility Review',permission:'viewer'}
   ];
+  const sharedProject=demoData.sharedProject || {
+    root:{id:project,type:'project',title:incoming[2].title,body:JSON.stringify({phases:[{id:phase,title:'Audit'}]})},
+    permission:'editor',details:true,
+    items:[{id:demoId(93),parent:project,type:'projectTask',title:'Check keyboard navigation',format:'doing',body:JSON.stringify({phase,estimate:30})}]
+  };
+  const task=sharedProject.items[0];
+  Object.assign(incoming[2],{root_id:project,permission:'editor',title:sharedProject.root.title,child_type:task.type,
+    child_id:task.id,child_title:task.title,child_parent:project,child_format:task.format,date:task.date});
+  incoming.push({share_id:demoId(87),sender_id:demoId(83),sender_name:'Maya Chen',type:'module',title:'Web Engineering',
+    root_id:demoId(88),format:'MCA',permission:'viewer',child_id:demoId(89),child_type:'assignment',child_title:'Prototype hand-in',
+    child_parent:demoId(88),date:shift(today,3),time:'15:00'});
+  const incomingModule=incoming.at(-1);
   return {
     incoming,
     previews:{
       [demoId(85)]:demoData.sharedNote || {id:demoId(86),title:'Lab planning',body:JSON.stringify([{tag:'p',children:['Choose a dataset and review our lab results together.']}]),permission:'editor'},
       [demoId(81)]:{id:note,title:incoming[0].title,body:JSON.stringify([{tag:'p',children:['Review the core vocabulary, then solve one past-paper question without notes.']}]),permission:'viewer'},
-      [demoId(82)]:{
-        root:{id:project,type:'project',title:incoming[1].title,body:JSON.stringify({phases:[{id:phase,title:'Audit'}]})},
-        permission:'viewer',
-        items:[{id:demoId(93),parent:project,type:'projectTask',title:'Check keyboard navigation',format:'doing',body:JSON.stringify({phase})}]
-      }
+      [demoId(82)]:sharedProject,
+      [demoId(87)]:{root:{id:demoId(88),type:'module',title:incomingModule.title,format:'MCA'},
+        items:[{id:demoId(89),type:'assignment',title:incomingModule.child_title,parent:demoId(88),date:incomingModule.date,time:'15:00'}],
+        details:true,permission:'viewer'}
     }
   };
 }
@@ -6752,10 +7352,18 @@ function writeDemoRecord(input) {
   record.title=record.title?.trim();
   if (record.type==='class') record.title=parent.title;
   if (record.type==='assessment' && parent.format!=='MCA') record.title=parent.format==='MAP'?'Final exam':'Assessment';
+  const previous=demoData.records.find(row=>row.id===record.id);
+  if (previous?.type==='note' && (record.title!==previous.title || record.body!==previous.body)) {
+    if (input.noteBase && (input.noteBase.title!==previous.title || input.noteBase.body!==(previous.body || '[]'))) throw Error('This note has changed.');
+    const versions=(demoData.versions??={})[record.id]??=[];
+    versions.unshift({title:previous.title,body:previous.body || '[]',saved_at:Math.floor(Date.now()/1000)});
+    versions.length=Math.min(versions.length,30);
+  }
   updateDemoItem(demoData.records,record);
 }
 
 function deleteDemoRecord(id) {
+  if (demoData.versions) delete demoData.versions[id];
   const removed=new Set([id]);
   const children=new Set(['module','class','assignment','assessment','gradeComponent','projectTask']);
   function collect(parent) {
@@ -6863,6 +7471,8 @@ function readDemoRoute(path,id) {
       return {entries:demoData.records.filter(record=>record.type==='diary'),encryption:null};
     case '/custom-data':
       return demoData.table;
+    case '/note-versions':return {versions:demoData.versions?.[id] || []};
+    case '/share-activity':return {events:demoData.events || [{actor:'Alex Rivera',title:'Check keyboard navigation',context:'Accessibility Review',changed_at:Math.floor(Date.now()/1000)-7200,kind:'projectTask'}]};
     case '/sharing':
       return {recipients:['alex.rivera@example.com','maya.chen@example.com'],incoming:demoInbox.incoming,outgoing:[],tables:demoData.table.tables};
     case '/shared-note':
@@ -6883,7 +7493,22 @@ function updateDemoRoute(method,path,query,input) {
   switch (path) {
     case '/shared-item': {
       const note=demoInbox.previews[input.share_id];
-      if (!note || note.permission!=='editor' || note.id!==input.id || input.type!=='note') throw Error('This item is view only.');
+      if (note?.permission!=='editor') throw Error('This item is view only.');
+      const item=note.root?(note.root.id===input.id?note.root:note.items.find(row=>row.id===input.id)):note;
+      if (!item || item.id!==input.id) throw Error('Item unavailable.');
+      const events=demoData.events??=readDemoRoute('/share-activity').events;
+      events.unshift({kind:input.type,title:input.title || item.title,actor:'You',context:note.root?.title || input.title,changed_at:Math.floor(Date.now()/1000)});
+      events.length=Math.min(events.length,100);
+      if (note.root) {
+        if (input.statusOnly) item.format=input.format;
+        else Object.assign(item,{title:input.title,body:input.body,format:input.format,date:input.date});
+        if (item.type==='projectTask') Object.assign(demoInbox.incoming.find(row=>row.share_id===input.share_id),
+          {child_title:item.title,child_format:item.format,date:item.date});
+        demoData.sharedProject=note;
+        demoInbox.incoming.find(row=>row.share_id===input.share_id).title=note.root.title;
+        break;
+      }
+      if (input.noteBase.title!==note.title || input.noteBase.body!==note.body) throw Error('This note changed.');
       note.title=input.title.trim();
       note.body=input.body;
       demoData.sharedNote=note;

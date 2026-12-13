@@ -74,10 +74,12 @@ function customTableView() {
     ? '<p class="error">'+escape(customError)+'</p><button class="small" data-custom-retry>Retry</button>'
     : '<p class="pending">Loading tables…</p>')+'</section>';
   const utilities='<div class="table-utilities"><button class="small" data-table-create="template">Use template</button><button class="small" data-table-create="csv">Import CSV</button></div>';
+  const received=sharedLookup('table',currentTable) || (!customData.tables.length && sharedRecords('table')[0]);
+  if (received) {selectCustomTable(received.id);return receivedTable(received);}
   if (!customData.tables.length) return '<section class="panel">'+(workspaceOffline?.limited?'':utilities)+
     '<p class="empty">'+(workspaceOffline?.limited?'No saved tables.':'Create a blank table, start with a template, or import a spreadsheet.')+'</p></section>';
   const selected=customData.tables.find(item=>item.id===currentTable) ?? customData.tables[0];
-  selectCustomTable(selected.id);
+  if (shareData || !currentTable.startsWith('s-')) selectCustomTable(selected.id);
   const columns=customData.columns.filter(column=>column.table_id===selected.id);
   const saved=customData.views.filter(item=>item.table_id===selected.id);
   const viewOptions=customTableOptions(selected.id);
@@ -102,7 +104,7 @@ function customTableView() {
       '<button class="small" data-custom-edit="table" data-id="'+selected.id+'">Rename table</button>'+
       '<button class="small table-delete" data-custom-delete-table="'+selected.id+'">Delete table</button></div></details></div></div>'+
     '<p class="hint table-help">Each row is one item. Select a cell to edit it.</p>'+
-    '<div class="table-select-row">'+select('customTable','Table',selected.id,customData.tables.map(item=>[item.id,item.title]))+
+    '<div class="table-select-row">'+select('customTable','Table',selected.id,tableChoices())+
       select('customSavedView','Saved view',viewOptions.viewId || '',[['','All rows'],...saved.map(item=>[item.id,item.title])])+
       '<div class="table-view-actions"><button class="small" data-custom-new="view" data-table="'+selected.id+'">Save as view</button>'+
       (viewOptions.viewId?'<button class="small" data-custom-edit="view" data-id="'+viewOptions.viewId+'">Manage view</button>':'')+'</div></div>'+

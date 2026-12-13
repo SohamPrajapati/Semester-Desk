@@ -53,9 +53,9 @@ function weeklyWorkload(date){
     '</strong> scheduled for study · '+escape(coverage)+'</p>'+(missing?'<p class="hint">'+missing+' deadlines have no work estimate.</p>':'')+'</section>';
 }
 function revisionView(){
-  const reviews=records.filter(r=>r.type==='revision').sort((a,b)=>a.date.localeCompare(b.date));
+  const reviews=records.filter(r=>r.type==='revision').concat(sharedRecords('revision')).sort((a,b)=>a.date.localeCompare(b.date));
   return '<section class="panel"><h2>Revision queue</h2>'+(reviews.length?
-    reviews.map(record=>'<div class="row"><div class="row-info"><strong>'+escape(record.title)+'</strong><small>'+
+    reviews.map(record=>record.grant?receivedRow(record):'<div class="row"><div class="row-info"><strong>'+escape(record.title)+'</strong><small>'+
       escape([byId(record.parent)?.title,byId(dataFor(record).reference)?.title,dayLabel(record.date),dataFor(record).confidence+' confidence'].filter(Boolean).join(' · '))+
       '</small></div>'+editButton(record)+'</div>').join(''):'<p class="empty">Add a topic and choose when to review it.</p>')+'</section>';
 }
@@ -287,7 +287,7 @@ function extraFields(record){
       (phases.length>=30?' disabled':'')+'>+ Add phase</button></fieldset>';
   }
   if(record.type==='projectTask') return select('phase','Phase',record.phase || data.phase || '',
-    [['','Unassigned'],...projectPhases(byId(record.parent)).map(({id,title})=>[id,title])])+
+    [['','Unassigned'],...projectPhases(record.sharedProject || byId(record.parent)).map(({id,title})=>[id,title])])+
     numberField('estimate','Work estimate (minutes)',data.estimate??'',0,10080);
   if(estimatedTypes.includes(record.type)) return numberField('estimate','Work estimate (minutes)',data.estimate??'',0,10080);
   return '';

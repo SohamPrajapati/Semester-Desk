@@ -21,7 +21,10 @@ const fontStyles=(await Promise.all([
   return '@font-face{font-family:"'+family+'";font-style:normal;font-weight:'+weight+
     ';font-display:swap;src:url(data:font/woff2;base64,'+asset.toString('base64')+') format("woff2")}';
 }))).join('\n');
-const page = html.replace('</style>',fontStyles+polish+design+auroraStyles+'</style>')+[rich,planner,shareConfig,sharing,reminders,calendarExport,diaryProtection,workspaceTools,habits,extras,icons,semester,resource,navigation,client,tablesUI,tablesTools,listOrder,listUI,inbox].join('\n')+'</script></body></html>';
+const collaboration=await readFile('worker/collaboration.js','utf8');
+const discovery=await readFile('worker/discovery.js','utf8');
+const workspaceStyles=await readFile('worker/collaboration.css','utf8');
+const page = html.replace('</style>',fontStyles+polish+design+auroraStyles+workspaceStyles+'</style>')+[rich,planner,shareConfig,sharing,reminders,calendarExport,diaryProtection,workspaceTools,habits,extras,icons,semester,resource,navigation,collaboration,discovery,client,tablesUI,tablesTools,listOrder,listUI,inbox].join('\n')+'</script></body></html>';
 if (process.argv.includes('--demo')) {
   const [sample,adapter,styles,icon]=await Promise.all(
     ['demo/sample.js','demo/workspace.js','demo/styles.css','portable/favicon.svg'].map(path=>readFile(path,'utf8')));

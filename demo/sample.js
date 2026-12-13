@@ -94,16 +94,27 @@ function sampleShares() {
     {share_id:demoId(85),sender_id:demoId(84),sender_name:'Alex Rivera',type:'note',title:demoData.sharedNote?.title || 'Lab planning',permission:'editor'},
     {share_id:demoId(82),sender_id:demoId(84),sender_name:'Alex Rivera',type:'project',title:'Accessibility Review',permission:'viewer'}
   ];
+  const sharedProject=demoData.sharedProject || {
+    root:{id:project,type:'project',title:incoming[2].title,body:JSON.stringify({phases:[{id:phase,title:'Audit'}]})},
+    permission:'editor',details:true,
+    items:[{id:demoId(93),parent:project,type:'projectTask',title:'Check keyboard navigation',format:'doing',body:JSON.stringify({phase,estimate:30})}]
+  };
+  const task=sharedProject.items[0];
+  Object.assign(incoming[2],{root_id:project,permission:'editor',title:sharedProject.root.title,child_type:task.type,
+    child_id:task.id,child_title:task.title,child_parent:project,child_format:task.format,date:task.date});
+  incoming.push({share_id:demoId(87),sender_id:demoId(83),sender_name:'Maya Chen',type:'module',title:'Web Engineering',
+    root_id:demoId(88),format:'MCA',permission:'viewer',child_id:demoId(89),child_type:'assignment',child_title:'Prototype hand-in',
+    child_parent:demoId(88),date:shift(today,3),time:'15:00'});
+  const incomingModule=incoming.at(-1);
   return {
     incoming,
     previews:{
       [demoId(85)]:demoData.sharedNote || {id:demoId(86),title:'Lab planning',body:JSON.stringify([{tag:'p',children:['Choose a dataset and review our lab results together.']}]),permission:'editor'},
       [demoId(81)]:{id:note,title:incoming[0].title,body:JSON.stringify([{tag:'p',children:['Review the core vocabulary, then solve one past-paper question without notes.']}]),permission:'viewer'},
-      [demoId(82)]:{
-        root:{id:project,type:'project',title:incoming[1].title,body:JSON.stringify({phases:[{id:phase,title:'Audit'}]})},
-        permission:'viewer',
-        items:[{id:demoId(93),parent:project,type:'projectTask',title:'Check keyboard navigation',format:'doing',body:JSON.stringify({phase})}]
-      }
+      [demoId(82)]:sharedProject,
+      [demoId(87)]:{root:{id:demoId(88),type:'module',title:incomingModule.title,format:'MCA'},
+        items:[{id:demoId(89),type:'assignment',title:incomingModule.child_title,parent:demoId(88),date:incomingModule.date,time:'15:00'}],
+        details:true,permission:'viewer'}
     }
   };
 }

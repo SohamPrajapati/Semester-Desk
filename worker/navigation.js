@@ -7,6 +7,8 @@ let pendingDeskLink;
 let linkedTableRow;
 
 function deskLinkFor(data) {
+  const remote=data.selectDocument || data.jumpProject || data.receivedNote || data.receivedModule || data.receivedProject;
+  if (remote?.startsWith('s-')) return {desk:'Sharing',share:remote.slice(2,38),item:remote.slice(39)};
   if (data.jumpModule || data.moduleDetails)
     return {desk:'University',module:data.jumpModule || data.moduleDetails,...(data.moduleItem?{item:data.moduleItem}:{})};
   if (data.jumpProject) return {desk:'Projects',project:data.jumpProject};
@@ -81,7 +83,10 @@ function applyDeskLink(link) {
   }
   if (view==='Sharing' && link.share) return async ()=>{
     await loadSharing();
-    if (view==='Sharing' && !document.querySelector('dialog[open]')) openSharedPreview(link.share,link.kind);
+    if (view==='Sharing' && !document.querySelector('dialog[open]')) {
+      const item=['note','project','table','module'].map(type=>sharedLookup(type,shareKey(link.share,link.item))).find(Boolean);
+      if (item) openReceived(item); else openGrant(link.share,link.kind);
+    }
   };
 }
 
@@ -155,7 +160,7 @@ function loadDeskDestination() {
   if (view==='Tables' || (view==='Projects' && projectDetail)) loadCustomData();
   if (workspaceOffline?.limited) return;
   if (view==='Diary') loadDiary();
-  if (view==='Sharing') loadSharing();
+  if (view==='Sharing') {loadSharing();if (sharingTab==='activity') void loadActivity();}
 }
 function changeDeskScreen(update) {
   const before=currentDeskScreen();

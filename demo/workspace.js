@@ -55,10 +55,18 @@ function writeDemoRecord(input) {
   record.title=record.title?.trim();
   if (record.type==='class') record.title=parent.title;
   if (record.type==='assessment' && parent.format!=='MCA') record.title=parent.format==='MAP'?'Final exam':'Assessment';
+  const previous=demoData.records.find(row=>row.id===record.id);
+  if (previous?.type==='note' && (record.title!==previous.title || record.body!==previous.body)) {
+    if (input.noteBase && (input.noteBase.title!==previous.title || input.noteBase.body!==(previous.body || '[]'))) throw Error('This note has changed.');
+    const versions=(demoData.versions??={})[record.id]??=[];
+    versions.unshift({title:previous.title,body:previous.body || '[]',saved_at:Math.floor(Date.now()/1000)});
+    versions.length=Math.min(versions.length,30);
+  }
   updateDemoItem(demoData.records,record);
 }
 
 function deleteDemoRecord(id) {
+  if (demoData.versions) delete demoData.versions[id];
   const removed=new Set([id]);
   const children=new Set(['module','class','assignment','assessment','gradeComponent','projectTask']);
   function collect(parent) {
@@ -166,6 +174,8 @@ function readDemoRoute(path,id) {
       return {entries:demoData.records.filter(record=>record.type==='diary'),encryption:null};
     case '/custom-data':
       return demoData.table;
+    case '/note-versions':return {versions:demoData.versions?.[id] || []};
+    case '/share-activity':return {events:demoData.events || [{actor:'Alex Rivera',title:'Check keyboard navigation',context:'Accessibility Review',changed_at:Math.floor(Date.now()/1000)-7200,kind:'projectTask'}]};
     case '/sharing':
       return {recipients:['alex.rivera@example.com','maya.chen@example.com'],incoming:demoInbox.incoming,outgoing:[],tables:demoData.table.tables};
     case '/shared-note':
@@ -186,7 +196,22 @@ function updateDemoRoute(method,path,query,input) {
   switch (path) {
     case '/shared-item': {
       const note=demoInbox.previews[input.share_id];
-      if (!note || note.permission!=='editor' || note.id!==input.id || input.type!=='note') throw Error('This item is view only.');
+      if (note?.permission!=='editor') throw Error('This item is view only.');
+      const item=note.root?(note.root.id===input.id?note.root:note.items.find(row=>row.id===input.id)):note;
+      if (!item || item.id!==input.id) throw Error('Item unavailable.');
+      const events=demoData.events??=readDemoRoute('/share-activity').events;
+      events.unshift({kind:input.type,title:input.title || item.title,actor:'You',context:note.root?.title || input.title,changed_at:Math.floor(Date.now()/1000)});
+      events.length=Math.min(events.length,100);
+      if (note.root) {
+        if (input.statusOnly) item.format=input.format;
+        else Object.assign(item,{title:input.title,body:input.body,format:input.format,date:input.date});
+        if (item.type==='projectTask') Object.assign(demoInbox.incoming.find(row=>row.share_id===input.share_id),
+          {child_title:item.title,child_format:item.format,date:item.date});
+        demoData.sharedProject=note;
+        demoInbox.incoming.find(row=>row.share_id===input.share_id).title=note.root.title;
+        break;
+      }
+      if (input.noteBase.title!==note.title || input.noteBase.body!==note.body) throw Error('This note changed.');
       note.title=input.title.trim();
       note.body=input.body;
       demoData.sharedNote=note;
