@@ -1228,6 +1228,58 @@ dialog::backdrop{background:rgb(17 21 32 / .45)}
 }
 .rich-body li[data-check-drop=before]{box-shadow:inset 0 2px var(--green)}
 .rich-body li[data-check-drop=after]{box-shadow:inset 0 -2px var(--green)}
+
+/* Shared work in the section where it belongs. */
+.workspace-shares{min-width:0;margin:16px 0}
+.workspace-shares>h3{display:flex;align-items:center;gap:7px;margin:0 0 9px;font-size:.925rem}
+.workspace-shares>h3 svg{color:var(--accent-ink)}
+.workspace-share-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,315px),1fr));gap:9px}
+.shared-launch,.shared-byline,.shared-card-heading{display:flex;align-items:center;gap:10px;min-width:0}
+.shared-launch,.shared-card,.shared-byline{
+  background:linear-gradient(115deg,color-mix(in srgb,var(--highlight) 34%,var(--paper)),var(--paper) 78%);
+  border:1px solid var(--line);border-radius:13px;color:var(--ink);padding:13px;box-shadow:var(--panel-shadow)
+}
+.shared-launch{width:100%;text-align:left}
+.shared-launch:is(:hover,:focus-visible){border-color:var(--green)}
+.shared-launch>svg{width:15px;flex:none;color:var(--muted)}
+.shared-caption{display:grid;min-width:0;gap:2px;flex:1;overflow-wrap:anywhere}
+.shared-caption strong,.shared-caption h4{font-size:.94rem;line-height:1.35}
+.shared-caption small{font-size:.8rem;color:var(--muted)}
+.share-permission{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:4px 8px;font-size:.72rem;
+  font-weight:650;border-radius:7px;color:var(--muted);background:var(--canvas);white-space:nowrap;flex:none
+}
+.share-permission[data-editable=true]{background:var(--done-bg);color:var(--done-ink)}
+.share-permission svg{width:13px;height:13px}
+[data-document-list-pane] .workspace-shares{padding-top:13px;border-top:1px solid var(--line);margin-bottom:0}
+[data-document-list-pane] .workspace-share-list{grid-template-columns:minmax(0,1fr)}
+[data-document-list-pane] .shared-launch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:10px}
+[data-document-list-pane] .shared-caption{grid-column:1/-1}
+[data-document-list-pane] .shared-launch .card-icon{display:none}
+[data-document-list-pane] .share-permission{justify-self:start}
+.shared-card-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,315px),1fr));gap:12px}
+.shared-card{gap:14px;padding:16px}
+.shared-card-actions{border-top:1px solid var(--line);padding-top:10px;justify-content:space-between}
+.shared-sender h3{font-size:.95rem;color:var(--ink);margin-bottom:10px}
+.shared-byline{margin:12px 0 16px;box-shadow:none}
+#shared-preview .document-read{line-height:1.7;overflow-wrap:anywhere}
+#shared-preview .section-head h2{flex:1}
+#shared-preview .section-head button{flex:none}
+.shared-edit-context{background:var(--highlight);color:var(--accent-ink);padding:9px 12px;border-radius:10px;font-size:.875rem;overflow-wrap:anywhere;margin-bottom:12px}
+.share-recipient>div,.share-recipient select{min-width:0;max-width:100%}
+.typed-recipient[hidden]{display:none}
+.shared-progress{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted)}
+.shared-progress progress{accent-color:var(--green);height:9px;min-width:90px;flex:1}
+.shared-bundle-phase,.shared-bundle-note{padding:12px 14px;border-radius:12px;background:var(--panel-soft)}
+.shared-bundle-phase h4{font-size:.96rem}
+.shared-bundle-phase .row{background:transparent}
+a.inbox-signup{text-decoration:none}
+a.inbox-signup:hover strong{text-decoration:underline}
+@media(max-width:420px){
+  .shared-launch,.shared-card,.shared-byline{padding:10px;gap:7px}
+  .shared-card-heading{gap:7px}
+  .shared-launch .card-icon,.shared-card-heading .card-icon,.shared-byline .card-icon{width:27px;height:27px}
+}
 :root[data-theme=aurora-light] {
   color-scheme:light;
   --ink:#242043;--muted:#594d72;--soft:var(--muted);
@@ -1334,8 +1386,8 @@ dialog::backdrop{background:rgb(17 21 32 / .45)}
 <dialog id="quick-dialog" aria-labelledby="quick-title"><h2 id="quick-title">Quick add</h2><div class="quick-options"><button class="small" data-new="task">Personal task</button><button class="small" data-new="assignment">Assignment</button><button class="small" data-new="study">Study block</button><button class="small" data-new="note">Note</button></div><div class="dialog-actions"><button type="button" class="secondary" id="quick-close">Close</button></div></dialog>
 <dialog id="appearance-dialog" aria-labelledby="appearance-title"><form><h2 id="appearance-title">Appearance</h2><label>Theme<select name="theme" aria-label="Theme"><option value="system">System</option><option value="indigo">Indigo light</option><option value="forest">Forest light</option><option value="night">Night</option><option value="aurora-light">Aurora Light</option><option value="aurora-dark">Aurora Dark</option><option value="meridian-light">Meridian Light</option><option value="meridian-dark">Meridian Dark</option></select></label><p class="error" id="appearance-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" id="appearance-cancel">Back to settings</button><button class="primary">Save theme</button></div></form></dialog>
 <dialog id="shared-preview" aria-labelledby="shared-preview-title">
-<div class="section-head"><h2 id="shared-preview-title"></h2><button type="button" class="small" id="shared-preview-close">Close</button></div>
-<div id="shared-preview-content"></div><div class="dialog-actions"><button type="button" class="primary" id="shared-preview-edit" hidden>Edit note</button></div></dialog>
+<div class="section-head"><h2 id="shared-preview-title"></h2><button type="button" class="primary" id="shared-preview-edit" hidden>Edit note</button><button type="button" class="small" id="shared-preview-close">Close</button></div>
+<div id="shared-preview-content"></div></dialog>
 <dialog id="share-copy-dialog" aria-labelledby="share-copy-title">
 <form><h2 id="share-copy-title">Copy to my workspace</h2><p id="share-copy-name" class="hint"></p>
 <p id="share-copy-guide" class="hint">Choose what to copy. If items match, you can keep your version or use the shared version. Your grades stay private.</p>
@@ -2266,6 +2318,8 @@ function shareOptions(items,title) {
 }
 function refreshShareChoices(form) {
   if (!form) return;
+  const picker=form.elements.recipient;
+  form.elements.email.required=!picker || picker.value==='manual';
   const search=shareDraft.search.trim().toLocaleLowerCase();
   for (const group of form.querySelectorAll('.share-options')) {
     let visible=0;
@@ -2303,9 +2357,13 @@ function sharingView() {
   const options=shareGroups.map(([name,kinds])=>shareOptions(
     kinds.includes('table')?tableOptions:records.filter(record=>kinds.includes(record.type) && !bundledShareChoices.has(record.type)),name)).join('');
   const recipients=shareData?.recipients ?? [...new Set((shareData?.outgoing || []).map(item=>item.recipient_email))].sort();
+  const manual=Boolean(shareDraft.email && !recipients.includes(shareDraft.email));
+  const recipientPicker=recipients.length?select('recipient','Friend’s sign-in email',manual?'manual':shareDraft.email,
+    [['','Choose a friend'],...recipients.map(email=>[email,email]),['manual','Enter another email…']],true):'';
   const setup = options ? '<form id="share-form">'
-    +'<div class="share-recipient"><label>Friend’s sign-in email<input name="email" type="email" required maxlength="254" autocomplete="off" list="share-addresses" placeholder="Choose or enter an email" value="'+escape(shareDraft.email)+'"></label>'
-    +'<datalist id="share-addresses">'+recipients.map(email=>'<option value="'+escape(email)+'"></option>').join('')+'</datalist>'
+    +'<div class="share-recipient"><div>'+recipientPicker+
+      '<label class="typed-recipient"'+(recipientPicker && !manual?' hidden':'')+'>'+(recipientPicker?'Email address':'Friend’s sign-in email')+
+      '<input name="email" type="email" required maxlength="254" autocomplete="off" value="'+escape(shareDraft.email)+'"></label></div>'
     +select('permission','Permission for selected items',shareDraft.permission,sharePermissions)+'</div>'
     +'<p class="hint" data-share-view-only hidden>One or more selected items can only be shared for viewing.</p>'
     +'<label class="share-search">Find items<input name="sectionSearch" type="search" value="'+escape(shareDraft.search)+'" placeholder="Search by name or type"></label>'
@@ -2346,6 +2404,52 @@ function receivedGroups() {
 }
 const senderKey=share=>share.sender_id || 'unknown';
 const senderLabel=share=>share.sender_name || (share.sender_id?'Friend · '+share.sender_id.slice(-6):'Unknown sender');
+const sharedSections={
+  Notes:['note'],Tables:['table'],Projects:['project','projectTask'],University:['semester','module'],
+  Today:['task'],Calendar:['study'],Habits:['habit'],Revision:['revision'],
+  Timetable:['class'],Deadlines:['assignment','assessment']
+};
+function shareIcon(type) {
+  return ({note:'Notes',project:'Projects',semester:'University',module:'University',table:'Tables',
+    task:'check',habit:'Habits',revision:'Revision',study:'Calendar',class:'Timetable'})[type] || 'Deadlines';
+}
+function previewKind(type) {
+  return shareBundleTypes.has(type)?'bundle':['note','table'].includes(type)?type:'entry';
+}
+function permissionBadge(permission) {
+  const edit=permission==='editor';
+  return '<span class="share-permission" data-editable="'+edit+'">'+
+    (edit?deskIcon('pencil')+' Can edit':'View only')+'</span>';
+}
+function sharedLaunch(share) {
+  return '<button type="button" class="shared-launch" data-open-shared="'+escape(share.share_id)+
+    '" data-share-kind="'+previewKind(share.type)+'" aria-haspopup="dialog">'+
+    '<span class="card-icon">'+deskIcon(shareIcon(share.type))+'</span>'+
+    '<span class="shared-caption"><strong>'+escape(share.title)+'</strong><small>From '+escape(senderLabel(share))+'</small></span>'+
+    permissionBadge(share.permission)+deskIcon('chevron')+'</button>';
+}
+function refreshWorkspaceShares() {
+  const target=$('#workspace-shares');
+  if (!target) return;
+  const types=sharedSections[view];
+  const query=view==='Notes'?noteQuery.trim().toLowerCase():'';
+  const shares=workspaceOffline?.limited || !types?[]:receivedGroups().map(group=>group[0]).filter(share=>
+    types.includes(share.type) && (!query || [share.title,senderLabel(share)].join(' ').toLowerCase().includes(query)));
+  target.hidden=!shares.length;
+  target.innerHTML=shares.length?'<h3>'+deskIcon('sharing')+' Shared with me</h3><div class="workspace-share-list">'+
+    shares.map(sharedLaunch).join('')+'</div>':'';
+}
+function mountWorkspaceShares() {
+  if (!sharedSections[view] || workspaceOffline?.limited || (view==='Projects' && $('.project-summary'))) return;
+  const target=document.createElement('section');
+  target.id='workspace-shares';
+  target.className='workspace-shares';
+  if (view==='Notes') $('[data-document-list-pane]')?.append(target);
+  else if (view==='Today' && !showAllTasks) $('.today-grid>div')?.append(target);
+  else if (view==='Tables') $('#content').prepend(target);
+  else $('#content').append(target);
+  refreshWorkspaceShares();
+}
 function receivedSharesView(empty) {
   const groups=receivedGroups();
   if (!groups.length) return '<p class="empty">'+empty+'</p>';
@@ -2377,8 +2481,8 @@ function receivedShareCards(groups) {
   const card=rows=>{
     const [share]=rows;
     const type=label[share.type] || 'Table';
-    const icon=({module:'University',semester:'University',project:'Projects',note:'Notes',table:'Tables'})[share.type] || 'sharing';
-    const kind=shareBundleTypes.has(share.type)?'bundle':share.type;
+    const icon=shareIcon(share.type);
+    const kind=previewKind(share.type);
     const preview=['bundle','note','table'].includes(kind);
     const controls='<div class="shared-card-actions">'+(preview?
       '<button type="button" class="small" data-open-shared="'+share.share_id+'" data-share-kind="'+kind+
@@ -2387,8 +2491,7 @@ function receivedShareCards(groups) {
       '" data-copy-review="'+String(['module','semester'].includes(share.type))+
       '" aria-label="Copy '+escape(share.title)+' to my workspace">Copy to my workspace</button></div>';
     return '<article class="shared-card"><div class="shared-card-heading"><span class="card-icon">'+deskIcon(icon)+'</span>'+
-      '<div><h4>'+escape(share.title)+'</h4><small>'+type+(kind==='bundle'?' bundle':'')+' · '+(share.permission==='editor'?'Can edit':'Can view')+
-      '</small></div></div>'+(!preview?'<div class="shared-card-entries">'+rows.filter(row=>row.child_id).map(sharedItem).join('')+'</div>':'')+
+      '<div class="shared-caption"><h4>'+escape(share.title)+'</h4><small>'+type+'</small></div>'+permissionBadge(share.permission)+'</div>'+(!preview?'<div class="shared-card-entries">'+rows.filter(row=>row.child_id).map(sharedItem).join('')+'</div>':'')+
       controls+'</article>';
   };
   return [...bySender.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(group=>'<section class="shared-sender">'+
@@ -2509,11 +2612,20 @@ async function loadSharing() {
   if (shareLoading) return shareLoading;
   shareLoading=(async()=>{
     try {
+      const workspace=inboxWorkspace;
       const incoming=await api('/sharing');
+      if (!ready || workspace!==inboxWorkspace) return;
       const changed=Boolean(sharingError) || JSON.stringify(incoming)!==JSON.stringify(shareData);
       shareData=incoming;
       sharingError='';
       updateInbox();
+      if (changed) refreshWorkspaceShares();
+      if (changed && sharedPreview && $('#shared-preview').open) {
+        const previous=sharedPreview;
+        const row=incoming.incoming.find(item=>item.share_id===previous.id);
+        if (!row) $('#shared-preview').close();
+        else if (row.permission!==previous.permission || previous.kind==='entry') void refreshSharedPreview();
+      }
       if (view==='Sharing' && changed) {
         render();
         notice.textContent='';
@@ -2547,6 +2659,12 @@ document.addEventListener('input',event=>{
   const input=event.target;
   const form=input.closest('#share-form');
   if (!form) return;
+  if (input.name==='recipient') {
+    const manual=input.value==='manual';
+    form.querySelector('.typed-recipient').hidden=!manual;
+    shareDraft.email=form.elements.email.value=manual?'':input.value;
+    if (manual) form.elements.email.focus();
+  }
   if (input.name==='email') shareDraft.email=input.value;
   if (input.name==='permission') shareDraft.permission=input.value;
   if (input.name==='sectionSearch') shareDraft.search=input.value;
@@ -2580,7 +2698,7 @@ document.addEventListener('submit',async event=>{
       body:JSON.stringify({
         ids:[...shareDraft.ids].filter(key=>!key.startsWith('table:')),
         tableIds:[...shareDraft.ids].filter(key=>key.startsWith('table:')).map(key=>key.slice(6)),
-        email:form.elements.email.value,permission:form.elements.permission.value
+        email:form.elements.recipient && form.elements.recipient.value!=='manual'?form.elements.recipient.value:form.elements.email.value,permission:form.elements.permission.value
       })
     });
     chooseSectionsForSharing();
@@ -2661,14 +2779,15 @@ function sharedBundleMarkup({root,items,permission,details},shareId) {
     const phaseIds=new Set(phases.map(phase=>phase.id));
     const loose=tasks.filter(item=>!phaseIds.has(dataFor(item).phase));
     const done=tasks.filter(item=>item.format==='done').length;
-    return '<p class="hint">'+done+' of '+tasks.length+' tasks done</p>'+
+    return '<div class="shared-progress"><progress aria-label="Project progress" value="'+done+'" max="'+Math.max(1,tasks.length)+'"></progress>'+
+      '<small>'+done+' of '+tasks.length+' tasks done</small></div>'+
       phases.map(phase=>'<div class="shared-bundle-phase"><h4>'+escape(phase.title)+'</h4>'+
         (entries(tasks.filter(item=>dataFor(item).phase===phase.id)) || '<p class="hint">No tasks yet.</p>')+'</div>').join('')+
       section(phases.length?'Tasks outside phases':'Tasks',entries(loose))+
       section('Linked notes',entries(notes));
   };
-  const access='<p class="shared-bundle-access">'+(permission==='editor'?'Can edit shared entries':'Can view')+'</p>';
-  if (root.type==='project') return access+projectBody(root);
+
+  if (root.type==='project') return projectBody(root);
   const groups=[
     ['Assignments',['assignment']],['Assessments',['assessment']],['Classes',['class']],
     ['Study plan',['study','revision']]
@@ -2686,10 +2805,10 @@ function sharedBundleMarkup({root,items,permission,details},shareId) {
       section('Linked projects',projects.map(project=>'<div class="shared-bundle-phase"><h4>'+escape(project.title)+'</h4>'+
         projectBody(project)+'</div>').join(''));
   };
-  if (root.type==='module') return access+moduleBody(root,items)+
+  if (root.type==='module') return moduleBody(root,items)+
     (items.length?'':'<p class="empty">This module has no linked items yet.</p>');
   const modules=items.filter(item=>item.type==='module');
-  return access+(details?'':'<p class="hint">This share contains the module list.</p>')+
+  return (details?'':'<p class="hint">This share contains the module list.</p>')+
     (modules.length?modules.map(module=>'<details class="shared-bundle-note"><summary>'+escape(module.title)+'</summary>'+
       moduleBody(module,items.filter(item=>item.parent===module.id))+'</details>').join(''):
       '<p class="empty">This semester has no modules yet.</p>');
@@ -2710,14 +2829,14 @@ function sharedTableMarkup(data) {
     table(['Name',...data.columns.map(column=>column.title)],rows,data.title);
 }
 function openSharedPreview(id,kind) {
-  if (!['note','table','bundle'].includes(kind) || workspaceOffline?.limited) return;
+  if (!['note','table','bundle','entry'].includes(kind) || workspaceOffline?.limited) return;
   const dialog=$('#shared-preview');
   const title=$('#shared-preview-title');
   const content=$('#shared-preview-content');
   const editButton=$('#shared-preview-edit');
   const current={id,kind};
   sharedPreview=current;
-  title.textContent={note:'Shared note',table:'Shared table',bundle:'Shared bundle'}[kind];
+  title.textContent={note:'Shared note',table:'Shared table',bundle:'Shared bundle',entry:'Shared item'}[kind];
   content.innerHTML='<p class="hint" role="status">Loading…</p>';
   editButton.hidden=true;
   dialog.showModal();
@@ -2728,21 +2847,31 @@ async function refreshSharedPreview() {
   const dialog=$('#shared-preview');
   if (!current || !dialog.open) return;
   const {id,kind}=current;
+  const requestId=current.requestId=Symbol();
   const title=$('#shared-preview-title');
   const content=$('#shared-preview-content');
   const editButton=$('#shared-preview-edit');
   try {
-    const data=await api('/shared-'+kind+'?id='+encodeURIComponent(id));
-    if (sharedPreview!==current || !dialog.open) return;
+    const share=shareData?.incoming.find(item=>item.share_id===id);
+    const data=kind==='entry'?share:await api('/shared-'+kind+'?id='+encodeURIComponent(id));
+    if (sharedPreview!==current || current.requestId!==requestId || !dialog.open) return;
+    if (!data) throw Error('This item is no longer shared with you.');
+    current.permission=data.permission || 'viewer';
     title.textContent=data.root?.title || data.title;
     current.data=data;
     if (kind==='note') {
       content.innerHTML='<div class="document-read">'+sharedNoteBody(data.body)+'</div>';
       editButton.hidden=data.permission!=='editor';
-    } else content.innerHTML=kind==='bundle'?sharedBundleMarkup(data,id):sharedTableMarkup(data);
+    } else if (kind==='entry') content.innerHTML=sharedItem(data);
+    else content.innerHTML=kind==='bundle'?sharedBundleMarkup(data,id):sharedTableMarkup(data);
+    const type=data.root?.type || share?.type || kind;
+    const sender=share?senderLabel(share):'Shared with me';
+    content.insertAdjacentHTML('afterbegin','<div class="shared-byline"><span class="card-icon">'+deskIcon(shareIcon(type))+
+      '</span><span class="shared-caption"><strong>'+escape(sender)+'</strong><small>'+escape(label[type] || 'Table')+
+      '</small></span>'+permissionBadge(current.permission)+'</div>');
     workspaceOffline?.updateControls();
   } catch(error) {
-    if (sharedPreview===current && dialog.open) {
+    if (sharedPreview===current && current.requestId===requestId && dialog.open) {
       current.data=null;
       editButton.hidden=true;
       content.textContent=error.message;
@@ -2759,7 +2888,6 @@ document.getElementById('shared-preview-edit').addEventListener('click',()=>{
   const note=sharedPreview?.data;
   if (!note || note.permission!=='editor' || workspaceOffline?.limited) return;
   const {id}=sharedPreview;
-  $('#shared-preview').close();
   editSharedNotePreview(note,id);
 });
 function editSharedNotePreview(note,shareId) {
@@ -3804,7 +3932,10 @@ function applyDeskLink(link) {
       moduleDetails(module.id,item?.parent===module.id?item.id:'');
     };
   }
-  if (view==='Sharing' && link.share) return ()=>openSharedPreview(link.share,link.kind);
+  if (view==='Sharing' && link.share) return async ()=>{
+    await loadSharing();
+    if (view==='Sharing' && !document.querySelector('dialog[open]')) openSharedPreview(link.share,link.kind);
+  };
 }
 
 function focusCalendarToday() {
@@ -4726,6 +4857,7 @@ function render() {
     : displays[view]();
   $('#content').setAttribute('aria-busy','false');
   if (['Notes','Diary'].includes(view)) initializeDocumentEditor();
+  if (!unavailable && !missingSnapshot) mountWorkspaceShares();
   if (view==='Sharing') refreshShareChoices($('#share-form'));
   workspaceOffline?.updateControls();
   refreshDeskHistory();
@@ -4846,6 +4978,8 @@ function edit(record) {
   const kind=record.type==='assessment'?assessmentFormat(record):'';
   $('#form-title').textContent=record.mode==='settings'?'Weekly assignment and grades':record.mode==='rename'?'Rename module':
     (record.id?'Edit ':'Add ')+(kind==='MAP'?'final exam':label[record.type].toLowerCase());
+  const source=record.share_id && shareData?.incoming.find(item=>item.share_id===record.share_id);
+  if (source) $('#form-title').textContent='Edit shared '+label[record.type].toLowerCase();
   $('#form-error').textContent='';
   $('#cancel').textContent=openModuleId?'Back to module':$('#quick-dialog').open?'Back to Quick add':$('#desk-settings').open?'Back to settings':'Cancel';
   const nameMarkup=record.mode==='settings'?'<label class="locked-name">Name<input type="text" value="'+escape(record.title)+'" disabled></label>':
@@ -4854,7 +4988,8 @@ function edit(record) {
       '<label>Semester name<input name="title" maxlength="180" required placeholder="Winter 2026/27" aria-describedby="semester-format" value="'+
       escape(record.title)+'"></label><p class="hint" id="semester-format">Try Summer 2026 or Winter 2026/27. Numbers follow start dates.</p>':
       field('title','Name',record.title,'text',true);
-  $('#fields').innerHTML=record.mode==='rename'?nameMarkup:nameMarkup
+  $('#fields').innerHTML=record.mode==='rename'?nameMarkup:
+    (source?'<p class="shared-edit-context">Changes will be saved to '+escape(senderLabel(source))+'’s original.</p>':'')+nameMarkup
     +(record.shared_title && record.shared_title!==record.title ? '<p class="hint">'+escape(record.shared_title)+'</p>' : '')
     +(record.type==='module' && !record.parent?select('parent','Semester','',
       [['','Choose a semester'],...semesterChoices().map(({term,label})=>[term.id,label])],true):'')
@@ -5229,6 +5364,7 @@ $('#content').addEventListener('input',event=>{
   noteQuery=event.target.value;
   const notes=filteredNotes();
   $('#note-results').innerHTML=documentPicker(notes);
+  refreshWorkspaceShares();
   $('#note-count').textContent=notes.length+' '+(notes.length===1?'note':'notes');
   $('.document-workspace').dataset.documentDetail=String(documentDetail && Boolean(notes.length));
   captureDocumentDraft(undefined,false);
@@ -6253,6 +6389,24 @@ let dashboardReminder=null;
 let dashboardReminderLoad;
 let accountSignups=[];
 let accountSignupLoad;
+const visibleSignups=new Set();
+let savingReceipts=false;
+async function saveRegistrationReceipts() {
+  if (!siteAdmin || savingReceipts || workspaceOffline?.limited || $('#inbox-dialog').open) return;
+  const ids=accountSignups.filter(item=>inboxSeen.has('signup:'+item.id)).map(item=>item.id);
+  if (!ids.length) return;
+  savingReceipts=true;
+  try {
+    await api('/account-signups',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})});
+    accountSignups=accountSignups.filter(item=>!ids.includes(item.id));
+  } catch {
+    // The local read marker survives a disconnect. The next refresh retries.
+  } finally { savingReceipts=false; }
+}
+$('#inbox-dialog').addEventListener('close',()=>{
+  visibleSignups.clear();
+  void saveRegistrationReceipts();
+});
 
 function initializeInbox(workspace='') {
   if (inboxWorkspace===workspace) return;
@@ -6260,6 +6414,7 @@ function initializeInbox(workspace='') {
   inboxSeen.clear();
   dashboardReminder=null;
   accountSignups=[];
+  visibleSignups.clear();
   syncNotice=readTableDisplay('inbox-sync');
   if (!workspace) return;
   const seen=readTableDisplay('inbox-seen');
@@ -6280,6 +6435,8 @@ function inboxItems() {
   }
   if (siteAdmin) {
     for (const signup of accountSignups) {
+      if (inboxSeen.has('signup:'+signup.id) && !visibleSignups.has(signup.id)) continue;
+      if ($('#inbox-dialog').open) visibleSignups.add(signup.id);
       const time=new Date(signup.signedInAt*1000);
       items.push({id:'signup:'+signup.id,kind:'signup',icon:'account',title:'New account',
         detail:signup.email+' · '+shortDay(dateKey(time))+' at '+berlinClock.format(time)+' Berlin time'});
@@ -6364,8 +6521,8 @@ function updateInbox() {
   if (!dialog.open) return;
   const offline=Boolean(workspaceOffline?.limited);
   const content=items.map(({kind,target,icon,title,detail})=>kind==='supabase'?supabaseReminderCard(offline):
-    kind==='signup'?'<div class="inbox-row inbox-signup">'+deskIcon(icon)+'<span><strong>'+escape(title)+'</strong><small>'+
-      escape(detail)+'</small></span></div>':
+    kind==='signup'?(document.body.hasAttribute('data-demo')?'<div class="inbox-row inbox-signup">':'<a class="inbox-row inbox-signup" href="/access#accounts">')+deskIcon(icon)+'<span><strong>'+escape(title)+'</strong><small>'+
+      escape(detail)+'</small></span>'+(document.body.hasAttribute('data-demo')?'</div>':'</a>'):
     '<button type="button" class="inbox-row" data-inbox-action="'+kind+'"'+(target?' data-inbox-target="'+escape(target)+'"':'')+
     (offline && kind!=='sync'?' disabled data-disabled-reason="Reconnect to open this item."':'')+'>'+deskIcon(icon)+
     '<span><strong>'+escape(title)+'</strong><small>'+escape(detail)+'</small></span>'+deskIcon('chevron')+'</button>').join('') ||
@@ -6398,6 +6555,7 @@ function refreshInbox() {
         if (siteAdmin && inboxWorkspace===workspace) {
           accountSignups=signups;
           updateInbox();
+          void saveRegistrationReceipts();
         }
       }).catch(()=>{}).finally(()=>{accountSignupLoad=undefined;});
     }
@@ -6418,7 +6576,7 @@ $('#inbox-dialog').addEventListener('click',event=>{
   if (action==='sharing') {
     const share=shareData?.incoming?.find(item=>item.share_id===button.dataset.inboxTarget);
     changeDeskScreen(()=>{sharingTab='received';view='Sharing';});
-    if (share) openSharedPreview(share.share_id,shareBundleTypes.has(share.type)?'bundle':share.type);
+    if (share) openSharedPreview(share.share_id,previewKind(share.type));
   }
   if (!action) openWorkspaceTools('calendar');
 });
@@ -6520,11 +6678,13 @@ function sampleShares() {
   const note=demoId(91), project=demoId(92), phase=demoId(94);
   const incoming=[
     {share_id:demoId(81),sender_id:demoId(83),sender_name:'Maya Chen',type:'note',title:'Exam review outline',permission:'viewer'},
+    {share_id:demoId(85),sender_id:demoId(84),sender_name:'Alex Rivera',type:'note',title:demoData.sharedNote?.title || 'Lab planning',permission:'editor'},
     {share_id:demoId(82),sender_id:demoId(84),sender_name:'Alex Rivera',type:'project',title:'Accessibility Review',permission:'viewer'}
   ];
   return {
     incoming,
     previews:{
+      [demoId(85)]:demoData.sharedNote || {id:demoId(86),title:'Lab planning',body:JSON.stringify([{tag:'p',children:['Choose a dataset and review our lab results together.']}]),permission:'editor'},
       [demoId(81)]:{id:note,title:incoming[0].title,body:JSON.stringify([{tag:'p',children:['Review the core vocabulary, then solve one past-paper question without notes.']}]),permission:'viewer'},
       [demoId(82)]:{
         root:{id:project,type:'project',title:incoming[1].title,body:JSON.stringify({phases:[{id:phase,title:'Audit'}]})},
@@ -6545,7 +6705,7 @@ function readDemoWorkspace() {
 
 const demoData=readDemoWorkspace();
 const demoInbox=sampleShares();
-const demoSignups=[{id:demoId(95),email:'maya.chen@example.com',signedInAt:Math.floor(Date.now()/1000)-3600}];
+let demoSignups=[{id:demoId(95),email:'maya.chen@example.com',signedInAt:Math.floor(Date.now()/1000)-3600}];
 let demoResetting=false;
 const demoStorageButton=$('#sync-indicator');
 function showDemoStorage(saved) {
@@ -6704,7 +6864,7 @@ function readDemoRoute(path,id) {
     case '/custom-data':
       return demoData.table;
     case '/sharing':
-      return {recipients:demoSignups.map(account=>account.email),incoming:demoInbox.incoming,outgoing:[],tables:demoData.table.tables};
+      return {recipients:['alex.rivera@example.com','maya.chen@example.com'],incoming:demoInbox.incoming,outgoing:[],tables:demoData.table.tables};
     case '/shared-note':
     case '/shared-bundle':
       return demoInbox.previews[id];
@@ -6721,6 +6881,18 @@ function updateDemoRoute(method,path,query,input) {
   }
   if (method!=='PUT') return;
   switch (path) {
+    case '/shared-item': {
+      const note=demoInbox.previews[input.share_id];
+      if (!note || note.permission!=='editor' || note.id!==input.id || input.type!=='note') throw Error('This item is view only.');
+      note.title=input.title.trim();
+      note.body=input.body;
+      demoData.sharedNote=note;
+      demoInbox.incoming.find(item=>item.share_id===input.share_id).title=note.title;
+      break;
+    }
+    case '/account-signups':
+      demoSignups=demoSignups.filter(item=>!input.ids.includes(item.id));
+      break;
     case '/record':
       writeDemoRecord(input);
       break;

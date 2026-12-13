@@ -91,11 +91,13 @@ function sampleShares() {
   const note=demoId(91), project=demoId(92), phase=demoId(94);
   const incoming=[
     {share_id:demoId(81),sender_id:demoId(83),sender_name:'Maya Chen',type:'note',title:'Exam review outline',permission:'viewer'},
+    {share_id:demoId(85),sender_id:demoId(84),sender_name:'Alex Rivera',type:'note',title:demoData.sharedNote?.title || 'Lab planning',permission:'editor'},
     {share_id:demoId(82),sender_id:demoId(84),sender_name:'Alex Rivera',type:'project',title:'Accessibility Review',permission:'viewer'}
   ];
   return {
     incoming,
     previews:{
+      [demoId(85)]:demoData.sharedNote || {id:demoId(86),title:'Lab planning',body:JSON.stringify([{tag:'p',children:['Choose a dataset and review our lab results together.']}]),permission:'editor'},
       [demoId(81)]:{id:note,title:incoming[0].title,body:JSON.stringify([{tag:'p',children:['Review the core vocabulary, then solve one past-paper question without notes.']}]),permission:'viewer'},
       [demoId(82)]:{
         root:{id:project,type:'project',title:incoming[1].title,body:JSON.stringify({phases:[{id:phase,title:'Audit'}]})},

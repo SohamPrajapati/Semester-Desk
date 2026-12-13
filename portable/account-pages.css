@@ -79,3 +79,11 @@ body{margin:0;color:var(--ink);background:var(--canvas);font:1rem/1.5 "DM Sans",
 #invite-message-preview summary::-webkit-details-marker{display:none}
 #invite-message-preview summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(-45deg)}
 #invite-message-preview[open] summary::after{transform:rotate(45deg)}
+
+#accounts .account-history{flex:1 1 190px;overflow-wrap:anywhere;min-width:0}
+#accounts .portal-list li{gap:10px;padding-block:14px}
+.registration-state{border-radius:8px;padding:4px 9px;font-size:.78rem;font-weight:650;color:var(--soft);background:var(--canvas)}
+.registration-state[data-registered=true]{background:var(--tint);color:var(--accent)}
+.past-accounts{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.past-accounts summary{cursor:pointer;color:var(--accent);font-weight:650}
+#accounts .remove{font-size:.8125rem;min-height:36px}

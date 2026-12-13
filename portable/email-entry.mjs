@@ -62,6 +62,52 @@ const accessMessages = {
   refresh:'Please submit the form again from this page.',
   'link-revoked':'The invitation link was revoked.'
 };
+// A legacy account may only have an address on its passkey or session.
+const accountDirectorySQL=`WITH addresses(workspace_id,email) AS (
+  SELECT workspace_id,email FROM site_account_signups
+  UNION SELECT user_id,email FROM email_sessions
+  UNION SELECT workspace_id,email FROM desk_passkeys
+  UNION SELECT workspace_id,email FROM invited_account_email
+), registered AS (
+  SELECT COALESCE(changed.email,addresses.email) AS email,MIN(signup.signed_in_at) AS joined,
+    MIN(keys.created_at) AS first_key
+  FROM addresses
+  LEFT JOIN invited_account_email changed USING(workspace_id)
+  LEFT JOIN site_account_signups signup USING(workspace_id)
+  LEFT JOIN desk_passkeys keys USING(workspace_id)
+  WHERE addresses.workspace_id<>? AND COALESCE(changed.email,addresses.email) IS NOT NULL
+  GROUP BY COALESCE(changed.email,addresses.email)
+)`;
+async function invitedAccounts(env,adminId) {
+  const {results}=await env.DB.prepare(accountDirectorySQL+`
+    SELECT invite.email,invite.added_at,registered.email IS NOT NULL AS active,joined,first_key
+    FROM email_invites invite LEFT JOIN registered USING(email)
+    ORDER BY active DESC,joined DESC,invite.email`).bind(adminId).all();
+  return results;
+}
+function accessDate(seconds) {
+  return new Date(seconds*1000).toLocaleDateString('en-GB',{timeZone:'Europe/Berlin',dateStyle:'medium'});
+}
+async function registrationInbox(request,url,env,identity) {
+  if (!inviteAdmin(env,identity)) return fail('This inbox is available to the site admin.',403);
+  if (request.method==='PUT') {
+    if (request.headers.get('Origin')!==url.origin) return fail('Open Semester Desk directly and try again.',403);
+    const data=await request.json().catch(()=>null);
+    if (!Array.isArray(data?.ids) || data.ids.length>50 || !data.ids.every(id=>typeof id==='string' && idPattern.test(id)))
+      return fail('Choose valid notifications.');
+    await env.DB.prepare(`INSERT OR IGNORE INTO registration_receipts(workspace_id)
+      SELECT workspace_id FROM site_account_signups WHERE signed_in_at IS NOT NULL
+      AND workspace_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(data.ids)).run();
+    return json({ok:true});
+  }
+  if (request.method!=='GET') return fail('Method unavailable.',405);
+  const {results}=await env.DB.prepare(`SELECT signup.workspace_id AS id,COALESCE(changed.email,signup.email) AS email,signup.signed_in_at AS signedInAt
+    FROM site_account_signups signup LEFT JOIN registration_receipts receipt USING(workspace_id)
+    LEFT JOIN invited_account_email changed USING(workspace_id)
+    WHERE signup.signed_in_at IS NOT NULL AND receipt.workspace_id IS NULL
+    ORDER BY signup.signed_in_at DESC,signup.workspace_id LIMIT 50`).all();
+  return json({signups:results});
+}
 async function manageSiteAccess(request,url,env,identity) {
   if (!inviteAdmin(env,identity)) return fail('Only the site owner can manage invitations.',403);
   const configured=await loginAddresses(env);
@@ -98,13 +144,23 @@ async function manageSiteAccess(request,url,env,identity) {
     return new Response(null,{status:303,headers:{...accessHeaders,Location:'/access?result='+result}});
   }
   if (request.method!=='GET') return fail('Method unavailable.',405);
-  const {results}=await env.DB.prepare('SELECT email FROM email_invites ORDER BY email').all();
+  const accounts=await invitedAccounts(env,identity.id);
+  const registered=accounts.filter(row=>row.active).length;
   const tokenField='<input type="hidden" name="access_token" value="'+accessToken+'">';
-  const details=results.map(({email})=>{
+  const details=accounts.map(({email,active,joined,added_at,first_key})=>{
     const safe=escapeAccessHTML(email);
-    return '<li><span>'+safe+'</span><form class="portal-inline-form" method="post" action="/access">'+tokenField+'<input type="hidden" name="email" value="'+safe+'">'
+    const history=joined?'First sign-in · '+accessDate(joined):
+      active?'Registration date unavailable'+(first_key?' · First passkey '+accessDate(first_key):''):'Awaiting first sign-in';
+    return '<li><div class="account-history"><strong>'+safe+'</strong><small>'+history+'</small><small>Invited · '+accessDate(added_at)+'</small></div>'+
+      '<span class="registration-state" data-registered="'+Boolean(active)+'">'+(active?'Registered':'Invited')+'</span>'+
+      '<form class="portal-inline-form" method="post" action="/access">'+tokenField+'<input type="hidden" name="email" value="'+safe+'">'
       +'<button type="submit" class="remove" name="action" value="remove">Remove access</button></form></li>';
   }).join('');
+  const former=await env.DB.prepare(accountDirectorySQL+`
+    SELECT email,joined FROM registered WHERE NOT EXISTS (SELECT 1 FROM email_invites WHERE email=registered.email)
+    ORDER BY joined DESC,email`).bind(identity.id).all();
+  const past=former.results.map(row=>'<li><span>'+escapeAccessHTML(row.email)+'<small>'+
+    (row.joined?'First sign-in · '+accessDate(row.joined):'Registration date unavailable')+'</small></span></li>').join('');
   const result=url.searchParams.get('result');
   const message=Object.hasOwn(accessMessages,result) ? accessMessages[result] : '';
   const links=await siteInviteControls(request,url,env,identity,tokenField);
@@ -113,9 +169,11 @@ async function manageSiteAccess(request,url,env,identity) {
   <p>Add their email, then send them your Semester Desk link. Use Sharing to grant access to specific projects or modules.</p>
   <form method="post" action="/access">${tokenField}<label>Email address<input type="email" name="email" required maxlength="254" autocomplete="off"></label>
   <button type="submit" name="action" value="add">Allow access</button></form></section>
-  <section class="portal-card"><h2>Invited addresses</h2>
+  <section id="accounts" class="portal-card"><h2>Invited addresses</h2>
+  <p>${registered} registered · ${accounts.length-registered} pending</p>
   ${details?'<ul class="portal-list">'+details+'</ul>':'<p>No friends have been added.</p>'}
-  <p>Removing site access signs the person out and blocks future sign-ins. Their saved records are kept.</p></section>`;
+  <p>Removing site access signs the person out and blocks future sign-ins. Their saved records are kept.</p>
+  ${past?'<details class="past-accounts"><summary>Past accounts ('+former.results.length+')</summary><ul class="portal-list">'+past+'</ul></details>':''}</section>`;
   const headers=new Headers({...accessHeaders,'Content-Type':'text/html; charset=utf-8'});
   if (links.clearToken) headers.append('Set-Cookie',newSiteLinkCookie+'='+cookieOptions+'; Max-Age=0');
   return new Response(accountLayout('Site access','Manage who can open Semester Desk.',content,{theme:await accountTheme(env,identity)}),{headers});
@@ -362,26 +420,11 @@ export default {
       if (url.pathname.startsWith('/auth/')) return await authRequest(request,url,env);
       const identity=await identityFor(request,env);
       if (identity && request.method==='GET' && url.pathname==='/api/workspace/sharing' && inviteAdmin(env,identity)) {
-        const {results}=await env.DB.prepare(`WITH accounts(workspace_id,email) AS (
-          SELECT workspace_id,email FROM site_account_signups
-          UNION SELECT user_id,email FROM email_sessions
-          UNION SELECT workspace_id,email FROM desk_passkeys
-          UNION SELECT workspace_id,email FROM invited_account_email
-        )
-        SELECT DISTINCT invite.email FROM accounts
-        LEFT JOIN invited_account_email current ON current.workspace_id=accounts.workspace_id
-        JOIN email_invites invite ON invite.email=COALESCE(current.email,accounts.email)
-        WHERE accounts.workspace_id<>? AND invite.email<>? ORDER BY invite.email`)
-          .bind(identity.id,identity.email).all();
-        return await handleSharing(request,url,env.DB,identity.id,identity.email,results.map(row=>row.email));
+        const accounts=await invitedAccounts(env,identity.id);
+        const recipients=accounts.filter(row=>row.active && row.email!==identity.email).map(row=>row.email).sort();
+        return await handleSharing(request,url,env.DB,identity.id,identity.email,recipients);
       }
-      if (identity && url.pathname==='/api/workspace/account-signups') {
-        if (!inviteAdmin(env,identity)) return fail('This inbox is available to the site admin.',403);
-        if (request.method!=='GET') return fail('Method unavailable.',405);
-        const {results}=await env.DB.prepare(`SELECT workspace_id AS id,email,signed_in_at AS signedInAt
-          FROM site_account_signups WHERE signed_in_at IS NOT NULL ORDER BY signed_in_at DESC,workspace_id LIMIT 50`).all();
-        return json({signups:results});
-      }
+      if (identity && url.pathname==='/api/workspace/account-signups') return await registrationInbox(request,url,env,identity);
       if (identity && url.pathname==='/api/workspace/supabase-reminder') return await supabaseReminderAPI(request,env,identity);
       if (identity && request.method==='GET' && url.pathname==='/offline-shell') {
         return new Response(appPage.replace('data-workspace=""','data-cached-shell'),{

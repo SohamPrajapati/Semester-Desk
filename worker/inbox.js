@@ -6,6 +6,24 @@ let dashboardReminder=null;
 let dashboardReminderLoad;
 let accountSignups=[];
 let accountSignupLoad;
+const visibleSignups=new Set();
+let savingReceipts=false;
+async function saveRegistrationReceipts() {
+  if (!siteAdmin || savingReceipts || workspaceOffline?.limited || $('#inbox-dialog').open) return;
+  const ids=accountSignups.filter(item=>inboxSeen.has('signup:'+item.id)).map(item=>item.id);
+  if (!ids.length) return;
+  savingReceipts=true;
+  try {
+    await api('/account-signups',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})});
+    accountSignups=accountSignups.filter(item=>!ids.includes(item.id));
+  } catch {
+    // The local read marker survives a disconnect. The next refresh retries.
+  } finally { savingReceipts=false; }
+}
+$('#inbox-dialog').addEventListener('close',()=>{
+  visibleSignups.clear();
+  void saveRegistrationReceipts();
+});
 
 function initializeInbox(workspace='') {
   if (inboxWorkspace===workspace) return;
@@ -13,6 +31,7 @@ function initializeInbox(workspace='') {
   inboxSeen.clear();
   dashboardReminder=null;
   accountSignups=[];
+  visibleSignups.clear();
   syncNotice=readTableDisplay('inbox-sync');
   if (!workspace) return;
   const seen=readTableDisplay('inbox-seen');
@@ -33,6 +52,8 @@ function inboxItems() {
   }
   if (siteAdmin) {
     for (const signup of accountSignups) {
+      if (inboxSeen.has('signup:'+signup.id) && !visibleSignups.has(signup.id)) continue;
+      if ($('#inbox-dialog').open) visibleSignups.add(signup.id);
       const time=new Date(signup.signedInAt*1000);
       items.push({id:'signup:'+signup.id,kind:'signup',icon:'account',title:'New account',
         detail:signup.email+' · '+shortDay(dateKey(time))+' at '+berlinClock.format(time)+' Berlin time'});
@@ -117,8 +138,8 @@ function updateInbox() {
   if (!dialog.open) return;
   const offline=Boolean(workspaceOffline?.limited);
   const content=items.map(({kind,target,icon,title,detail})=>kind==='supabase'?supabaseReminderCard(offline):
-    kind==='signup'?'<div class="inbox-row inbox-signup">'+deskIcon(icon)+'<span><strong>'+escape(title)+'</strong><small>'+
-      escape(detail)+'</small></span></div>':
+    kind==='signup'?(document.body.hasAttribute('data-demo')?'<div class="inbox-row inbox-signup">':'<a class="inbox-row inbox-signup" href="/access#accounts">')+deskIcon(icon)+'<span><strong>'+escape(title)+'</strong><small>'+
+      escape(detail)+'</small></span>'+(document.body.hasAttribute('data-demo')?'</div>':'</a>'):
     '<button type="button" class="inbox-row" data-inbox-action="'+kind+'"'+(target?' data-inbox-target="'+escape(target)+'"':'')+
     (offline && kind!=='sync'?' disabled data-disabled-reason="Reconnect to open this item."':'')+'>'+deskIcon(icon)+
     '<span><strong>'+escape(title)+'</strong><small>'+escape(detail)+'</small></span>'+deskIcon('chevron')+'</button>').join('') ||
@@ -151,6 +172,7 @@ function refreshInbox() {
         if (siteAdmin && inboxWorkspace===workspace) {
           accountSignups=signups;
           updateInbox();
+          void saveRegistrationReceipts();
         }
       }).catch(()=>{}).finally(()=>{accountSignupLoad=undefined;});
     }
@@ -171,7 +193,7 @@ $('#inbox-dialog').addEventListener('click',event=>{
   if (action==='sharing') {
     const share=shareData?.incoming?.find(item=>item.share_id===button.dataset.inboxTarget);
     changeDeskScreen(()=>{sharingTab='received';view='Sharing';});
-    if (share) openSharedPreview(share.share_id,shareBundleTypes.has(share.type)?'bundle':share.type);
+    if (share) openSharedPreview(share.share_id,previewKind(share.type));
   }
   if (!action) openWorkspaceTools('calendar');
 });

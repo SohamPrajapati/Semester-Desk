@@ -8,7 +8,7 @@ function readDemoWorkspace() {
 
 const demoData=readDemoWorkspace();
 const demoInbox=sampleShares();
-const demoSignups=[{id:demoId(95),email:'maya.chen@example.com',signedInAt:Math.floor(Date.now()/1000)-3600}];
+let demoSignups=[{id:demoId(95),email:'maya.chen@example.com',signedInAt:Math.floor(Date.now()/1000)-3600}];
 let demoResetting=false;
 const demoStorageButton=$('#sync-indicator');
 function showDemoStorage(saved) {
@@ -167,7 +167,7 @@ function readDemoRoute(path,id) {
     case '/custom-data':
       return demoData.table;
     case '/sharing':
-      return {recipients:demoSignups.map(account=>account.email),incoming:demoInbox.incoming,outgoing:[],tables:demoData.table.tables};
+      return {recipients:['alex.rivera@example.com','maya.chen@example.com'],incoming:demoInbox.incoming,outgoing:[],tables:demoData.table.tables};
     case '/shared-note':
     case '/shared-bundle':
       return demoInbox.previews[id];
@@ -184,6 +184,18 @@ function updateDemoRoute(method,path,query,input) {
   }
   if (method!=='PUT') return;
   switch (path) {
+    case '/shared-item': {
+      const note=demoInbox.previews[input.share_id];
+      if (!note || note.permission!=='editor' || note.id!==input.id || input.type!=='note') throw Error('This item is view only.');
+      note.title=input.title.trim();
+      note.body=input.body;
+      demoData.sharedNote=note;
+      demoInbox.incoming.find(item=>item.share_id===input.share_id).title=note.title;
+      break;
+    }
+    case '/account-signups':
+      demoSignups=demoSignups.filter(item=>!input.ids.includes(item.id));
+      break;
     case '/record':
       writeDemoRecord(input);
       break;

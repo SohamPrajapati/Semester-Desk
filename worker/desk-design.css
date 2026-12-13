@@ -1051,3 +1051,55 @@ dialog::backdrop{background:rgb(17 21 32 / .45)}
 }
 .rich-body li[data-check-drop=before]{box-shadow:inset 0 2px var(--green)}
 .rich-body li[data-check-drop=after]{box-shadow:inset 0 -2px var(--green)}
+
+/* Shared work in the section where it belongs. */
+.workspace-shares{min-width:0;margin:16px 0}
+.workspace-shares>h3{display:flex;align-items:center;gap:7px;margin:0 0 9px;font-size:.925rem}
+.workspace-shares>h3 svg{color:var(--accent-ink)}
+.workspace-share-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,315px),1fr));gap:9px}
+.shared-launch,.shared-byline,.shared-card-heading{display:flex;align-items:center;gap:10px;min-width:0}
+.shared-launch,.shared-card,.shared-byline{
+  background:linear-gradient(115deg,color-mix(in srgb,var(--highlight) 34%,var(--paper)),var(--paper) 78%);
+  border:1px solid var(--line);border-radius:13px;color:var(--ink);padding:13px;box-shadow:var(--panel-shadow)
+}
+.shared-launch{width:100%;text-align:left}
+.shared-launch:is(:hover,:focus-visible){border-color:var(--green)}
+.shared-launch>svg{width:15px;flex:none;color:var(--muted)}
+.shared-caption{display:grid;min-width:0;gap:2px;flex:1;overflow-wrap:anywhere}
+.shared-caption strong,.shared-caption h4{font-size:.94rem;line-height:1.35}
+.shared-caption small{font-size:.8rem;color:var(--muted)}
+.share-permission{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:4px 8px;font-size:.72rem;
+  font-weight:650;border-radius:7px;color:var(--muted);background:var(--canvas);white-space:nowrap;flex:none
+}
+.share-permission[data-editable=true]{background:var(--done-bg);color:var(--done-ink)}
+.share-permission svg{width:13px;height:13px}
+[data-document-list-pane] .workspace-shares{padding-top:13px;border-top:1px solid var(--line);margin-bottom:0}
+[data-document-list-pane] .workspace-share-list{grid-template-columns:minmax(0,1fr)}
+[data-document-list-pane] .shared-launch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:10px}
+[data-document-list-pane] .shared-caption{grid-column:1/-1}
+[data-document-list-pane] .shared-launch .card-icon{display:none}
+[data-document-list-pane] .share-permission{justify-self:start}
+.shared-card-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,315px),1fr));gap:12px}
+.shared-card{gap:14px;padding:16px}
+.shared-card-actions{border-top:1px solid var(--line);padding-top:10px;justify-content:space-between}
+.shared-sender h3{font-size:.95rem;color:var(--ink);margin-bottom:10px}
+.shared-byline{margin:12px 0 16px;box-shadow:none}
+#shared-preview .document-read{line-height:1.7;overflow-wrap:anywhere}
+#shared-preview .section-head h2{flex:1}
+#shared-preview .section-head button{flex:none}
+.shared-edit-context{background:var(--highlight);color:var(--accent-ink);padding:9px 12px;border-radius:10px;font-size:.875rem;overflow-wrap:anywhere;margin-bottom:12px}
+.share-recipient>div,.share-recipient select{min-width:0;max-width:100%}
+.typed-recipient[hidden]{display:none}
+.shared-progress{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted)}
+.shared-progress progress{accent-color:var(--green);height:9px;min-width:90px;flex:1}
+.shared-bundle-phase,.shared-bundle-note{padding:12px 14px;border-radius:12px;background:var(--panel-soft)}
+.shared-bundle-phase h4{font-size:.96rem}
+.shared-bundle-phase .row{background:transparent}
+a.inbox-signup{text-decoration:none}
+a.inbox-signup:hover strong{text-decoration:underline}
+@media(max-width:420px){
+  .shared-launch,.shared-card,.shared-byline{padding:10px;gap:7px}
+  .shared-card-heading{gap:7px}
+  .shared-launch .card-icon,.shared-card-heading .card-icon,.shared-byline .card-icon{width:27px;height:27px}
+}

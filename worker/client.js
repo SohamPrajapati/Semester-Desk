@@ -719,6 +719,7 @@ function render() {
     : displays[view]();
   $('#content').setAttribute('aria-busy','false');
   if (['Notes','Diary'].includes(view)) initializeDocumentEditor();
+  if (!unavailable && !missingSnapshot) mountWorkspaceShares();
   if (view==='Sharing') refreshShareChoices($('#share-form'));
   workspaceOffline?.updateControls();
   refreshDeskHistory();
@@ -839,6 +840,8 @@ function edit(record) {
   const kind=record.type==='assessment'?assessmentFormat(record):'';
   $('#form-title').textContent=record.mode==='settings'?'Weekly assignment and grades':record.mode==='rename'?'Rename module':
     (record.id?'Edit ':'Add ')+(kind==='MAP'?'final exam':label[record.type].toLowerCase());
+  const source=record.share_id && shareData?.incoming.find(item=>item.share_id===record.share_id);
+  if (source) $('#form-title').textContent='Edit shared '+label[record.type].toLowerCase();
   $('#form-error').textContent='';
   $('#cancel').textContent=openModuleId?'Back to module':$('#quick-dialog').open?'Back to Quick add':$('#desk-settings').open?'Back to settings':'Cancel';
   const nameMarkup=record.mode==='settings'?'<label class="locked-name">Name<input type="text" value="'+escape(record.title)+'" disabled></label>':
@@ -847,7 +850,8 @@ function edit(record) {
       '<label>Semester name<input name="title" maxlength="180" required placeholder="Winter 2026/27" aria-describedby="semester-format" value="'+
       escape(record.title)+'"></label><p class="hint" id="semester-format">Try Summer 2026 or Winter 2026/27. Numbers follow start dates.</p>':
       field('title','Name',record.title,'text',true);
-  $('#fields').innerHTML=record.mode==='rename'?nameMarkup:nameMarkup
+  $('#fields').innerHTML=record.mode==='rename'?nameMarkup:
+    (source?'<p class="shared-edit-context">Changes will be saved to '+escape(senderLabel(source))+'’s original.</p>':'')+nameMarkup
     +(record.shared_title && record.shared_title!==record.title ? '<p class="hint">'+escape(record.shared_title)+'</p>' : '')
     +(record.type==='module' && !record.parent?select('parent','Semester','',
       [['','Choose a semester'],...semesterChoices().map(({term,label})=>[term.id,label])],true):'')
@@ -1222,6 +1226,7 @@ $('#content').addEventListener('input',event=>{
   noteQuery=event.target.value;
   const notes=filteredNotes();
   $('#note-results').innerHTML=documentPicker(notes);
+  refreshWorkspaceShares();
   $('#note-count').textContent=notes.length+' '+(notes.length===1?'note':'notes');
   $('.document-workspace').dataset.documentDetail=String(documentDetail && Boolean(notes.length));
   captureDocumentDraft(undefined,false);

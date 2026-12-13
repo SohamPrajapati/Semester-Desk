@@ -79,7 +79,10 @@ function applyDeskLink(link) {
       moduleDetails(module.id,item?.parent===module.id?item.id:'');
     };
   }
-  if (view==='Sharing' && link.share) return ()=>openSharedPreview(link.share,link.kind);
+  if (view==='Sharing' && link.share) return async ()=>{
+    await loadSharing();
+    if (view==='Sharing' && !document.querySelector('dialog[open]')) openSharedPreview(link.share,link.kind);
+  };
 }
 
 function focusCalendarToday() {
