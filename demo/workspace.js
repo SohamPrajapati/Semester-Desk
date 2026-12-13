@@ -167,7 +167,7 @@ function readDemoRoute(path,id) {
     case '/custom-data':
       return demoData.table;
     case '/sharing':
-      return {incoming:demoInbox.incoming,outgoing:[],tables:demoData.table.tables};
+      return {recipients:demoSignups.map(account=>account.email),incoming:demoInbox.incoming,outgoing:[],tables:demoData.table.tables};
     case '/shared-note':
     case '/shared-bundle':
       return demoInbox.previews[id];

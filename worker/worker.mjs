@@ -268,7 +268,7 @@ function sharedEditGrantSQL(child) {
       AND (${child}.id=root.id OR ${bundleMemberSQL(child)})
   )`;
 }
-async function handleSharing(request,url,db,owner,email) {
+async function handleSharing(request,url,db,owner,email,recipients) {
   if (request.method==='GET') {
     const [outgoing,incoming,tables,outgoingTables,incomingTables] = await db.batch([
       db.prepare(
@@ -315,6 +315,7 @@ async function handleSharing(request,url,db,owner,email) {
     ]);
     const titleOrder=(a,b)=>a.title.localeCompare(b.title);
     return json({
+      recipients,
       outgoing:[...outgoing.results,...outgoingTables.results].sort(titleOrder),
       incoming:[...incoming.results,...incomingTables.results].sort(titleOrder),
       tables:tables.results

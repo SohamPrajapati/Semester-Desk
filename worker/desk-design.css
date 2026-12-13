@@ -1027,10 +1027,15 @@ dialog::backdrop{background:rgb(17 21 32 / .45)}
   content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(-45deg)
 }
 :is(.calendar-utils details,.legacy-scores,.reminder-preview,.shared-bundle-note,.table-columns)[open]>summary::after{transform:rotate(45deg)}
-.today-assessments .today-academic-date{flex-basis:auto;text-align:start}
-.today-assessments .today-academic-row{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:0 10px}
+.today-assessments .today-academic-date{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.today-assessments .today-academic-date::after{
+  content:"";width:3px;height:27px;border-radius:3px;background:var(--accent-ink);
+}
+.today-assessments .today-academic-row{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:0 8px}
 @supports(grid-template-columns:subgrid){
-  .today-assessments{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;column-gap:10px}
+  .today-assessments{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;column-gap:8px}
   .today-assessments .today-board-head,.today-assessments .today-academic-row{grid-column:1/-1}
   .today-assessments .today-academic-row{grid-template-columns:subgrid}
 }

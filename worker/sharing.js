@@ -68,8 +68,10 @@ function sharingView() {
   }
   const options=shareGroups.map(([name,kinds])=>shareOptions(
     kinds.includes('table')?tableOptions:records.filter(record=>kinds.includes(record.type) && !bundledShareChoices.has(record.type)),name)).join('');
+  const recipients=shareData?.recipients ?? [...new Set((shareData?.outgoing || []).map(item=>item.recipient_email))].sort();
   const setup = options ? '<form id="share-form">'
-    +'<div class="share-recipient"><label>Friend’s sign-in email<input name="email" type="email" required maxlength="254" autocomplete="email" value="'+escape(shareDraft.email)+'"></label>'
+    +'<div class="share-recipient"><label>Friend’s sign-in email<input name="email" type="email" required maxlength="254" autocomplete="off" list="share-addresses" placeholder="Choose or enter an email" value="'+escape(shareDraft.email)+'"></label>'
+    +'<datalist id="share-addresses">'+recipients.map(email=>'<option value="'+escape(email)+'"></option>').join('')+'</datalist>'
     +select('permission','Permission for selected items',shareDraft.permission,sharePermissions)+'</div>'
     +'<p class="hint" data-share-view-only hidden>One or more selected items can only be shared for viewing.</p>'
     +'<label class="share-search">Find items<input name="sectionSearch" type="search" value="'+escape(shareDraft.search)+'" placeholder="Search by name or type"></label>'

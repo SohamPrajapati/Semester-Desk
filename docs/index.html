@@ -1204,10 +1204,15 @@ dialog::backdrop{background:rgb(17 21 32 / .45)}
   content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(-45deg)
 }
 :is(.calendar-utils details,.legacy-scores,.reminder-preview,.shared-bundle-note,.table-columns)[open]>summary::after{transform:rotate(45deg)}
-.today-assessments .today-academic-date{flex-basis:auto;text-align:start}
-.today-assessments .today-academic-row{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:0 10px}
+.today-assessments .today-academic-date{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.today-assessments .today-academic-date::after{
+  content:"";width:3px;height:27px;border-radius:3px;background:var(--accent-ink);
+}
+.today-assessments .today-academic-row{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;gap:0 8px}
 @supports(grid-template-columns:subgrid){
-  .today-assessments{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;column-gap:10px}
+  .today-assessments{display:grid;grid-template-columns:max-content minmax(0,1fr) auto;column-gap:8px}
   .today-assessments .today-board-head,.today-assessments .today-academic-row{grid-column:1/-1}
   .today-assessments .today-academic-row{grid-template-columns:subgrid}
 }
@@ -1597,8 +1602,10 @@ document.addEventListener('change',event=>{
   const row=event.target.closest('li.note-task');
   if (!row) return;
   const focused=document.activeElement===event.target;
-  const rows=checklistRun(row);
-  if (event.target.checked && row!==rows.at(-1)) rows.at(-1).after(row);
+  if (event.target.checked) {
+    const firstDone=checklistRun(row).find(item=>item!==row && checklistBox(item)?.checked);
+    if (firstDone) firstDone.before(row);
+  }
   orderChecklist(row);
   if (focused) event.target.focus({preventScroll:true});
 });
@@ -2295,8 +2302,10 @@ function sharingView() {
   }
   const options=shareGroups.map(([name,kinds])=>shareOptions(
     kinds.includes('table')?tableOptions:records.filter(record=>kinds.includes(record.type) && !bundledShareChoices.has(record.type)),name)).join('');
+  const recipients=shareData?.recipients ?? [...new Set((shareData?.outgoing || []).map(item=>item.recipient_email))].sort();
   const setup = options ? '<form id="share-form">'
-    +'<div class="share-recipient"><label>Friend’s sign-in email<input name="email" type="email" required maxlength="254" autocomplete="email" value="'+escape(shareDraft.email)+'"></label>'
+    +'<div class="share-recipient"><label>Friend’s sign-in email<input name="email" type="email" required maxlength="254" autocomplete="off" list="share-addresses" placeholder="Choose or enter an email" value="'+escape(shareDraft.email)+'"></label>'
+    +'<datalist id="share-addresses">'+recipients.map(email=>'<option value="'+escape(email)+'"></option>').join('')+'</datalist>'
     +select('permission','Permission for selected items',shareDraft.permission,sharePermissions)+'</div>'
     +'<p class="hint" data-share-view-only hidden>One or more selected items can only be shared for viewing.</p>'
     +'<label class="share-search">Find items<input name="sectionSearch" type="search" value="'+escape(shareDraft.search)+'" placeholder="Search by name or type"></label>'
@@ -6695,7 +6704,7 @@ function readDemoRoute(path,id) {
     case '/custom-data':
       return demoData.table;
     case '/sharing':
-      return {incoming:demoInbox.incoming,outgoing:[],tables:demoData.table.tables};
+      return {recipients:demoSignups.map(account=>account.email),incoming:demoInbox.incoming,outgoing:[],tables:demoData.table.tables};
     case '/shared-note':
     case '/shared-bundle':
       return demoInbox.previews[id];

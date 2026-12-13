@@ -188,7 +188,7 @@ async function createWorkspaceSession(env,workspaceId,email,configured,passkey=n
       .bind(hash,workspaceId,email,now+sessionLifetime,configured?1:0,email,passkey,passkey,workspaceId,email),
     env.DB.prepare(`INSERT INTO site_account_signups (workspace_id,email,signed_in_at)
       SELECT user_id,email,? FROM email_sessions WHERE token_hash=? AND user_id<>?
-      ON CONFLICT(workspace_id) DO NOTHING`).bind(now,hash,env.INVITE_ADMIN_ID ?? '')
+      ON CONFLICT(workspace_id) DO UPDATE SET email=excluded.email WHERE site_account_signups.email IS NULL`).bind(now,hash,env.INVITE_ADMIN_ID ?? '')
   ]);
   return created.meta.changes ? sessionCookie+'='+token+cookieOptions+'; Max-Age='+sessionLifetime : null;
 }
@@ -361,6 +361,20 @@ export default {
       if (url.pathname.startsWith('/auth/passkeys/')) return await passkeyAuthRequest(request,url,env);
       if (url.pathname.startsWith('/auth/')) return await authRequest(request,url,env);
       const identity=await identityFor(request,env);
+      if (identity && request.method==='GET' && url.pathname==='/api/workspace/sharing' && inviteAdmin(env,identity)) {
+        const {results}=await env.DB.prepare(`WITH accounts(workspace_id,email) AS (
+          SELECT workspace_id,email FROM site_account_signups
+          UNION SELECT user_id,email FROM email_sessions
+          UNION SELECT workspace_id,email FROM desk_passkeys
+          UNION SELECT workspace_id,email FROM invited_account_email
+        )
+        SELECT DISTINCT invite.email FROM accounts
+        LEFT JOIN invited_account_email current ON current.workspace_id=accounts.workspace_id
+        JOIN email_invites invite ON invite.email=COALESCE(current.email,accounts.email)
+        WHERE accounts.workspace_id<>? AND invite.email<>? ORDER BY invite.email`)
+          .bind(identity.id,identity.email).all();
+        return await handleSharing(request,url,env.DB,identity.id,identity.email,results.map(row=>row.email));
+      }
       if (identity && url.pathname==='/api/workspace/account-signups') {
         if (!inviteAdmin(env,identity)) return fail('This inbox is available to the site admin.',403);
         if (request.method!=='GET') return fail('Method unavailable.',405);

@@ -235,8 +235,10 @@ document.addEventListener('change',event=>{
   const row=event.target.closest('li.note-task');
   if (!row) return;
   const focused=document.activeElement===event.target;
-  const rows=checklistRun(row);
-  if (event.target.checked && row!==rows.at(-1)) rows.at(-1).after(row);
+  if (event.target.checked) {
+    const firstDone=checklistRun(row).find(item=>item!==row && checklistBox(item)?.checked);
+    if (firstDone) firstDone.before(row);
+  }
   orderChecklist(row);
   if (focused) event.target.focus({preventScroll:true});
 });
