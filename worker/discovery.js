@@ -94,14 +94,18 @@ function searchIndex() {
 let searchEntries=[];
 function filterWorkspaceSearch(){
   const query=$('#workspace-query').value.trim().toLowerCase();
-  const tokens=query.split(/\s+/);
-  const items=searchEntries.filter(item=>tokens.every(word=>item.index.includes(word)));
-  const rank=item=>item.row.title.toLowerCase().startsWith(query)?0:item.row.title.toLowerCase().includes(query)?1:2;
+  const phrase=query.replace(/^>/,'').trim(),tokens=phrase.split(/\s+/);
+  const items=searchEntries.filter((item,index)=>{
+    const action=item.row.type==='action';
+    if (!query) return !action || index<4;
+    return (!query.startsWith('>') || action) && tokens.every(word=>item.index.includes(word));
+  });
+  const rank=item=>item.row.title.toLowerCase().startsWith(phrase)?0:item.row.title.toLowerCase().includes(phrase)?1:2;
   if (query) items.sort((a,b)=>rank(a)-rank(b));
   searchResults=items.slice(0,60);
   $('#workspace-results').innerHTML=searchResults.map(({row,description},index)=>
     '<button type="button" class="workspace-result" id="match-'+index+'" data-workspace-result="'+index+'" role="option" aria-selected="false">'+
-    '<span class="card-icon">'+deskIcon(shareIcon(row.type))+'</span><span><strong>'+escape(row.title)+'</strong><small>'+
+    '<span class="card-icon">'+deskIcon(row.type==='action'?'keyboard':shareIcon(row.type))+'</span><span><strong>'+escape(row.title)+'</strong><small>'+
     escape(description)+'</small></span>'+deskIcon('chevron')+'</button>').join('') || '<p class="empty">No results. Try a shorter search.</p>';
   $('#search-summary').textContent=items.length>60?'Showing the first 60 matches. Type more to narrow the results.':'Private diary entries stay out of search.';
   highlightMatch(0);
@@ -119,7 +123,11 @@ function highlightMatch(index){
 }
 function openWorkspaceSearch(){
   if (!ready || document.querySelector('dialog[open]')) return;
-  searchEntries=searchIndex();
+  const actions=deskKeys.actions();
+  if (!workspaceOffline?.limited) actions.unshift({title:'Feedback & ideas',description:'Community board',run:()=>showIdeas().catch(studentProblem)},
+    {title:'Customize Today',description:'Layout · reorder and hide boards',run:customizeToday});
+  if (semesters().length) actions.unshift({title:'Study analytics',description:'University · semester progress and study time',run:()=>showAnalytics()});
+  searchEntries=[...actions.map(({title,description,run})=>({row:{type:'action',title,run},description,index:(title+' '+description).toLowerCase()})),...searchIndex()];
   $('#workspace-query').value='';
   $('#workspace-search').showModal();
   filterWorkspaceSearch();
@@ -129,6 +137,7 @@ function chooseMatch(index) {
   const item=searchResults[index]?.row;
   if (!item) return;
   $('#workspace-search').close();
+  if (item.type==='action') return item.run();
   if (item.grant) {
     if (['note','project','table','semester','module'].includes(item.type)) openReceived(item);
     else if (item.permission==='editor') openSharedEditor(item.share_id,item.source);

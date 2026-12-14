@@ -2,10 +2,11 @@ const siteFavicon='<link rel="icon" href="/app-icon.png" type="image/png"><link 
 async function accountTheme(env,identity) {
   const record=await env.DB.prepare("SELECT body FROM records WHERE owner=? AND id=? AND type='appearance'")
     .bind(identity.id,appearanceRecordId).first();
-  return validatedPlannerBody('appearance',record?.body)?.theme || 'system';
+  const prefs=validatedPlannerBody('appearance',record?.body);
+  return {name:prefs?.theme || 'system',accent:prefs?.accent || 'default'};
 }
 function accountLayout(title,intro,content,{signIn=false,theme='system',welcome=false}={}) {
-  return `<!doctype html><html lang="en" data-theme="${theme}"><head><meta charset="utf-8">
+  return `<!doctype html><html lang="en" data-theme="${theme.name || theme}" data-accent="${theme.accent || 'default'}"><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">${siteFavicon}<title>${title==='Semester Desk'?'Sign in':title} | Semester Desk</title>
   <style>${portalStyles}</style></head><body><main class="portal${signIn?' sign-in':''}">
   <header class="portal-nav"><span class="portal-brand"><img class="portal-mark" src="/favicon.svg" width="30" height="30" alt="">

@@ -86,6 +86,7 @@ function editorMarkup(body,id='rich-body') {
   return '<div class="rich-toolbar"><div class="rich-commands" role="group" aria-label="Text formatting">'
     +commands.map(([key,title,symbol])=>'<button class="small" type="button" data-command="'+key+'"'+
       (inline?' aria-label="'+title+'" title="'+title+'"><span aria-hidden="true">'+symbol+'</span>':'> '+title)+'</button>').join('')
+    +(id==='note-body'?'<button type="button" class="small" data-text-style aria-expanded="false" title="Text style, size, colour and highlight">Aa</button>':'')
     +'</div><div class="rich-options" role="group" aria-label="Text appearance">'
     +option('richBlock','Style',[['p','Normal text'],['h2','Heading'],['h3','Subheading']])
     +option('richSize','Size',[['2','Small'],['3','Normal'],['4','Large'],['5','Extra large']])

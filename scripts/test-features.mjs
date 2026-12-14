@@ -1,0 +1,70 @@
+import {DatabaseSync} from 'node:sqlite';
+import {createHash,randomBytes,randomUUID} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import worker from '../portable/dist/index.mjs';
+
+// Exercise the real Worker and schema without contacting a service.
+const sql=new DatabaseSync(':memory:');
+sql.exec('PRAGMA foreign_keys=ON');
+sql.exec(readFileSync(new URL('../portable/dist/schema.sql',import.meta.url),'utf8'));
+function prepare(query,args=[]) {
+  const statement=sql.prepare(query);
+  return {
+    bind:(...values)=>prepare(query,values),
+    run:async()=>({meta:statement.run(...args)}),
+    first:async()=>statement.get(...args) || null,
+    all:async()=>({results:statement.all(...args)}),
+    execute:()=>statement.columns().length?{results:statement.all(...args)}:{meta:statement.run(...args)}
+  };
+}
+const admin=randomUUID(),member=randomUUID(),origin='https://desk.example';
+const env={DB:{prepare,batch:async stmts=>stmts.map(stmt=>stmt.execute())},
+  INVITE_ADMIN_ID:admin,INVITED_EMAILS:'admin@example.org,member@example.org'};
+function session(id,email) {
+  const token=randomBytes(32).toString('hex');
+  sql.prepare('INSERT INTO email_sessions(token_hash,user_id,email,expires_at) VALUES(?,?,?,unixepoch()+3600)')
+    .run(createHash('sha256').update(token).digest('hex'),id,email);
+  sql.prepare('INSERT INTO site_account_signups(workspace_id,email) VALUES(?,?)').run(id,email);
+  return '__Host-semester_session='+token;
+}
+const owner=session(admin,'admin@example.org'),guest=session(member,'member@example.org');
+const board='/api/workspace/feedback';
+const request=(cookie,method='GET',path=board,body,source=origin)=>worker.fetch(new Request(origin+path,{
+  headers:{Cookie:cookie,Origin:source,'Content-Type':'application/json'},method,body:JSON.stringify(body)
+}),env,{});
+try {
+  assert.equal((await request('')).status,401);
+  assert.equal((await request(guest,'GET','/access')).status,403);
+  const control=await (await request(owner,'GET','/access')).text();
+  assert.match(control,/About 58 more accounts/);
+  if (process.env.EXPECTED_RELEASES) {
+    assert.equal(control.split('>Try sample</a>').length-1,Number(process.env.EXPECTED_RELEASES));
+    assert.match(control,/Open Cloudflare Deployments/);
+  }
+  const content={message:'Please add a monthly summary.'};
+  assert.equal((await request(guest,'POST',board,content,'https://other.example')).status,403);
+  assert.equal((await request(guest,'POST',board,content)).status,200);
+  const ideas=await (await request(owner)).json();
+  assert.equal(ideas.admin,true);
+  assert.ok(!JSON.stringify(ideas).includes(member) && !JSON.stringify(ideas).includes('@'));
+  const topic=board+'?id='+ideas.posts[0].id;
+  assert.equal((await request(owner,'POST',topic,{message:'What should it show?'})).status,200);
+  const thread=await (await request(guest,'GET',topic)).json();
+  assert.ok(thread.topic.mine && !thread.admin && thread.posts[0].author==='Site admin');
+  assert.equal((await request(guest,'DELETE',board+'?id='+thread.posts[0].id)).status,403);
+  assert.equal((await request(guest,'PUT',topic,{closed:true})).status,403);
+  assert.equal((await request(owner,'PUT',topic,{closed:true})).status,200);
+  assert.equal((await request(guest,'POST',topic,content)).status,409);
+  assert.equal((await request(guest,'DELETE',topic)).status,200);
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM feedback_posts').get().n,0);
+  const order=['week','schedule','assessments','due','assignments','overdue','revision','habits','project'];
+  const prefs={theme:'solstice',accent:'rose',creditsGoal:180,layout:{order,hidden:['habits']}};
+  const appearance=options=>request(guest,'PUT','/api/workspace/record',{id:'00000000-0000-4000-8000-000000000002',
+    type:'appearance',title:'Appearance',body:JSON.stringify(options)});
+  assert.equal((await appearance(prefs)).status,200);
+  assert.equal((await appearance({...prefs,layout:{order,hidden:order}})).status,400);
+  const workspace=await (await request(guest,'GET','/api/workspace')).json();
+  assert.deepEqual(JSON.parse(workspace.records.find(r=>r.type==='appearance').body),prefs);
+  console.log('Capacity, discussion access and moderation, theme, degree target and dashboard preferences passed.');
+} finally {sql.close();}

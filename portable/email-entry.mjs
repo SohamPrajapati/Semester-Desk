@@ -108,6 +108,33 @@ async function registrationInbox(request,url,env,identity) {
     ORDER BY signup.signed_in_at DESC,signup.workspace_id LIMIT 50`).all();
   return json({signups:results});
 }
+const siteReleases=[];
+function releasePanel() {
+  if (!siteReleases.length) return '';
+  const [current]=siteReleases;
+  const rows=siteReleases.map(({date,sha,title,demo,version},i)=>
+    '<article><strong>'+(i?'Previous '+i:'Current')+' · '+escapeAccessHTML(date)+'</strong><p>'+escapeAccessHTML(title)+'</p>'+
+    '<div class="build-links"><a target="_blank" rel="noopener noreferrer" href="'+escapeAccessHTML(demo)+'">Try sample</a>'+
+    '<a target="_blank" rel="noopener noreferrer" href="'+current.repo+(i?'/compare/'+sha+'...'+current.sha:'/commit/'+sha)+'">'+(i?'Compare code':'Source')+'</a></div>'+
+    '<small>Build '+sha.slice(0,7)+(version?' · Worker '+version:'')+'</small></article>').join('');
+  return '<section class="portal-card"><h2 id="versions">Site versions</h2><p>Open sample workspaces in separate tabs to compare layouts. No private records are copied.</p>'+rows+
+    '<details><summary>Roll back a deployment</summary><p>In Cloudflare, select the matching Worker version in Deployments and choose Rollback. Check database compatibility first. This changes live code only. It does not undo data changes or update GitHub or the demo. This list tracks published builds.</p>'+
+    '<a href="https://dash.cloudflare.com/?to=/:account/workers/services/view/semester-desk/production/deployments" rel="noopener noreferrer" target="_blank">Open Cloudflare Deployments ↗</a></details></section>';
+}
+async function capacityPanel(db) {
+  const capacity=await db.prepare('SELECT count(*) AS users FROM site_account_signups').all();
+  const used=Number(capacity.results[0].users);
+  const bytes=capacity.meta?.size_after;
+  // Free plan limits are shared. Reserve 40% for spikes, the demo and background work.
+  const target=Math.floor(.60*Math.min(100000/600,5000000/50000,100000/600,500e6/5e6));
+  const available=Math.max(0,Math.min(target-used,Number.isFinite(bytes)?Math.floor((300e6-bytes)/5e6):target));
+  return '<section class="portal-card capacity"><h2>Workspace capacity</h2><strong>About '+available+' more accounts</strong>'+
+    '<progress aria-label="Estimated capacity used" max="'+target+'" value="'+(target-available)+'"></progress><p>'+used+' registered · Plan for '+target+' daily users'+
+    (Number.isFinite(bytes)?' · '+(bytes/1e6).toFixed(1)+' MB stored':'')+'</p>'+
+    '<details><summary>How this estimate works</summary><p>Assumes everyone uses the site daily. Pending invitations are excluded. We reserve 40% of free limits for spikes and other apps.</p>'+
+    '<p>Per person we budget 600 requests, 50,000 rows read and 600 rows written daily, plus 5 MB of storage. The estimate uses the smallest remaining allowance. Actual activity, large files and sign-in limits can lower it. Check actual usage in Cloudflare before a large invitation round.</p></details>'+
+    (siteReleases.length?'<a class="versions-link" href="#versions">Compare site versions ↓</a>':'')+'</section>';
+}
 async function manageSiteAccess(request,url,env,identity) {
   if (!inviteAdmin(env,identity)) return fail('Only the site owner can manage invitations.',403);
   const configured=await loginAddresses(env);
@@ -164,7 +191,7 @@ async function manageSiteAccess(request,url,env,identity) {
   const result=url.searchParams.get('result');
   const message=Object.hasOwn(accessMessages,result) ? accessMessages[result] : '';
   const links=await siteInviteControls(request,url,env,identity,tokenField);
-  const content=`${message?'<p class="portal-status" role="status">'+message+'</p>':''}${links.content}
+  const content=`${message?'<p class="portal-status" role="status">'+message+'</p>':''}${await capacityPanel(env.DB)}${links.content}
   <section class="portal-card"><h2>Allow a friend to sign in</h2>
   <p>Add their email, then send them your Semester Desk link. Use Sharing to grant access to specific projects or modules.</p>
   <form method="post" action="/access">${tokenField}<label>Email address<input type="email" name="email" required maxlength="254" autocomplete="off"></label>
@@ -173,7 +200,7 @@ async function manageSiteAccess(request,url,env,identity) {
   <p>${registered} registered · ${accounts.length-registered} pending</p>
   ${details?'<ul class="portal-list">'+details+'</ul>':'<p>No friends have been added.</p>'}
   <p>Removing site access signs the person out and blocks future sign-ins. Their saved records are kept.</p>
-  ${past?'<details class="past-accounts"><summary>Past accounts ('+former.results.length+')</summary><ul class="portal-list">'+past+'</ul></details>':''}</section>`;
+  ${past?'<details class="past-accounts"><summary>Past accounts ('+former.results.length+')</summary><ul class="portal-list">'+past+'</ul></details>':''}</section>${releasePanel()}`;
   const headers=new Headers({...accessHeaders,'Content-Type':'text/html; charset=utf-8'});
   if (links.clearToken) headers.append('Set-Cookie',newSiteLinkCookie+'='+cookieOptions+'; Max-Age=0');
   return new Response(accountLayout('Site access','Manage who can open Semester Desk.',content,{theme:await accountTheme(env,identity)}),{headers});

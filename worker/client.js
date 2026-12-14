@@ -244,7 +244,7 @@ function todayAcademicRow(record) {
   const module=record.grant?null:byId(record.parent);
   const assessment=record.type==='assessment';
   const when=record.date===today?'Today':record.date===shift(today,1)?'Tomorrow':shortDay(record.date);
-  const detail=[record.grant?(record.direct?'':record.grant.title):module?.title,record.time && record.time+' Berlin time',record.location].filter(Boolean).join(' · ');
+  const detail=[record.grant?(record.direct?'':record.grant.title):module?.title,record.time && record.time+' Berlin time',record.location,assessment && examPrep(record)].filter(Boolean).join(' · ');
   const kind=assessment?(assessmentFormat(record)==='MAP'?'Exam':assessmentFormat(record)==='MCA'?'Test':'Assessment'):'Assignment';
   return '<div class="today-board-row today-academic-row"><time class="today-academic-date" datetime="'+escape(record.date)+'">'+escape(when)+'</time>'+
     '<span class="today-row-text">'+(record.grant?'<button type="button" class="desk-link"'+receivedAction(record)+'>'+escape(record.title)+sharedSignature(record)+'</button>':module?'<button type="button" class="desk-link" data-jump-module="'+module.id+'" data-module-item="'+record.id+'">'+escape(record.title)+'</button>':
@@ -293,14 +293,16 @@ function todayView() {
     dueReviews+(dueReviews===1?' review due':' reviews due')+'</p></section>':'';
   const dueCount=due.filter(record=>!(projectItem(record)?record.format==='done':completions.has(occurrenceKey(record.id,today)))).length;
   const metrics=[['Due today',dueCount],['Classes',classes.length],['Study blocks',dated.filter(record=>record.type==='study').length]];
-  return '<section class="today-hero spotlight"><div><p>'+deskIcon('Calendar')+' '+escape(dayLabel(today))+'</p><h1>Today</h1><div id="today-next-class"'+(classSummary?'':' hidden')+'>'+classSummary+'</div></div>'+
+  return '<section class="today-hero spotlight"><div><p>'+deskIcon('Calendar')+' '+escape(dayLabel(today))+'<button type="button" class="desk-link" data-layout-today aria-label="Customize Today" title="Customize Today">'+deskIcon('filter')+' Layout</button></p><h1>Today</h1><div id="today-next-class"'+(classSummary?'':' hidden')+'>'+classSummary+'</div></div>'+
     deskMetrics(metrics,'hero-metrics')+'</section>'+
-    '<div class="today-grid preview-boards"><div>'+
-    '<section class="panel today-board" id="today-schedule" data-schedule-date="'+schedule.date+'">'+dashboardScheduleMarkup(schedule)+'</section>'+assessmentPanel+
-    '<section class="panel today-board">'+todayBoardHeading('Due today','check','data-all-tasks="open"','All tasks')+
+    dashboardPanels({
+      schedule:'<section class="panel today-board" id="today-schedule" data-schedule-date="'+schedule.date+'">'+dashboardScheduleMarkup(schedule)+'</section>',
+      assessments:assessmentPanel,
+      due:'<section class="panel today-board">'+todayBoardHeading('Due today','check','data-all-tasks="open"','All tasks')+
     (due.length?due.map(todayTaskRow).join(''):'<p class="empty">Nothing due today.</p>')+
-    '</section>'+assignmentPanel+(overdue.length?section('Overdue',overdue,''):'')+'</div><div>'+
-    '<section class="panel"><div class="section-head"><h2>'+deskIcon('Plan')+'This week</h2><button class="desk-link" data-view="Calendar">Calendar</button></div>'+
+    '</section>',
+      assignments:assignmentPanel,overdue:overdue.length?section('Overdue',overdue,''):'',
+      week:'<section class="panel"><div class="section-head"><h2>'+deskIcon('Plan')+'This week</h2><button class="desk-link" data-view="Calendar">Calendar</button></div>'+
     '<div class="today-week">'+days.map((date,i)=>{
       const entries=calendarCounts(date);
       const dot=entries.some(item=>item.key==='assessment')?
@@ -308,8 +310,9 @@ function todayView() {
         entries.length?'<span class="week-dot"></span>':'';
       return '<button type="button" data-open-date="'+date+'"'+(date===today?' aria-current="date"':'')+
         '><small>'+habitDays[i]+'</small><span>'+Number(date.slice(8))+'</span>'+dot+'</button>';
-    }).join('')+'</div></section>'+revisionPanel+
-    habitCheckIns()+todayProject()+'</div></div>';
+    }).join('')+'</div></section>',
+      revision:revisionPanel,habits:habitCheckIns(),project:todayProject()
+    });
 }
 const calendarKinds = [
   {key:'assignment', abbreviation:'A', singular:'assignment', plural:'assignments'},
@@ -441,7 +444,7 @@ function universityView() {
     (all?'':'<button type="button" class="small" data-edit="'+term.id+'">Edit semester</button>')+'</div></div>'+
     '<div class="semester-overview-stats">'+deskMetrics(semesterMetrics,'semester-metrics semester-grades')+
     deskMetrics([['Modules',subjects.length],...creditMetrics,['Assignments done',completed+' / '+assignments.length]],'semester-metrics')+
-    '</div></section><div class="semester-modules"><h2>Modules</h2>'+results+'</div>'+receivedSemesterCards();
+    '</div></section><div class="semester-modules"><div class="section-head"><h2>Modules</h2><button class="small" data-analytics>'+deskIcon('phases')+' Study analytics</button></div>'+results+'</div>'+receivedSemesterCards();
 }
 
 function moduleDetails(id,itemId) {
@@ -469,7 +472,8 @@ function moduleDetails(id,itemId) {
     (legacy.length?'<details class="legacy-scores"><summary>Earlier score entries ('+legacy.length+')</summary>'+
       legacy.map(record=>row(record,dataFor(record).score+'% earned · '+dataFor(record).weight+'% module weight')).join('')+'</details>':'')+
     '</section><section class="module-dialog-section"><div class="section-head"><h2>'+deskIcon('Timetable')+' Assignments and classes</h2><div class="module-actions">'+
-    add('assignment','Add assignment')+add('class','Add class')+'</div></div>'+schedule.map(record=>entry(record)).join('')+'</section>'+
+    add('assignment','Add assignment')+add('class','Add class')+'</div></div>'+
+    '<button type="button" class="desk-link simulate-link" data-weekly="'+id+'">'+deskIcon('Calendar')+' Schedule weekly assignments</button>'+schedule.map(record=>entry(record)).join('')+'</section>'+
     '<section class="module-dialog-section"><div class="section-head"><h2>Grading &amp; recurring deadlines</h2>'+
     '<button type="button" class="small" data-module-settings="'+id+'">Open settings</button></div>'+
     (subject.weekday?'<p class="hint">'+escape(weekLabel(subject.weekday)+' · '+subject.time)+'</p>':'<p class="hint">No weekly default set.</p>')+'</section>'+
@@ -1356,7 +1360,7 @@ $('#theme-shortcut').addEventListener('click',async event=>{
   const button=event.currentTarget;
   const dark=isDarkTheme(currentTheme());
   button.disabled=true;
-  try {await saveAppearance(dark?preferredLightTheme:(themePairs[preferredLightTheme] || 'night'));}
+  try {await saveAppearance(dark?preferredLightTheme:(dataFor(byId(workspaceAppearanceId)).darkTheme || themePairs[preferredLightTheme] || 'night'));}
   catch(error) {notice.textContent=error.message;}
   finally {workspaceOffline?.updateControls();applyTheme();}
 });
@@ -1367,7 +1371,7 @@ appearanceDialog().querySelector('form').addEventListener('submit',async event=>
   const theme=new FormData(event.target).get('theme');
   submit.disabled=true;
   try {
-    await saveAppearance(theme);
+    await saveAppearance(theme,{accent:new FormData(event.target).get('accent'),darkTheme:theme==='solstice'?'solstice':null});
     appearanceDialog().close();
     applyTheme();
     $('#profile-avatar').focus();

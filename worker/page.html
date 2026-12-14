@@ -24,7 +24,7 @@
 <dialog id="student-dialog" aria-labelledby="student-title"><div class="section-head"><h2 id="student-title"></h2><button class="small" type="button" id="student-close">Close</button></div><div id="student-body"></div><p class="error" role="alert" id="student-error"></p></dialog>
 <dialog id="workspace-search" aria-labelledby="search-title">
 <form method="dialog" class="section-head"><h2 id="search-title">Search workspace</h2><button class="small">Close</button></form>
-<label class="desk-search"><span data-desk-icon="search"></span><input id="workspace-query" type="search" role="combobox" aria-label="Search workspace" aria-controls="workspace-results" aria-expanded="true" autocomplete="off" placeholder="Search notes, projects, modules…" autofocus></label>
+<label class="desk-search"><span data-desk-icon="search"></span><input id="workspace-query" type="search" role="combobox" aria-label="Search workspace" aria-controls="workspace-results" aria-expanded="true" autocomplete="off" placeholder="Search your workspace or type &gt; for actions" autofocus></label>
 <div id="workspace-results" role="listbox" aria-label="Search results"></div><small id="search-summary" role="status"></small>
 </dialog>
 <dialog id="version-dialog" aria-labelledby="version-title">
@@ -64,6 +64,7 @@
 <ul class="settings-links">
 <li><button type="button" id="edit-desk-profile"><span data-desk-icon="account"></span>Profile<span data-desk-icon="chevron"></span></button></li>
 <li><button type="button" id="open-shortcuts" aria-haspopup="dialog"><span data-desk-icon="keyboard"></span>Keyboard shortcuts<span data-desk-icon="chevron"></span></button></li>
+<li><button type="button" data-ideas><span data-desk-icon="comments"></span>Feedback &amp; ideas<span data-desk-icon="chevron"></span></button></li>
 <li><button type="button" id="open-appearance"><span data-desk-icon="appearance"></span>Appearance<span data-desk-icon="chevron"></span></button></li>
 <li><button type="button" data-view="Sharing"><span data-desk-icon="sharing"></span>Sharing<span data-desk-icon="chevron"></span></button></li>
 <li><button type="button" data-student="trash"><span data-desk-icon="trash"></span>Recycle bin<span data-desk-icon="chevron"></span></button></li>
@@ -71,7 +72,7 @@
 </ul></section>
 <!-- account-tools --></dialog>
 <dialog id="quick-dialog" aria-labelledby="quick-title"><h2 id="quick-title">Quick add</h2><div class="quick-options"><button class="small" data-new="task">Personal task</button><button class="small" data-new="assignment">Assignment</button><button class="small" data-new="study">Study block</button><button class="small" data-new="note">Note</button></div><div class="dialog-actions"><button type="button" class="secondary" id="quick-close">Close</button></div></dialog>
-<dialog id="appearance-dialog" aria-labelledby="appearance-title"><form><h2 id="appearance-title">Appearance</h2><p class="hint">Select a preview to try it across your workspace.</p><div id="theme-gallery" role="radiogroup" aria-label="Theme"></div><p class="error" id="appearance-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" id="appearance-cancel">Cancel</button><button class="primary">Save theme</button></div></form></dialog>
+<dialog id="appearance-dialog" aria-labelledby="appearance-title"><form><h2 id="appearance-title">Appearance</h2><p class="hint">Select a preview to try it across your workspace.</p><div id="theme-gallery" role="radiogroup" aria-label="Theme"></div><h3>Accent colour</h3><div id="accent-gallery" role="radiogroup" aria-label="Accent colour"></div><p class="error" id="appearance-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" id="appearance-cancel">Cancel</button><button class="primary">Save theme</button></div></form></dialog>
 <dialog id="shared-preview" aria-labelledby="shared-preview-title">
 <div class="section-head"><h2 id="shared-preview-title"></h2><button type="button" class="primary" id="shared-preview-edit" hidden>Edit note</button><button type="button" class="small" id="shared-preview-close">Close</button></div>
 <div id="shared-preview-content"></div></dialog>

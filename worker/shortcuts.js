@@ -403,5 +403,13 @@ const deskKeys=(()=>{
   document.addEventListener('focusin',clearPrefix);
   document.addEventListener('close',clearPrefix,true);
   window.addEventListener('blur',clearPrefix);
-  return {initialize,get version(){return version;}};
+  function actions(){
+    return shortcutCatalog.filter(item=>!['editor'].includes(item.group) && !['search','find','create','pin'].includes(item.id)
+      && allowed(item,document.body,false,null)).map(item=>({
+        title:(item.group==='new'?'New ':item.group==='go'?'Go to ':'')+item.label,
+        description:[item.section,keysFor(item),item.hint].filter(Boolean).join(' · '),
+        run:()=>{if(!run(item,document.body)) showSaveToast(item.hint || 'Open the relevant item first.');}
+      }));
+  }
+  return {initialize,actions,get version(){return version;}};
 })();

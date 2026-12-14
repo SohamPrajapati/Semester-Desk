@@ -212,6 +212,7 @@ workspaceOffline=(()=>{
           || ((data.edit || data.check) && !offlineDevice.types.has(item?.type))) lockControl(control);
       }
       const onlineOnly=[
+        '[data-ideas]','[data-weekly]','[data-layout-today]','[data-goal-save]','[data-plan-course]',
         ...(view==='Notes'?[]:['#add']),'#add-module','#edit-desk-profile','#open-appearance','#theme-shortcut','#delete-record','#delete-dialog [type="submit"]',
         '[data-student=import]','[data-student=trash]','[data-comments]','[data-workspace-tools]','[data-calendar-service]','[data-push-action]','[data-share-record]','[data-share-table]',
         '[data-note-history]','[data-restore-version]','[data-open-shared]','[data-copy-share]','#shared-preview-edit','#share-copy-dialog button[type="submit"]','[data-add-grade]',

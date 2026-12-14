@@ -5,7 +5,7 @@ import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const files=['.gitignore','README.md','LICENSE','THIRD-PARTY-NOTICES.md','build.mjs','package.json','package-lock.json','drizzle/meta/_journal.json'];
+const files=['.gitignore','docs/solstice.png','README.md','LICENSE','THIRD-PARTY-NOTICES.md','build.mjs','package.json','package-lock.json','drizzle/meta/_journal.json'];
 const directories=[
   ['demo',/^(?:[\w-]+\.(?:js|css)|wrangler\.jsonc)$/],
   ['worker',/^[\w-]+\.(?:js|mjs|css|html)$/],
@@ -70,11 +70,12 @@ if (args[0]==='--export') {
   command('git',['check-ref-format','--branch',branch]);
   command('npm',['run','build:email'],{stdio:'inherit'});
   command(process.execPath,['--check','portable/dist/index.mjs'],{stdio:'inherit'});
+  command(process.execPath,['scripts/test-features.mjs'],{stdio:'inherit'});
   command('npm',['run','build:demo'],{stdio:'inherit'});
   const git=(params,cwd=root)=>command('git',['-c','credential.helper=','-c','credential.helper=!gh auth git-credential',...params],{cwd});
   const checkout=await mkdtemp(join(tmpdir(),'semester-desk-source-'));
   try {
-    git(['clone','--branch',branch,'--single-branch','--depth','1',repository,checkout]);
+    git(['clone','--branch',branch,'--single-branch','--depth','3',repository,checkout]);
     const head=git(['rev-parse','HEAD'],checkout).trim();
     if (settings.publishedCommit && settings.publishedCommit!==head)
       throw Error('GitHub has commits outside the last release. Review them before publishing this working copy.');
@@ -91,6 +92,33 @@ if (args[0]==='--export') {
     }
     settings.publishedCommit=git(['rev-parse','HEAD'],checkout).trim();
     await writeFile(join(root,'.release.local.json'),JSON.stringify(settings,null,2)+'\n');
+    // Only archive fictional, self-contained demos. The manifest stays in the admin Worker.
+    if (settings.deployDemo && /^https:\/\/[a-z0-9.-]+$/.test(settings.demoOrigin)) {
+      const versions=[];
+      const history=join(root,'dist/demo/history');
+      await rm(history,{recursive:true,force:true});
+      const commits=git(['log','-3','--format=%H|%cs|%s'],checkout).trim().split('\n');
+      for (const line of commits) {
+        const [sha,date,...parts]=line.split('|');
+        const prior=sha!==settings.publishedCommit;
+        if (prior) {
+          if (!git(['ls-tree','--name-only',sha,'docs/index.html'],checkout).trim()) continue;
+          const html=git(['show',sha+':docs/index.html'],checkout)
+            .replaceAll('semester-desk-sample','semester-desk-history-'+sha)
+            .replace('<strong>Demo workspace</strong>','<strong>Archived sample · '+sha.slice(0,7)+'</strong>');
+          await mkdir(join(history,sha),{recursive:true});
+          await writeFile(join(history,sha,'index.html'),html);
+        }
+        versions.push({sha,date,title:parts.join('|'),repo:repository.slice(0,-4),version:settings.versions?.[sha],
+          demo:settings.demoOrigin+(prior?'/history/'+sha+'/':'/')});
+      }
+      const filename=join(root,'portable/dist/index.mjs');
+      const code=await readFile(filename,'utf8');
+      if (!code.includes('const siteReleases=[];')) throw Error('Missing version manifest.');
+      await writeFile(filename,code.replace('const siteReleases=[];',()=> 'const siteReleases='+JSON.stringify(versions)+';'));
+      command(process.execPath,['--check',filename]);
+      command(process.execPath,['scripts/test-features.mjs'],{stdio:'inherit',env:{...process.env,EXPECTED_RELEASES:String(versions.length)}});
+    }
     console.log('GitHub source '+settings.publishedCommit);
   } finally {await rm(checkout,{recursive:true,force:true});}
   if (!args.includes('--source-only')) {
@@ -99,7 +127,12 @@ if (args[0]==='--export') {
     if (settings.deployDemo===true) deployments.push(['demo','demo/wrangler.jsonc']);
     for (const [label,config] of deployments) {
       try {
-        const deploy=command(settings.wrangler || 'wrangler',['deploy','--config',config],{env,stdio:['ignore','pipe','pipe']});
+        const deploy=command(settings.wrangler || 'wrangler',['deploy','--config',config,'--message','Semester Desk '+settings.publishedCommit.slice(0,7)],{env,stdio:['ignore','pipe','pipe']});
+        const version=deploy.match(/Current Version ID:\s*([a-f0-9-]{36})/i)?.[1];
+        if (version && label==='app') {
+          settings.versions=Object.fromEntries(Object.entries({...settings.versions,[settings.publishedCommit]:version}).slice(-3));
+          await writeFile(join(root,'.release.local.json'),JSON.stringify(settings,null,2)+'\n');
+        }
         console.log(deploy.split('\n').filter(line=>/^(Uploaded|Deployed|Current Version ID:)/.test(line)).join('\n'));
       } catch {
         throw Error('The source was published. Cloudflare rejected the '+label+' deployment. Check the Worker configuration and local Wrangler sign-in, then retry.');

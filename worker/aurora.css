@@ -46,3 +46,40 @@
 :root:is([data-theme=aurora-light],[data-theme=aurora-dark],[data-theme=meridian-light],[data-theme=meridian-dark]) .portal header:not(.portal-nav) {
   border:1px solid var(--hero-edge);border-radius:13px;padding:16px;
 }
+
+/* Solstice. Warm dusk, apricot highlights and a hand-drawn mountain horizon. */
+:root[data-theme=solstice] {
+  color-scheme:dark;
+  --canvas:#19151f;--paper:#241e2d;--line:#46384e;--input-border:#79647d;
+  --ink:#fff5ee;--muted:#d0bbce;--soft:var(--muted);
+  --green:#ffbf87;--accent:var(--green);--accent-ink:var(--green);--on-accent:#341d20;
+  --highlight:#45303d;--tint:var(--highlight);--hero:#42283b;--hero-edge:#755062;
+  --spotlight:#402238;--spotlight-ink:#fff7e9;--spotlight-muted:#f6d8d1;
+  --surface-radius:18px;--panel-shadow:0 6px 24px #10061524;
+  --horizon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 220'%3E%3Cdefs%3E%3ClinearGradient id='sky' x2='0' y2='1'%3E%3Cstop stop-color='%23372a50'/%3E%3Cstop offset='.46' stop-color='%23954762'/%3E%3Cstop offset='.78' stop-color='%23ed8d65'/%3E%3C/linearGradient%3E%3ClinearGradient id='sun' x2='0' y2='1'%3E%3Cstop stop-color='%23fff2b0'/%3E%3Cstop offset='1' stop-color='%23ffac6a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23sky)' d='M0 0H760V220H0z'/%3E%3Cg fill='none' stroke='%23ffe2b7' stroke-opacity='.4'%3E%3Ccircle cx='390' cy='122' r='73'/%3E%3Ccircle cx='390' cy='122' r='90'/%3E%3Cpath d='M100 121H352m-198-6h111m154 18h214m-143-7h150'/%3E%3C/g%3E%3Ccircle cx='390' cy='122' r='58' fill='url(%23sun)'/%3E%3Cg fill='%23ffe4bd'%3E%3Cpath d='M249 46l2 8 6 2-6 2-2 8-2-8-6-2 6-2zm250 21 2 6 5 2-5 1-2 7-1-7-6-1 6-2zM392 9l2 6 5 1-5 2-2 5-1-5-5-2 5-1z'/%3E%3Ccircle cx='329' cy='32' r='1.5'/%3E%3Ccircle cx='287' cy='79' r='1.3'/%3E%3Ccircle cx='574' cy='27' r='1.6'/%3E%3Ccircle cx='470' cy='30' r='1'/%3E%3C/g%3E%3Cpath fill='%23ab5360' d='M0 142L160 91l108 52 60-16 53 24 118-52 112 46 149-38v113H0z'/%3E%3Cpath fill='%23733953' d='M0 116l90-17 127 32 67 22 63-14 112 29 107-73 97 25 97-45v145H0z'/%3E%3Cpath fill='%234b2a46' d='M0 136l104-39 141 37 108 48 73-25 55 5 72-37 207 12v83H0z'/%3E%3Cpath fill='%232d2038' d='M0 131l207 20 109 40 122-9 85-28 237-25v91H0z'/%3E%3Cpath fill='%23cf7d75' d='M314 191l107-7-45 10 54 3-72 7 28 16h-95l80-20-40-4 44-5z' opacity='.6'/%3E%3C/svg%3E");
+}
+:root[data-theme=solstice] .layout{background:radial-gradient(ellipse at 82% 0,#45263f66,transparent 58%),var(--canvas)}
+:root[data-theme=solstice] .rail{background:linear-gradient(180deg,#302237,var(--paper) 40%,#231c2e 80%,#392335)}
+:root[data-theme=solstice] .today-hero.spotlight{background:linear-gradient(110deg,#3b2338,#432c4f 64%,#322338);border-radius:20px;padding:clamp(16px,2.1vw,30px)}
+:root[data-theme=solstice] .today-hero::before{background:var(--horizon) 53% 55% /auto 112% no-repeat;mask-image:linear-gradient(90deg,transparent 21%,#000 46% 58%,transparent 84%)}
+:root[data-theme=solstice] .hero-metrics>div{background:#281c30de;border-color:#ffc59d40;border-radius:12px}
+:root[data-theme=solstice] .hero-metrics dd{color:var(--green)}
+:root[data-theme=solstice] :is(.semester-summary,.project-resources,.portal header:not(.portal-nav)){background:linear-gradient(120deg,#422637,#2e233a 62%,#312542);border:1px solid var(--hero-edge);border-radius:var(--surface-radius)}
+:root[data-theme=solstice] .portal header:not(.portal-nav){padding:18px}
+:root[data-theme=solstice] .module-card{border-top-color:color-mix(in srgb,var(--green) 65%,var(--line))}
+@media(max-width:1100px){
+  :root[data-theme=solstice] .today-hero::before{opacity:.52}
+}
+@media(max-width:760px){
+  :root[data-theme=solstice] .today-hero::before{background-size:auto 78%;background-position:34% 0;mask-image:linear-gradient(90deg,transparent 30%,#000 80%);opacity:.84}
+  :root[data-theme=solstice] .today-hero.spotlight>div{filter:drop-shadow(0 1px 3px #241121)}
+}
+[data-accent=lagoon]{--custom:light-dark(#006a62,#78e0d1)}
+[data-accent=rose]{--custom:light-dark(#a02555,#ffacc5)}
+[data-accent=iris]{--custom:light-dark(#7130ae,#d7b6ff)}
+[data-accent=gold]{--custom:light-dark(#874900,#ffc077)}
+[data-accent=blue]{--custom:light-dark(#165eb1,#95caff)}
+:root[data-accent]:not([data-accent=default]){
+  --green:var(--custom);--on-accent:light-dark(white,#181326);--accent-ink:var(--green);--accent:var(--green);
+  --highlight:color-mix(in srgb,var(--green) 13%,var(--paper));--tint:var(--highlight);
+}

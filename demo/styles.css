@@ -15,3 +15,8 @@
 [data-demo] :is([data-share-record],[data-share-table],[data-workspace-tools],[data-inbox-settings],
   [data-encrypt-diary],[data-lock-diary],[data-sharing-tab="compose"],[data-sharing-tab="sent"],
   [data-copy-share],[data-table-create]) {display:none!important}
+@media(max-width:520px){
+ .demo-banner{flex-wrap:nowrap;gap:6px;padding-block:6px}
+ .demo-banner p{font-size:.74rem;line-height:1.35}
+ .demo-banner button{flex:none;padding:5px 7px;font-size:.74rem}
+}

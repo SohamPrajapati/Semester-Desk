@@ -43,9 +43,20 @@ function validatedPlannerBody(type,raw) {
     const data=JSON.parse(raw);
     const between=(value,from,to)=>typeof value==='number'&&Number.isFinite(value)&&value>=from&&value<=to;
     if (type==='appearance') {
-      if (!['system','indigo','forest','night','aurora-light','aurora-dark','meridian-light','meridian-dark'].includes(data.theme) ||
+      if (!['system','indigo','forest','night','aurora-light','aurora-dark','meridian-light','meridian-dark','solstice'].includes(data.theme) ||
         (data.lightTheme!==undefined && !['indigo','forest','aurora-light','meridian-light'].includes(data.lightTheme))) return null;
-      return {theme:data.theme,...(data.lightTheme?{lightTheme:data.lightTheme}:{})};
+      const options={};
+      if (data.accent && ['default','lagoon','rose','iris','gold','blue'].includes(data.accent)) options.accent=data.accent;
+      if (data.darkTheme==='solstice') options.darkTheme=data.darkTheme;
+      if (data.creditsGoal!=null && between(data.creditsGoal,1,1000)) options.creditsGoal=data.creditsGoal;
+      if (data.layout) {
+        const keys=['schedule','assessments','due','assignments','overdue','week','revision','habits','project'];
+        const {order,hidden}=data.layout;
+        if (!Array.isArray(order) || !Array.isArray(hidden) || order.length!==keys.length || hidden.length>=keys.length ||
+          !keys.every(key=>order.includes(key)) || hidden.some(key=>!keys.includes(key))) return null;
+        options.layout={order,hidden};
+      }
+      return {theme:data.theme,...options,...(data.lightTheme?{lightTheme:data.lightTheme}:{})};
     }
     if (type==='profile') {
       const first=typeof data.first==='string'?data.first.trim():'';
@@ -58,7 +69,9 @@ function validatedPlannerBody(type,raw) {
     if (type==='study' || type==='revision') {
       const reference=data.reference ?? null;
       if (reference!==null && (typeof reference!=='string' || !idPattern.test(reference))) return null;
-      if (type==='study') return Number.isInteger(data.duration)&&between(data.duration,5,720)?{duration:data.duration,reference}:null;
+      if (type==='study') return Number.isInteger(data.duration)&&between(data.duration,5,720) &&
+        (data.actual==null || Number.isInteger(data.actual) && between(data.actual,0,1440))?
+        {duration:data.duration,reference,...(data.actual!=null?{actual:data.actual}:{})}:null;
       return ['Low','Medium','High'].includes(data.confidence)?{confidence:data.confidence,reference}:null;
     }
     if (type==='gradeComponent') return between(data.score,0,100)&&between(data.weight,.01,100)?{score:data.score,weight:data.weight}:null;
@@ -535,6 +548,7 @@ async function handleWorkspace(request,env,identity,page) {
         return await workspaceHistory(url,env.DB,owner,email);
       if (['/api/workspace/comments','/api/workspace/recycle','/api/workspace/semester-import'].includes(url.pathname))
         return await studentAPI(request,url,env.DB,owner,email);
+      if (url.pathname==='/api/workspace/feedback') return await feedbackAPI(request,url,env.DB,owner,identity.canManageSite===true);
       if (url.pathname==='/api/workspace/shortcuts') return saveShortcutLayout(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/list-layout') return await listLayoutAPI(request,url,env.DB,owner,email);
       if (url.pathname === '/api/workspace/custom-data') return await customDataAPI(request,url,env.DB,owner);

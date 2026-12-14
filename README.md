@@ -4,16 +4,31 @@
   <p>A private, self-hostable planner for university and everyday life.</p>
   <p>
     <a href="https://semester-desk-demo.sdesk.workers.dev/" target="_blank" rel="noopener noreferrer"><strong>Try the interactive demo</strong></a>
+    · <a href="#feature-highlights">Features</a>
     · <a href="#self-host-semester-desk">Self-host</a>
     · <a href="#ideas-and-feedback">Share feedback</a>
   </p>
 </div>
 
+[![The Solstice theme showing a fictional student’s exam countdown, study schedule, habits and projects](docs/solstice.png)](https://semester-desk-demo.sdesk.workers.dev/)
+
+## Feature highlights
+
+| Try this | Where to find it |
+| --- | --- |
+| **Plan around exams** | **Today → Exams & tests** shows upcoming dates and how many revision topics you’ve marked High confidence. Select **Layout** to hide or reorder Today boards. |
+| **Track your degree** | **University → Study analytics** shows earned and remaining semester credits, a degree target across semesters and study time by module. Enter minutes studied on a Calendar block to compare with your plan. |
+| **Create a semester of assignments** | Open a module and choose **Schedule weekly assignments**. Review dates, skip breaks and create the selected deadlines together. Brandenburg public holidays start unchecked. |
+| **Get straight to writing** | **Library → Notes** opens the editor with compact formatting controls. Use **Aa** for text styles, expand **Links** to organize a note and open **History** to restore an earlier version. |
+| **Make it yours** | **Account & settings → Appearance** offers light and dark palettes, including the illustrated Solstice theme. Pick an accent and preview it across the app. |
+| **Run a command** | Press **Ctrl / ⌘ + K** and type **>** for actions. Try **> new note** or **> study analytics**. |
+| **Discuss improvements** | **Account & settings → Feedback & ideas** lets signed-in members post suggestions and reply under nicknames. Admins can moderate and resolve threads. |
+
 ## Explore the demo
 
 Browse a fictional student’s timetable, coursework, projects, and notes. Try checking off a habit, updating a project phase, or editing the Study Resources table. Changes stay in your browser. Select **Reset demo** to restore the sample workspace.
 
-## What you can do
+## Workspace guide
 
 | Workspace | What it helps you do |
 | --- | --- |
@@ -49,6 +64,7 @@ The app runs on Cloudflare Workers with D1 and uses Supabase Auth for invitation
 ```sh
 npm ci
 npm run build:email
+node scripts/test-features.mjs
 ```
 
 Follow the deployment guide to configure your Worker, initialize D1, and set up sign-in. [Deployment guide](portable/README.md)
@@ -56,6 +72,8 @@ Follow the deployment guide to configure your Worker, initialize D1, and set up 
 For a local copy of the fictional demo, run `npm run build:demo` and serve `dist/demo` with a local HTTP server.
 
 ## Ideas and feedback
+
+For ideas about your own installation, use **Account & settings → Feedback & ideas**. Discussions are visible to signed-in members on that site. The public demo stores sample discussions only in your browser.
 
 Suggestions, questions, bug reports, and pull requests are welcome. Tell us what you were trying to do and how Semester Desk could make it easier. For a bug, include the page, browser, and steps to reproduce it. Use sample data in screenshots. [Open a GitHub issue](https://github.com/SohamPrajapati/Semester-Desk/issues/new)
 
@@ -75,6 +93,12 @@ Authenticate GitHub CLI and Wrangler, then run `npm run release -- "Describe the
 
 - Add `--source-only` before the commit message to publish to GitHub without deploying.
 - Set `"deployDemo": true` in your local release settings to refresh the separate demo Worker on each full release. Releases also regenerate `docs` for repositories using GitHub Pages.
+
+### Admin tools
+
+**Account & settings → Site access** shows an estimate of how many additional daily users the free hosting plan could support. It assumes 600 Worker requests, 50,000 rows read, 600 rows written per active day and 5 MB stored per person, with a 40% reserve. Treat it as a planning estimate. Check [Worker limits](https://developers.cloudflare.com/workers/platform/limits/), [D1 quotas](https://developers.cloudflare.com/d1/platform/pricing/) and [database size limits](https://developers.cloudflare.com/d1/platform/limits/) against your actual usage.
+
+With demo deployment enabled, set **demoOrigin** to the HTTPS origin of your demo Worker in the local release settings. **Site versions** then links to the current sample and up to two previous public demos, with separate browser storage for each. Only the admin sees the comparison panel. Previous versions contain fictional data. Use the Worker version ID to roll back code in Cloudflare after checking schema compatibility. A rollback leaves D1, GitHub and the sample site unchanged.
 
 ## Credits and license
 

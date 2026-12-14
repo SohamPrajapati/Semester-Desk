@@ -133,7 +133,7 @@ function assessmentCaption(record) {
   ].filter(Boolean).join(' · ');
   return '';
 }
-function gradeAverage(items,scale) {
+function creditResults(items,scale,forAverage=false,includePlanned=false) {
   const best=new Map();
   const names=new Map();
   const normalized=value=>value?.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase() || '';
@@ -147,10 +147,10 @@ function gradeAverage(items,scale) {
   }
   for (const module of items) {
     const settings=dataFor(module);
-    if ((settings.scale || 'btu')!==scale || settings.include===false || !(settings.credits>0)) continue;
+    if ((settings.scale || 'btu')!==scale || (forAverage && settings.include===false) || !(settings.credits>0)) continue;
     const result={...moduleGradeResult(module),credits:settings.credits,
       term:semesterPeriod(byId(module.parent)?.title)?.start || ''};
-    if (result.failed || result.grade==null) continue;
+    if (!includePlanned && (result.failed || result.grade==null)) continue;
     const name=normalized(module.title);
     const code=normalized(settings.code) || names.get(name);
     const key=code?'code:'+code:'name:'+name;
@@ -158,7 +158,10 @@ function gradeAverage(items,scale) {
     if (!previous || betterGrade(result,previous,scale) || (result.grade===previous.grade && result.term>previous.term))
       best.set(key,result);
   }
-  const results=[...best.values()];
+  return [...best.values()];
+}
+function gradeAverage(items,scale) {
+  const results=creditResults(items,scale,true);
   const credits=results.reduce((sum,result)=>sum+Math.round(result.credits*2),0);
   if (!credits) return '';
   const factor=scale==='btu'?10:100;
@@ -193,7 +196,7 @@ function currentTheme(){ return dataFor(byId(workspaceAppearanceId)).theme || 's
 const themePairs={'aurora-light':'aurora-dark','meridian-light':'meridian-dark'};
 const lightThemes=['indigo','forest',...Object.keys(themePairs)];
 const pairedLightTheme=theme=>Object.keys(themePairs).find(light=>themePairs[light]===theme);
-const isDarkTheme=theme=>(theme==='night' || Boolean(pairedLightTheme(theme))) ||
+const isDarkTheme=theme=>(theme==='night' || theme==='solstice' || Boolean(pairedLightTheme(theme))) ||
   (theme==='system' && matchMedia('(prefers-color-scheme: dark)').matches);
 let preferredLightTheme='indigo';
 function applyTheme(){
@@ -203,6 +206,7 @@ function applyTheme(){
   else if (lightThemes.includes(theme)) preferredLightTheme=theme;
   else preferredLightTheme=lightThemes.includes(savedLight)?savedLight:'indigo';
   document.documentElement.dataset.theme=theme;
+  document.documentElement.dataset.accent=dataFor(byId(workspaceAppearanceId)).accent || 'default';
   const dark=isDarkTheme(theme);
   const button=$('#theme-shortcut');
   const action=dark?'Switch to light theme':'Switch to dark theme';
@@ -211,9 +215,9 @@ function applyTheme(){
   button.title=action;
   if (!button.hasAttribute('data-sync-disabled')) button.disabled=!ready;
 }
-async function saveAppearance(theme) {
+async function saveAppearance(theme,changes={}) {
   const lightTheme=pairedLightTheme(theme) || (lightThemes.includes(theme)?theme:preferredLightTheme);
-  const setting={id:workspaceAppearanceId,type:'appearance',title:'Appearance',body:JSON.stringify({theme,lightTheme})};
+  const setting={id:workspaceAppearanceId,type:'appearance',title:'Appearance',body:JSON.stringify({...dataFor(byId(workspaceAppearanceId)),theme,lightTheme,...changes})};
   await api('/record',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(setting)});
   records=records.filter(record=>record.id!==workspaceAppearanceId).concat(setting);
   applyTheme();
@@ -222,7 +226,9 @@ function openAppearance(){
   const dialog=appearanceDialog();
   const root=document.documentElement;
   const active=currentTheme();
-  const themes=[['system','System'],['indigo','Indigo'],['forest','Forest'],['night','Night'],['aurora-light','Aurora Light'],['aurora-dark','Aurora Dark'],['meridian-light','Meridian Light'],['meridian-dark','Meridian Dark']];
+  const themes=[['system','System'],['indigo','Indigo'],['forest','Forest'],['night','Night'],['aurora-light','Aurora Light'],['aurora-dark','Aurora Dark'],['meridian-light','Meridian Light'],['meridian-dark','Meridian Dark'],['solstice','Solstice']];
+  const currentAccent=root.dataset.accent || 'default';
+  root.dataset.accent='default';
   const styles=getComputedStyle(root);
   // Sample the actual theme tokens synchronously before the next paint.
   $('#theme-gallery').innerHTML=themes.map(([key,title])=>{
@@ -233,7 +239,10 @@ function openAppearance(){
       '<span>'+title+'</span></label>';
   }).join('');
   root.dataset.theme=active;
-  dialog.querySelector('form').onchange=e=>{if(e.target.name==='theme') root.dataset.theme=e.target.value;};
+  root.dataset.accent=currentAccent;
+  $('#accent-gallery').innerHTML=['default','lagoon','rose','iris','gold','blue'].map(key=>
+    '<label data-accent="'+key+'"><input type="radio" name="accent" value="'+key+'"'+(key===currentAccent?' checked':'')+'><span></span>'+key+'</label>').join('');
+  dialog.querySelector('form').onchange=e=>{if(['theme','accent'].includes(e.target.name)) root.dataset[e.target.name]=e.target.value;};
   dialog.onclose=()=>applyTheme();
   dialog.querySelector('input:checked').autofocus=true;
   $('#appearance-error').textContent='';
@@ -290,7 +299,8 @@ function extraFields(record){
       '</strong><a href="/account">Change email</a></div>':'');
   const reference=(type,title,choices)=>select('reference',title,data.reference || '',optionsFor(records.filter(item=>choices.includes(item.type)),'No linked '+type));
   if(record.type==='study') return linkedModuleFields(record)+reference('item','Project or deadline',['project','assignment','assessment','projectTask'])+field('date','Date',record.date||selected,'date',true)+
-    field('time','Start time (Berlin)',record.time||'15:00','time',true)+numberField('duration','Duration (minutes)',data.duration??45,5,720,1,true);
+    field('time','Start time (Berlin)',record.time||'15:00','time',true)+numberField('duration','Planned minutes',data.duration??45,5,720,1,true)+
+    numberField('actual','Minutes studied (optional)',data.actual??'',0,1440)+'<p class="hint">Log time after studying to update Study analytics.</p>';
   if(record.type==='revision') return linkedModuleFields(record)+reference('note','Linked note',['note'])+field('date','Next review',record.date||today,'date',true)+
     select('confidence','Confidence',data.confidence||'Low',['Low','Medium','High'].map(item=>[item,item]));
   if(record.type==='gradeComponent') return numberField('score','Score earned (%)',data.score??'',0,100,.01,true)+
@@ -311,7 +321,7 @@ function extraPayload(payload,form){
   const number=value=>value==='' || value==null ? null : Number(value);
   const type=payload.type;
   if(type==='profile') return JSON.stringify({first:payload.first,last:payload.last,avatar:payload.avatar});
-  if(type==='study') return JSON.stringify({duration:Number(payload.duration),reference:payload.reference || null});
+  if(type==='study') return JSON.stringify({duration:Number(payload.duration),actual:number(payload.actual),reference:payload.reference || null});
   if(type==='revision') return JSON.stringify({confidence:payload.confidence,reference:payload.reference || null});
   if(type==='gradeComponent') return JSON.stringify({score:Number(payload.score),weight:Number(payload.weight)});
   if(type==='assessment') {

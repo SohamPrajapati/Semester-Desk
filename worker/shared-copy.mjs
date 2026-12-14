@@ -8,6 +8,7 @@ const copyOrder=['semester','module','project','assignment','assessment','class'
 const copyFold=value=>String(value ?? '').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
 
 function stripSharedGrades(record) {
+  if (record.type==='study') return {...record,body:JSON.stringify({duration:validatedPlannerBody('study',record.body)?.duration})};
   if (!['module','assessment'].includes(record.type)) return record;
   const body=validatedPlannerBody(record.type,record.body);
   if (record.type==='module') {
@@ -174,6 +175,7 @@ async function planSharedRecords(source,records,existing,academic,sections,overw
   for (const item of planned) {
     if (!['study','revision'].includes(item.type)) continue;
     const body=validatedPlannerBody(item.type,item.body);
+    if (body && item.type==='study') delete body.actual;
     if (body) item.body=JSON.stringify({...body,reference:link.get(body.reference) || null});
   }
   return {planned,skipped,replaced,summary};
