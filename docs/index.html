@@ -1470,6 +1470,33 @@ a.inbox-signup:hover strong{text-decoration:underline}
   .student-pair select,.student-pair input{font-size:16px}
 }
 @media(max-width:360px){.intake-fields{grid-template-columns:1fr}}
+#appearance-dialog{width:min(590px,94vw);max-height:90dvh;overflow:auto}
+#appearance-dialog .hint{color:var(--muted);font-size:.87rem}
+#theme-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+#theme-gallery .theme-tile{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px;margin:0;padding:8px 9px;border-radius:13px;border:1px solid var(--line);font-size:.85rem;cursor:pointer;background:var(--paper)}
+.theme-tile:has(:checked){outline:2px solid var(--green);outline-offset:-1px}
+.theme-tile input[type=radio]{grid-column:2;grid-row:2;width:15px;height:15px;margin:0;accent-color:var(--green)}
+.theme-mini{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:9px;height:58px;background:var(--tile-canvas);border:1px solid var(--tile-line);border-radius:8px;overflow:hidden;color:var(--tile-ink)}
+.theme-mini i{height:100%;width:21%;background:var(--tile-paper);border-right:1px solid var(--tile-line);display:grid;place-items:center}
+.theme-mini i:after{content:'';width:65%;height:6px;border-radius:4px;background:var(--tile-green);box-shadow:0 12px var(--tile-highlight),0 -12px var(--tile-highlight)}
+.theme-mini b{font:23px Georgia,serif}
+.theme-mini em{flex:1;margin-right:10px;height:8px;border-radius:5px;background:var(--tile-green);box-shadow:0 12px var(--tile-highlight)}
+#forecast{margin-top:12px}
+#forecast strong{display:block;font-size:1.04rem;margin-bottom:4px}
+.note-head-actions,.note-head-actions .note-share,#share-activity h2{display:flex;align-items:center;gap:7px}
+#share-activity h2 svg{color:var(--accent-ink)}
+#version-content .dialog-actions{display:flex;justify-content:flex-end;margin:16px 0 0;padding:0}
+#version-error:empty{display:none}
+#version-text{margin-bottom:0}
+.workspace-actions button#profile-avatar{padding:0!important;overflow:hidden;border-radius:50%!important;width:32px;height:32px;min-width:32px;min-height:32px;background:var(--highlight);color:var(--accent-ink)}
+#profile-avatar img{border-radius:50%;display:block}
+@media(max-width:600px){
+.note-share span{display:none}
+#theme-gallery .theme-tile{font-size:.76rem;padding:7px}
+.theme-mini{height:44px;gap:5px}
+#version-content [data-restore-version]{width:100%}
+}
+.theme-tile:hover{box-shadow:0 0 0 1px var(--green)}#theme-gallery{margin-top:10px}#appearance-dialog .dialog-actions{margin-top:12px}
 #shortcuts{width:min(576px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:20px;overscroll-behavior:contain}
 #shortcuts [hidden],#key-hints[hidden]{display:none!important}
 #shortcuts .section-head{flex-wrap:nowrap;gap:12px;margin:0 0 16px}
@@ -1604,7 +1631,7 @@ a.inbox-signup:hover strong{text-decoration:underline}
 </ul></section>
 <!-- account-tools --></dialog>
 <dialog id="quick-dialog" aria-labelledby="quick-title"><h2 id="quick-title">Quick add</h2><div class="quick-options"><button class="small" data-new="task">Personal task</button><button class="small" data-new="assignment">Assignment</button><button class="small" data-new="study">Study block</button><button class="small" data-new="note">Note</button></div><div class="dialog-actions"><button type="button" class="secondary" id="quick-close">Close</button></div></dialog>
-<dialog id="appearance-dialog" aria-labelledby="appearance-title"><form><h2 id="appearance-title">Appearance</h2><label>Theme<select name="theme" aria-label="Theme"><option value="system">System</option><option value="indigo">Indigo light</option><option value="forest">Forest light</option><option value="night">Night</option><option value="aurora-light">Aurora Light</option><option value="aurora-dark">Aurora Dark</option><option value="meridian-light">Meridian Light</option><option value="meridian-dark">Meridian Dark</option></select></label><p class="error" id="appearance-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" id="appearance-cancel">Back to settings</button><button class="primary">Save theme</button></div></form></dialog>
+<dialog id="appearance-dialog" aria-labelledby="appearance-title"><form><h2 id="appearance-title">Appearance</h2><p class="hint">Select a preview to try it across your workspace.</p><div id="theme-gallery" role="radiogroup" aria-label="Theme"></div><p class="error" id="appearance-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" id="appearance-cancel">Cancel</button><button class="primary">Save theme</button></div></form></dialog>
 <dialog id="shared-preview" aria-labelledby="shared-preview-title">
 <div class="section-head"><h2 id="shared-preview-title"></h2><button type="button" class="primary" id="shared-preview-edit" hidden>Edit note</button><button type="button" class="small" id="shared-preview-close">Close</button></div>
 <div id="shared-preview-content"></div></dialog>
@@ -2241,7 +2268,8 @@ function documentEditor(record,diary=false,shared=false) {
   return '<form class="note-editor" data-document-form="'+id+'" data-kind="'+record.type+'">'+
     '<div class="note-editor-head"><button type="button" class="desk-link document-back" data-document-list>Back to '+(diary?'entries':'notes')+'</button>'+
       '<label class="note-title"><span class="screen-reader">'+(diary?'Entry':'Note')+' title</span><input name="title" value="'+escape(fields.title)+'" maxlength="180" required></label>'+
-      '<button type="submit" class="primary note-save"'+(!draft || documentWrites.has(id) || error?.conflict?' disabled':'')+'>Save<span class="screen-reader"> '+kind+'</span></button></div>'+
+      '<div class="note-head-actions">'+(!shared && !diary?'<button type="button" class="small note-share" data-share-record="'+id+'" aria-label="Share note" title="Share note">'+deskIcon('sharing')+'<span>Share</span></button>':'')+
+      '<button type="submit" class="primary note-save"'+(!draft || documentWrites.has(id) || error?.conflict?' disabled':'')+'>Save<span class="screen-reader"> '+kind+'</span></button></div></div>'+
     (shared?sharedSignature(record,true)+'<input type="hidden" name="parent"><input type="hidden" name="project_id">':diary?'<label class="diary-date">Entry date<input name="date" type="date" required value="'+escape(fields.date)+'"></label>':
       '<div class="note-links" role="group" aria-label="Note organization">'+
       noteModuleSelect('parent',fields.parent,'No module')+noteProjectSelect('project_id',fields.project_id,'No project')+'</div>')+
@@ -2249,7 +2277,7 @@ function documentEditor(record,diary=false,shared=false) {
     '<div class="note-footer"><span role="status" data-document-status></span>'+
       '<div class="note-footer-actions"><button type="button" class="desk-link" data-document-reload="'+id+'"'+
       (error?.conflict?'':' hidden')+'>Load latest</button>'+
-      (shared?'':(diary?'':'<button type="button" class="desk-link" data-note-history="'+id+'">'+deskIcon('clock')+' History</button><button type="button" class="desk-link" data-share-record="'+id+'">'+deskIcon('sharing')+' Share note</button>')+
+      (shared?'':(diary?'':'<button type="button" class="desk-link" data-note-history="'+id+'">'+deskIcon('clock')+' History</button>')+
       '<button type="button" class="desk-link" data-delete-document="'+id+'">Delete '+kind+'</button>')+'</div></div></form>';
 }
 function editorForm(id) {
@@ -3908,7 +3936,22 @@ async function saveAppearance(theme) {
 }
 function openAppearance(){
   const dialog=appearanceDialog();
-  dialog.querySelector('[name=theme]').value=currentTheme();
+  const root=document.documentElement;
+  const active=currentTheme();
+  const themes=[['system','System'],['indigo','Indigo'],['forest','Forest'],['night','Night'],['aurora-light','Aurora Light'],['aurora-dark','Aurora Dark'],['meridian-light','Meridian Light'],['meridian-dark','Meridian Dark']];
+  const styles=getComputedStyle(root);
+  // Sample the actual theme tokens synchronously before the next paint.
+  $('#theme-gallery').innerHTML=themes.map(([key,title])=>{
+    root.dataset.theme=key;
+    const tokens='color-scheme:'+styles.colorScheme+';'+['paper','canvas','green','highlight','ink','line'].map(name=>'--tile-'+name+':'+styles.getPropertyValue('--'+name)).join(';');
+    return '<label class="theme-tile"><input type="radio" name="theme" value="'+key+'"'+(active===key?' checked':'')+'>'+
+      '<span class="theme-mini" aria-hidden="true" style="'+tokens+'"><i></i><b>Aa</b><em></em></span>'+
+      '<span>'+title+'</span></label>';
+  }).join('');
+  root.dataset.theme=active;
+  dialog.querySelector('form').onchange=e=>{if(e.target.name==='theme') root.dataset.theme=e.target.value;};
+  dialog.onclose=()=>applyTheme();
+  dialog.querySelector('input:checked').autofocus=true;
   $('#appearance-error').textContent='';
   dialog.showModal();
 }
@@ -4924,26 +4967,37 @@ function showSimulator(id) {
   state.total=scores.reduce((n,r)=>n+r.weight,0);
   const map=course.format==='MAP';
   if (map) state.graded=state.total=state.points=0;
-  studentPanel().innerHTML='<p class="hint">'+escape(course.title)+' · Planning only. Your grades stay unchanged.</p>'+
-    '<div class="student-metric"><strong>'+Number(state.points.toFixed(2))+' / 100 points</strong><small>'+Number(state.graded.toFixed(2))+'% of the module graded</small></div>'+
-    (map?'<p class="hint">The final exam counts for 100%. Use your module’s published percentage threshold for the grade you want.</p>':
-     '<p class="hint">Uses assessments with both a score and a weight. The remaining weight includes ungraded work.</p>')+
-    '<div class="student-pair">'+numberField('targetScore','Target result (%)',80,0,100,.01,true)+
-    numberField('expectedScore',map?'Trial exam score (%)':'Trial average on remaining work (%)',75,0,100,.01,true)+'</div><div id="forecast" aria-live="polite"></div>';
+  state.map=map;
+  const remaining=Number((100-state.graded).toFixed(2));
+  const summary=map?'The final exam counts for the whole module. Enter the percentage you want and the maximum marks on your exam.':
+    state.graded?'Your recorded scores have earned '+Number(state.points.toFixed(2))+' percentage points toward the module. '+remaining+'% of the grade remains.':
+    'No weighted results yet. Add a score and its weight under Assessments to include it here. Until then, the full 100% remains.';
+  studentPanel().innerHTML='<p class="hint">'+escape(course.title)+' · '+escape(course.format)+'</p><h3>'+
+    (map?'How many marks do I need?':'What average do I need on the remaining work?')+'</h3>'+
+    '<p class="hint">'+summary+'</p>'+
+    (remaining>0 && state.total<=100.00001?'<div class="student-pair">'+numberField('targetScore','My target (%)',80,0,100,.01,true)+
+    (map?numberField('maxMarks','Exam out of (marks)',60,1,100000,1,true):numberField('expectedScore','If I average (%)',75,0,100,.01,true))+'</div>':'')+
+    '<div id="forecast" aria-live="polite"></div><p class="hint">Try different numbers here. Your grades and GPA stay unchanged. Use your module’s grading rules for percentage thresholds.</p>';
   updateForecast();
 }
 function updateForecast(){
-  const {points,graded,total}=studentState;
-  const target=$('[name=targetScore]'),test=$('[name=expectedScore]');
-  const remaining=Math.max(0,100-graded);
-  const needed=(target.valueAsNumber-points)*100/remaining;
-  const forecast=points+test.valueAsNumber*remaining/100;
-  const text=total>100.00001?'Assessment weights exceed 100%. Check the module first.':
-    !target.checkValidity() || !test.checkValidity()?'Enter percentages from 0 to 100.':
-    remaining<.00001?'All work is graded. Final result '+Number(points.toFixed(2))+'%.':
-    (needed<=0?'You have reached your target.':needed>100.00001?'Target out of reach. Maximum '+Number((points+remaining).toFixed(2))+'%.':
-      'You need '+Math.ceil(needed*100-1e-8)/100+'% on the remaining work.')+' Projected result '+Number(forecast.toFixed(2))+'%.';
-  $('#forecast').textContent=text;
+  const {points,graded,total,map}=studentState;
+  const out=$('#forecast'),target=$('[name=targetScore]'),test=$(map?'[name=maxMarks]':'[name=expectedScore]');
+  const remaining=100-graded;
+  const pct=n=>Number(n.toFixed(2))+'%';
+  if(total>100.00001){out.textContent='Assessment weights exceed 100%. Check the module first.';return;}
+  if(!target){out.textContent='All work graded. Weighted result '+pct(points)+'.';return;}
+  if (!target.checkValidity() || !test.checkValidity()){out.textContent=map?'Enter a target from 0 to 100 and a positive whole number of marks.':'Enter percentages from 0 to 100.';return;}
+  const goal=target.valueAsNumber,trial=test.valueAsNumber;
+  if(map){
+    const marks=Math.ceil(goal*trial/100-1e-8);
+    out.innerHTML='<strong>'+marks+' out of '+trial+' marks</strong>To reach '+pct(goal)+', aim for at least '+marks+' marks, rounded up to a whole mark.';
+    return;
+  }
+  const need=Math.ceil((goal-points)*10000/remaining-1e-8)/100;
+  const result=points+trial*remaining/100;
+  out.innerHTML='<strong>'+(need<=0?'Target already reached':need>100?'Highest possible result · '+pct(points+remaining):'Aim for '+pct(need)+' on remaining work')+
+    '</strong>If you average '+pct(trial)+' on the remaining '+pct(remaining)+', your module result will be '+pct(result)+'.';
 }
 function scheduleConflicts(){
   const groups=new Map(),warnings=[];
@@ -5124,7 +5178,7 @@ document.addEventListener('change',event=>{
   if(field.id==='semester-file' || field.name==='importTerm') previewSemesterFile().catch(studentProblem);
 });
 document.addEventListener('input',event=>{
-  if (['targetScore','expectedScore'].includes(event.target.name)) updateForecast();
+  if (['targetScore','expectedScore','maxMarks'].includes(event.target.name)) updateForecast();
 });
 document.addEventListener('submit',async event=>{
   const form=event.target;
@@ -8117,7 +8171,8 @@ const deskKeys=(()=>{
     if (['upcoming','deadlineTable'].includes(id)) return view==='Deadlines';
     if (id==='month') return view==='Calendar';
     if (id==='history') return view==='Notes';
-    if (id==='pin' || id==='write') return ['Notes','Diary'].includes(view);
+    if (id==='write') return ['Notes','Diary'].includes(view) && Boolean(document.querySelector('[data-document-reader] [data-document-form] .rich-body[contenteditable=true]'));
+    if (id==='pin') return ['Notes','Diary'].includes(view);
     if (id==='import') return view==='University';
     if (id==='timer') return !$('#focus-shortcut').hidden;
     if (id==='comments') return Boolean($(commands.comments));

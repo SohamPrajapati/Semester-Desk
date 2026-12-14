@@ -342,7 +342,8 @@ const deskKeys=(()=>{
     if (['upcoming','deadlineTable'].includes(id)) return view==='Deadlines';
     if (id==='month') return view==='Calendar';
     if (id==='history') return view==='Notes';
-    if (id==='pin' || id==='write') return ['Notes','Diary'].includes(view);
+    if (id==='write') return ['Notes','Diary'].includes(view) && Boolean(document.querySelector('[data-document-reader] [data-document-form] .rich-body[contenteditable=true]'));
+    if (id==='pin') return ['Notes','Diary'].includes(view);
     if (id==='import') return view==='University';
     if (id==='timer') return !$('#focus-shortcut').hidden;
     if (id==='comments') return Boolean($(commands.comments));

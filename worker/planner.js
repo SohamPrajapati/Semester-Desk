@@ -279,7 +279,8 @@ function documentEditor(record,diary=false,shared=false) {
   return '<form class="note-editor" data-document-form="'+id+'" data-kind="'+record.type+'">'+
     '<div class="note-editor-head"><button type="button" class="desk-link document-back" data-document-list>Back to '+(diary?'entries':'notes')+'</button>'+
       '<label class="note-title"><span class="screen-reader">'+(diary?'Entry':'Note')+' title</span><input name="title" value="'+escape(fields.title)+'" maxlength="180" required></label>'+
-      '<button type="submit" class="primary note-save"'+(!draft || documentWrites.has(id) || error?.conflict?' disabled':'')+'>Save<span class="screen-reader"> '+kind+'</span></button></div>'+
+      '<div class="note-head-actions">'+(!shared && !diary?'<button type="button" class="small note-share" data-share-record="'+id+'" aria-label="Share note" title="Share note">'+deskIcon('sharing')+'<span>Share</span></button>':'')+
+      '<button type="submit" class="primary note-save"'+(!draft || documentWrites.has(id) || error?.conflict?' disabled':'')+'>Save<span class="screen-reader"> '+kind+'</span></button></div></div>'+
     (shared?sharedSignature(record,true)+'<input type="hidden" name="parent"><input type="hidden" name="project_id">':diary?'<label class="diary-date">Entry date<input name="date" type="date" required value="'+escape(fields.date)+'"></label>':
       '<div class="note-links" role="group" aria-label="Note organization">'+
       noteModuleSelect('parent',fields.parent,'No module')+noteProjectSelect('project_id',fields.project_id,'No project')+'</div>')+
@@ -287,7 +288,7 @@ function documentEditor(record,diary=false,shared=false) {
     '<div class="note-footer"><span role="status" data-document-status></span>'+
       '<div class="note-footer-actions"><button type="button" class="desk-link" data-document-reload="'+id+'"'+
       (error?.conflict?'':' hidden')+'>Load latest</button>'+
-      (shared?'':(diary?'':'<button type="button" class="desk-link" data-note-history="'+id+'">'+deskIcon('clock')+' History</button><button type="button" class="desk-link" data-share-record="'+id+'">'+deskIcon('sharing')+' Share note</button>')+
+      (shared?'':(diary?'':'<button type="button" class="desk-link" data-note-history="'+id+'">'+deskIcon('clock')+' History</button>')+
       '<button type="button" class="desk-link" data-delete-document="'+id+'">Delete '+kind+'</button>')+'</div></div></form>';
 }
 function editorForm(id) {

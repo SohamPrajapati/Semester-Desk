@@ -220,7 +220,22 @@ async function saveAppearance(theme) {
 }
 function openAppearance(){
   const dialog=appearanceDialog();
-  dialog.querySelector('[name=theme]').value=currentTheme();
+  const root=document.documentElement;
+  const active=currentTheme();
+  const themes=[['system','System'],['indigo','Indigo'],['forest','Forest'],['night','Night'],['aurora-light','Aurora Light'],['aurora-dark','Aurora Dark'],['meridian-light','Meridian Light'],['meridian-dark','Meridian Dark']];
+  const styles=getComputedStyle(root);
+  // Sample the actual theme tokens synchronously before the next paint.
+  $('#theme-gallery').innerHTML=themes.map(([key,title])=>{
+    root.dataset.theme=key;
+    const tokens='color-scheme:'+styles.colorScheme+';'+['paper','canvas','green','highlight','ink','line'].map(name=>'--tile-'+name+':'+styles.getPropertyValue('--'+name)).join(';');
+    return '<label class="theme-tile"><input type="radio" name="theme" value="'+key+'"'+(active===key?' checked':'')+'>'+
+      '<span class="theme-mini" aria-hidden="true" style="'+tokens+'"><i></i><b>Aa</b><em></em></span>'+
+      '<span>'+title+'</span></label>';
+  }).join('');
+  root.dataset.theme=active;
+  dialog.querySelector('form').onchange=e=>{if(e.target.name==='theme') root.dataset.theme=e.target.value;};
+  dialog.onclose=()=>applyTheme();
+  dialog.querySelector('input:checked').autofocus=true;
   $('#appearance-error').textContent='';
   dialog.showModal();
 }

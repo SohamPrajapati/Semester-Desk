@@ -76,26 +76,37 @@ function showSimulator(id) {
   state.total=scores.reduce((n,r)=>n+r.weight,0);
   const map=course.format==='MAP';
   if (map) state.graded=state.total=state.points=0;
-  studentPanel().innerHTML='<p class="hint">'+escape(course.title)+' · Planning only. Your grades stay unchanged.</p>'+
-    '<div class="student-metric"><strong>'+Number(state.points.toFixed(2))+' / 100 points</strong><small>'+Number(state.graded.toFixed(2))+'% of the module graded</small></div>'+
-    (map?'<p class="hint">The final exam counts for 100%. Use your module’s published percentage threshold for the grade you want.</p>':
-     '<p class="hint">Uses assessments with both a score and a weight. The remaining weight includes ungraded work.</p>')+
-    '<div class="student-pair">'+numberField('targetScore','Target result (%)',80,0,100,.01,true)+
-    numberField('expectedScore',map?'Trial exam score (%)':'Trial average on remaining work (%)',75,0,100,.01,true)+'</div><div id="forecast" aria-live="polite"></div>';
+  state.map=map;
+  const remaining=Number((100-state.graded).toFixed(2));
+  const summary=map?'The final exam counts for the whole module. Enter the percentage you want and the maximum marks on your exam.':
+    state.graded?'Your recorded scores have earned '+Number(state.points.toFixed(2))+' percentage points toward the module. '+remaining+'% of the grade remains.':
+    'No weighted results yet. Add a score and its weight under Assessments to include it here. Until then, the full 100% remains.';
+  studentPanel().innerHTML='<p class="hint">'+escape(course.title)+' · '+escape(course.format)+'</p><h3>'+
+    (map?'How many marks do I need?':'What average do I need on the remaining work?')+'</h3>'+
+    '<p class="hint">'+summary+'</p>'+
+    (remaining>0 && state.total<=100.00001?'<div class="student-pair">'+numberField('targetScore','My target (%)',80,0,100,.01,true)+
+    (map?numberField('maxMarks','Exam out of (marks)',60,1,100000,1,true):numberField('expectedScore','If I average (%)',75,0,100,.01,true))+'</div>':'')+
+    '<div id="forecast" aria-live="polite"></div><p class="hint">Try different numbers here. Your grades and GPA stay unchanged. Use your module’s grading rules for percentage thresholds.</p>';
   updateForecast();
 }
 function updateForecast(){
-  const {points,graded,total}=studentState;
-  const target=$('[name=targetScore]'),test=$('[name=expectedScore]');
-  const remaining=Math.max(0,100-graded);
-  const needed=(target.valueAsNumber-points)*100/remaining;
-  const forecast=points+test.valueAsNumber*remaining/100;
-  const text=total>100.00001?'Assessment weights exceed 100%. Check the module first.':
-    !target.checkValidity() || !test.checkValidity()?'Enter percentages from 0 to 100.':
-    remaining<.00001?'All work is graded. Final result '+Number(points.toFixed(2))+'%.':
-    (needed<=0?'You have reached your target.':needed>100.00001?'Target out of reach. Maximum '+Number((points+remaining).toFixed(2))+'%.':
-      'You need '+Math.ceil(needed*100-1e-8)/100+'% on the remaining work.')+' Projected result '+Number(forecast.toFixed(2))+'%.';
-  $('#forecast').textContent=text;
+  const {points,graded,total,map}=studentState;
+  const out=$('#forecast'),target=$('[name=targetScore]'),test=$(map?'[name=maxMarks]':'[name=expectedScore]');
+  const remaining=100-graded;
+  const pct=n=>Number(n.toFixed(2))+'%';
+  if(total>100.00001){out.textContent='Assessment weights exceed 100%. Check the module first.';return;}
+  if(!target){out.textContent='All work graded. Weighted result '+pct(points)+'.';return;}
+  if (!target.checkValidity() || !test.checkValidity()){out.textContent=map?'Enter a target from 0 to 100 and a positive whole number of marks.':'Enter percentages from 0 to 100.';return;}
+  const goal=target.valueAsNumber,trial=test.valueAsNumber;
+  if(map){
+    const marks=Math.ceil(goal*trial/100-1e-8);
+    out.innerHTML='<strong>'+marks+' out of '+trial+' marks</strong>To reach '+pct(goal)+', aim for at least '+marks+' marks, rounded up to a whole mark.';
+    return;
+  }
+  const need=Math.ceil((goal-points)*10000/remaining-1e-8)/100;
+  const result=points+trial*remaining/100;
+  out.innerHTML='<strong>'+(need<=0?'Target already reached':need>100?'Highest possible result · '+pct(points+remaining):'Aim for '+pct(need)+' on remaining work')+
+    '</strong>If you average '+pct(trial)+' on the remaining '+pct(remaining)+', your module result will be '+pct(result)+'.';
 }
 function scheduleConflicts(){
   const groups=new Map(),warnings=[];
@@ -276,7 +287,7 @@ document.addEventListener('change',event=>{
   if(field.id==='semester-file' || field.name==='importTerm') previewSemesterFile().catch(studentProblem);
 });
 document.addEventListener('input',event=>{
-  if (['targetScore','expectedScore'].includes(event.target.name)) updateForecast();
+  if (['targetScore','expectedScore','maxMarks'].includes(event.target.name)) updateForecast();
 });
 document.addEventListener('submit',async event=>{
   const form=event.target;

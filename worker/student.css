@@ -72,3 +72,30 @@
   .student-pair select,.student-pair input{font-size:16px}
 }
 @media(max-width:360px){.intake-fields{grid-template-columns:1fr}}
+#appearance-dialog{width:min(590px,94vw);max-height:90dvh;overflow:auto}
+#appearance-dialog .hint{color:var(--muted);font-size:.87rem}
+#theme-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+#theme-gallery .theme-tile{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px;margin:0;padding:8px 9px;border-radius:13px;border:1px solid var(--line);font-size:.85rem;cursor:pointer;background:var(--paper)}
+.theme-tile:has(:checked){outline:2px solid var(--green);outline-offset:-1px}
+.theme-tile input[type=radio]{grid-column:2;grid-row:2;width:15px;height:15px;margin:0;accent-color:var(--green)}
+.theme-mini{grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:9px;height:58px;background:var(--tile-canvas);border:1px solid var(--tile-line);border-radius:8px;overflow:hidden;color:var(--tile-ink)}
+.theme-mini i{height:100%;width:21%;background:var(--tile-paper);border-right:1px solid var(--tile-line);display:grid;place-items:center}
+.theme-mini i:after{content:'';width:65%;height:6px;border-radius:4px;background:var(--tile-green);box-shadow:0 12px var(--tile-highlight),0 -12px var(--tile-highlight)}
+.theme-mini b{font:23px Georgia,serif}
+.theme-mini em{flex:1;margin-right:10px;height:8px;border-radius:5px;background:var(--tile-green);box-shadow:0 12px var(--tile-highlight)}
+#forecast{margin-top:12px}
+#forecast strong{display:block;font-size:1.04rem;margin-bottom:4px}
+.note-head-actions,.note-head-actions .note-share,#share-activity h2{display:flex;align-items:center;gap:7px}
+#share-activity h2 svg{color:var(--accent-ink)}
+#version-content .dialog-actions{display:flex;justify-content:flex-end;margin:16px 0 0;padding:0}
+#version-error:empty{display:none}
+#version-text{margin-bottom:0}
+.workspace-actions button#profile-avatar{padding:0!important;overflow:hidden;border-radius:50%!important;width:32px;height:32px;min-width:32px;min-height:32px;background:var(--highlight);color:var(--accent-ink)}
+#profile-avatar img{border-radius:50%;display:block}
+@media(max-width:600px){
+.note-share span{display:none}
+#theme-gallery .theme-tile{font-size:.76rem;padding:7px}
+.theme-mini{height:44px;gap:5px}
+#version-content [data-restore-version]{width:100%}
+}
+.theme-tile:hover{box-shadow:0 0 0 1px var(--green)}#theme-gallery{margin-top:10px}#appearance-dialog .dialog-actions{margin-top:12px}
