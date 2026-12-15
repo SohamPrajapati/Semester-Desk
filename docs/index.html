@@ -4263,7 +4263,7 @@ function gradeAverage(items,scale) {
   if (!credits) return '';
   const factor=scale==='btu'?10:100;
   const points=results.reduce((sum,result)=>sum+Math.round(result.grade*factor)*Math.round(result.credits*2),0);
-  return ((scale==='btu'?Math.floor(points/credits):Math.round(points/credits))/factor).toFixed(scale==='btu'?1:2);
+  return ((scale==='btu'?Math.ceil(points/credits):Math.round(points/credits))/factor).toFixed(scale==='btu'?1:2);
 }
 function gradeMetrics(subjects,overall=false) {
   const scales=new Set(subjects.map(module=>dataFor(module).scale || 'btu'));
@@ -4663,6 +4663,10 @@ function restoreDeskScreen(screen) {
     diaryLoaded=false;
   }
   view=screen.view;
+  if (screen.view==='Analytics') {
+    const remembered=readTableDisplay('analytics-semester');
+    if (remembered==='all' || semesterChoices().some(({term})=>term.id===remembered)) filters.universitySemester=remembered;
+  }
   showAllTasks=Boolean(screen.showAllTasks);
   selected=screen.selected || today;
   month=screen.month || selected.slice(0,7);
@@ -6998,6 +7002,7 @@ document.addEventListener('change',async event=>{
   }
   if (Object.hasOwn(filters,input.name)) {
     filters[input.name]=input.name==='universitySemester'?(input.value || 'all'):input.value;
+    if (input.name==='universitySemester') writeTableDisplay('analytics-semester',filters.universitySemester);
     if (input.name === 'deadlineSemester') for (const key of ['context','exactTitle','locationFilter']) delete deadlineOptions[key];
     render();
     $('#content select[name="'+input.name+'"]')?.focus();
@@ -9113,6 +9118,14 @@ function analyticsView(){
   const all=filters.universitySemester==='all';
   const term=all?'all':terms.find(t=>t.term.id===filters.universitySemester)?.term.id || selectedSemester(null);
   const courses=modules().filter(m=>all || m.parent===term);
+  const uniqueCourses=new Map();
+  for (const module of courses) {
+    const settings=dataFor(module);
+    const key=(settings.code || module.title).normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+    const current=uniqueCourses.get(key);
+    if (!current || betterGrade(moduleGradeResult(module),moduleGradeResult(current),settings.scale || 'btu')) uniqueCourses.set(key,module);
+  }
+  const passedCourses=[...uniqueCourses.values()].filter(completedCourse);
   const ids=new Set(courses.map(m=>m.id));
   const owned=records.filter(r=>ids.has(r.parent));
   const assignments=owned.filter(r=>r.type==='assignment');
@@ -9127,7 +9140,7 @@ function analyticsView(){
     semesterPicker('universitySemester',term,'Semester','all')+'</div>';
   if (!courses.length) return header+'<section class="panel empty"><p>No modules in this semester</p><button class="small" data-view="University">Open University</button></section>';
   const metrics=grade.map(([caption,value])=>insightMetric('University',caption,value,value==='—'?'No graded credits':'Weighted by credits')).join('')+
-    insightMetric('check','Modules passed',courses.filter(completedCourse).length+' / '+courses.length,courses.filter(m=>passOnly(m.format)).length+' pass / fail','sea')+
+    insightMetric('check','Modules passed',passedCourses.length+' / '+uniqueCourses.size,passedCourses.filter(m=>passOnly(m.format)).length+' pass / fail','sea')+
     insightMetric('Deadlines','Assignments',done+' / '+assignments.length,late?late+' overdue':(assignments.length-done)+' remaining','sun')+
     insightMetric('clock','Study time',logged.length?studyTime(minutes):'—',logged.length+' of '+blocks.length+' blocks logged','iris');
   const rings=['btu','india'].map(scale=>!courses.some(m=>(dataFor(m).scale || 'btu')===scale)?'':

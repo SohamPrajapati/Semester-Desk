@@ -1319,6 +1319,7 @@ document.addEventListener('change',async event=>{
   }
   if (Object.hasOwn(filters,input.name)) {
     filters[input.name]=input.name==='universitySemester'?(input.value || 'all'):input.value;
+    if (input.name==='universitySemester') writeTableDisplay('analytics-semester',filters.universitySemester);
     if (input.name === 'deadlineSemester') for (const key of ['context','exactTitle','locationFilter']) delete deadlineOptions[key];
     render();
     $('#content select[name="'+input.name+'"]')?.focus();

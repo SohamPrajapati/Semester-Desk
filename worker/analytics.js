@@ -87,6 +87,14 @@ function analyticsView(){
   const all=filters.universitySemester==='all';
   const term=all?'all':terms.find(t=>t.term.id===filters.universitySemester)?.term.id || selectedSemester(null);
   const courses=modules().filter(m=>all || m.parent===term);
+  const uniqueCourses=new Map();
+  for (const module of courses) {
+    const settings=dataFor(module);
+    const key=(settings.code || module.title).normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+    const current=uniqueCourses.get(key);
+    if (!current || betterGrade(moduleGradeResult(module),moduleGradeResult(current),settings.scale || 'btu')) uniqueCourses.set(key,module);
+  }
+  const passedCourses=[...uniqueCourses.values()].filter(completedCourse);
   const ids=new Set(courses.map(m=>m.id));
   const owned=records.filter(r=>ids.has(r.parent));
   const assignments=owned.filter(r=>r.type==='assignment');
@@ -101,7 +109,7 @@ function analyticsView(){
     semesterPicker('universitySemester',term,'Semester','all')+'</div>';
   if (!courses.length) return header+'<section class="panel empty"><p>No modules in this semester</p><button class="small" data-view="University">Open University</button></section>';
   const metrics=grade.map(([caption,value])=>insightMetric('University',caption,value,value==='—'?'No graded credits':'Weighted by credits')).join('')+
-    insightMetric('check','Modules passed',courses.filter(completedCourse).length+' / '+courses.length,courses.filter(m=>passOnly(m.format)).length+' pass / fail','sea')+
+    insightMetric('check','Modules passed',passedCourses.length+' / '+uniqueCourses.size,passedCourses.filter(m=>passOnly(m.format)).length+' pass / fail','sea')+
     insightMetric('Deadlines','Assignments',done+' / '+assignments.length,late?late+' overdue':(assignments.length-done)+' remaining','sun')+
     insightMetric('clock','Study time',logged.length?studyTime(minutes):'—',logged.length+' of '+blocks.length+' blocks logged','iris');
   const rings=['btu','india'].map(scale=>!courses.some(m=>(dataFor(m).scale || 'btu')===scale)?'':

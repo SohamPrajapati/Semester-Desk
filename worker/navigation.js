@@ -128,6 +128,10 @@ function restoreDeskScreen(screen) {
     diaryLoaded=false;
   }
   view=screen.view;
+  if (screen.view==='Analytics') {
+    const remembered=readTableDisplay('analytics-semester');
+    if (remembered==='all' || semesterChoices().some(({term})=>term.id===remembered)) filters.universitySemester=remembered;
+  }
   showAllTasks=Boolean(screen.showAllTasks);
   selected=screen.selected || today;
   month=screen.month || selected.slice(0,7);

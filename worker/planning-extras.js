@@ -174,7 +174,7 @@ function gradeAverage(items,scale) {
   if (!credits) return '';
   const factor=scale==='btu'?10:100;
   const points=results.reduce((sum,result)=>sum+Math.round(result.grade*factor)*Math.round(result.credits*2),0);
-  return ((scale==='btu'?Math.floor(points/credits):Math.round(points/credits))/factor).toFixed(scale==='btu'?1:2);
+  return ((scale==='btu'?Math.ceil(points/credits):Math.round(points/credits))/factor).toFixed(scale==='btu'?1:2);
 }
 function gradeMetrics(subjects,overall=false) {
   const scales=new Set(subjects.map(module=>dataFor(module).scale || 'btu'));
