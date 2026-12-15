@@ -77,7 +77,7 @@ if (args[0]==='--export') {
   let demoBuilds=[];
   const checkout=await mkdtemp(join(tmpdir(),'semester-desk-source-'));
   try {
-    git(['clone','--branch',branch,'--single-branch',repository,checkout]);
+    git(['clone','--branch',branch,'--single-branch','--tags',repository,checkout]);
     const head=git(['rev-parse','HEAD'],checkout).trim();
     if (settings.publishedCommit && settings.publishedCommit!==head)
       throw Error('GitHub has commits outside the last release. Review them before publishing this working copy.');
@@ -102,7 +102,8 @@ if (args[0]==='--export') {
       const versions=[];
       const history=join(root,'dist/demo/history');
       await rm(history,{recursive:true,force:true});
-      const commits=git(['log','-3','--format=%H|%cs|%s'],checkout).trim().split('\n');
+      const commits=demoBuilds.length?demoBuilds.slice(-3).reverse().map(({sha,date,title},i)=>
+        (i?sha:settings.publishedCommit)+'|'+date+'|'+title):git(['log','-3','--format=%H|%cs|%s'],checkout).trim().split('\n');
       for (const line of commits) {
         const [sha,date,...parts]=line.split('|');
         const prior=sha!==settings.publishedCommit;

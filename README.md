@@ -99,7 +99,7 @@ Authenticate GitHub CLI and Wrangler, then run `npm run release -- "Describe the
 - Add `--source-only` before the commit message to publish to GitHub without deploying.
 - Set `"deployDemo": true` in your local release settings to refresh the separate demo Worker on each full release. Releases also regenerate `docs` for repositories using GitHub Pages.
 
-- To publish versioned demos, set `"publishDemoReleases": true` with `"deployDemo": true` and an HTTPS `demoOrigin`. The first run backfills releases for commits that changed `docs/index.html` on the main branch. Later releases append new builds after both deployments succeed. Each tag points to the original source commit and includes its offline HTML. Keep the published history intact to preserve release URLs.
+- To publish versioned demos, set `"publishDemoReleases": true` with `"deployDemo": true` and an HTTPS `demoOrigin`. The first run backfills releases for commits that changed `docs/index.html` on the main branch. Later releases append new builds after both deployments succeed. Each release points to the source for that build and links to a standalone HTML download. Keep the published history intact to preserve release URLs.
 - Optional `releaseNotes` entries in the same file can provide a `title` and `description` keyed by tag (for example `demo-001`). By default the commit subject is used.
 
 ### Admin tools
