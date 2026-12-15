@@ -29,7 +29,7 @@ function sampleWorkspace(date) {
     record(11,'semester',previousName),
     record(12,'module','Database Systems',{parent:term,format:'MCA',weekday:'4',time:'18:00',body:moduleBody(6,'CS204')}),
     record(13,'module','Computer Networks',{parent:term,format:'MAP',body:moduleBody(6,'CS216')}),
-    record(14,'module','Interaction Design',{parent:term,format:'Other',body:moduleBody(5,'UX201',2)}),
+    record(14,'module','Interaction Design',{parent:term,format:'Seminar',body:body({credits:5,code:'UX201',scale:'btu',grade:null,include:false,outcome:'pass'})}),
     record(15,'module','Programming Foundations',{parent:demoId(11),format:'MAP',body:moduleBody(6,'CS101',1.7)}),
     record(20,'class','Database Systems',{parent:database,weekday:weekday(0),time:morning,end_time:morning==='09:30'?'11:00':'14:00',format:'Lecture',location:'Room C.12'}),
     record(21,'class','Computer Networks',{parent:networks,weekday:weekday(1),time:'10:00',end_time:'11:30',format:'Lab',location:'Lab 2'}),

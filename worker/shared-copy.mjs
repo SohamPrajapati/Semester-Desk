@@ -13,7 +13,7 @@ function stripSharedGrades(record) {
   const body=validatedPlannerBody(record.type,record.body);
   if (record.type==='module') {
     const {credits=null,code,scale='btu'}=body || {};
-    return {...record,body:JSON.stringify({credits,code,scale,grade:null,include:true})};
+    return {...record,body:JSON.stringify({credits,code,scale,grade:null,include:!['Lab','Seminar'].includes(record.format)})};
   }
   const {estimate=null,result}=body || {};
   const weight=result?.kind==='weighted'?result.weight:null;
@@ -26,8 +26,9 @@ function preserveLocalResults(candidate,local) {
   if (!body) return candidate;
   const incoming=JSON.parse(candidate.body);
   if (candidate.type==='module') {
+    if (body.outcome) incoming.outcome=body.outcome;
     if (body.grade!=null || body.failed) Object.assign(incoming,{scale:body.scale,grade:body.grade,failed:body.failed});
-    incoming.include=body.include;
+    incoming.include=['Lab','Seminar'].includes(candidate.format)?false:body.include;
   } else if (body.result && (body.result.kind==='map' || body.result.score!=null)) {
     incoming.result=body.result;
   }
@@ -157,7 +158,7 @@ async function planSharedRecords(source,records,existing,academic,sections,overw
         }
         const next=preserveLocalResults({...candidate,id:match.id},match);
         if (candidate.type==='module' && (gradedModules.has(match.id) ||
-            validatedPlannerBody('module',match.body)?.grade!=null)) next.format=match.format;
+            validatedPlannerBody('module',match.body)?.outcome || validatedPlannerBody('module',match.body)?.grade!=null)) next.format=match.format;
         if (copyRecordFields.some(field=>next[field]!==match[field])) {
           planned.push({...next,baseRecord:match});
           targets.add(match.id);

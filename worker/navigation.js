@@ -1,4 +1,4 @@
-const deskViews=new Set(['Today','Calendar','Timetable','Deadlines','Habits','Revision','University','Projects','Notes','Diary','Tables','Sharing']);
+const deskViews=new Set(['Today','Calendar','Timetable','Deadlines','Habits','Revision','Analytics','University','Projects','Notes','Diary','Tables','Sharing']);
 const dialogStack=[];
 let retiringDialog=false;
 let freshDeskSession=false;
@@ -30,7 +30,7 @@ function middleClickDestination(event) {
   if (!destination) return;
   event.preventDefault();
   if (event.type==='auxclick') {
-    const url=new URL(location.pathname,location.origin);
+    const url=new URL(location.href);
     url.hash=new URLSearchParams(destination).toString();
     window.open(url.href,'_blank','noopener');
   }

@@ -83,3 +83,8 @@
   --green:var(--custom);--on-accent:light-dark(white,#181326);--accent-ink:var(--green);--accent:var(--green);
   --highlight:color-mix(in srgb,var(--green) 13%,var(--paper));--tint:var(--highlight);
 }
+
+/* Disclosures use the surrounding control's affordance, without a native list marker. */
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::marker{content:""}

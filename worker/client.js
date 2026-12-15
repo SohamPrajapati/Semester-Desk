@@ -383,7 +383,7 @@ function universityView() {
   const receivedGrid=sharedModules.length?'<div class="module-grid">'+sharedModules.map(receivedModuleCard).join('')+'</div>':'';
   const terms=semesterChoices();
   if (!terms.length && (receivedGrid || sharedRecords('semester').length)) return receivedSemesterCards()+receivedGrid;
-  if (!terms.length) return '<section class="panel"><p class="empty">Add a semester, then add your modules and deadlines.</p></section>';
+  if (!terms.length) return '<section class="panel"><p class="empty">Add a semester, then add your modules and deadlines.</p><button class="small" data-view="Analytics">Study analytics</button></section>';
   const all=filters.universitySemester==='all';
   const activeId=selectedSemester(null);
   const current=terms.find(({term})=>term.id===filters.universitySemester) ||
@@ -407,7 +407,7 @@ function universityView() {
       const finished=work.filter(record=>liveDeadlineStatus(record)==='Done').length;
       const dueThisWeek=work.filter(record=>record.date>=today && record.date<=shift(habitMonday(today),6) && liveDeadlineStatus(record)!=='Done').length;
       const settings=dataFor(subject);
-      const {grade,failed}=moduleGradeResult(subject);
+      const {grade,failed,passed}=moduleGradeResult(subject);
       const gradeText=grade!=null?(settings.scale==='india'?grade+' / 10':Number(grade).toFixed(1)):'';
       return '<section class="panel module-card" data-module-format="'+escape(subject.format)+'">'+
         '<div class="module-card-top"><span class="card-icon">'+deskIcon('University')+'</span>'+
@@ -415,7 +415,7 @@ function universityView() {
         (settings.credits?'<span class="desk-chip">'+escape(settings.credits)+(settings.scale==='india'?' credits':' ECTS')+'</span>':'')+'</div></div>'+
         '<h2>'+escape(subject.title)+'</h2><p class="hint">'+escape(classes.join(' · ') || 'No classes yet')+'</p>'+
         '<div class="module-card-info"><span>'+deskIcon('Calendar')+exams.length+(exams.length===1?' assessment':' assessments')+'</span>'+
-        (gradeText || failed?'<span class="'+(failed?'module-failed':'')+'">'+deskIcon('check')+
+        (passOnly(subject.format)?'<span class="'+(failed?'module-failed':'')+'">'+deskIcon(passed?'check':'University')+(passed?'Passed':failed?'Failed':'Pass / fail')+'</span>':gradeText || failed?'<span class="'+(failed?'module-failed':'')+'">'+deskIcon('check')+
           (gradeText?'Grade '+escape(gradeText)+(failed?' · ':''):'')+(failed?'Failed':'')+'</span>':'')+'</div>'+
         (work.length?'<div class="module-progress"><small>'+finished+' of '+work.length+' assignments done</small>'+
           '<progress aria-label="Assignments complete" value="'+finished+'" max="'+work.length+'"></progress></div>':'')+
@@ -444,7 +444,7 @@ function universityView() {
     (all?'':'<button type="button" class="small" data-edit="'+term.id+'">Edit semester</button>')+'</div></div>'+
     '<div class="semester-overview-stats">'+deskMetrics(semesterMetrics,'semester-metrics semester-grades')+
     deskMetrics([['Modules',subjects.length],...creditMetrics,['Assignments done',completed+' / '+assignments.length]],'semester-metrics')+
-    '</div></section><div class="semester-modules"><div class="section-head"><h2>Modules</h2><button class="small" data-analytics>'+deskIcon('phases')+' Study analytics</button></div>'+results+'</div>'+receivedSemesterCards();
+    '</div></section><div class="semester-modules"><div class="section-head"><h2>Modules</h2><button class="small" data-view="Analytics" data-analytics>'+deskIcon('Analytics')+' Study analytics</button></div>'+results+'</div>'+receivedSemesterCards();
 }
 
 function moduleDetails(id,itemId) {
@@ -467,14 +467,14 @@ function moduleDetails(id,itemId) {
     '<button type="button" class="desk-link" data-rename-module="'+id+'">Rename module</button></div>'+
     '<section class="module-dialog-section"><div class="section-head"><h2>'+deskIcon('Calendar')+' Assessments</h2>'+
     add('assessment',subject.format==='MAP'?'Add final exam':'Add assessment')+'</div>'+
-    moduleAssessmentSummary(subject,assessments,legacy)+'<button type="button" class="desk-link simulate-link" data-simulate="'+id+'">'+deskIcon('phases')+' Grade simulator</button>'+
-    (assessments.length?assessments.map(record=>entry(record)).join(''):'<p class="empty">Add an assessment to record its date and result.</p>')+
-    (legacy.length?'<details class="legacy-scores"><summary>Earlier score entries ('+legacy.length+')</summary>'+
+    moduleAssessmentSummary(subject,assessments,legacy)+(passOnly(subject.format)?'':'<button type="button" class="desk-link simulate-link" data-simulate="'+id+'">'+deskIcon('phases')+' Grade simulator</button>')+
+    (assessments.length?assessments.map(record=>entry(record)).join(''):(passOnly(subject.format)?'<p class="empty">Add assessment dates here. Set the result once for the module.</p>':'<p class="empty">Add an assessment to record its date and result.</p>'))+
+    (legacy.length && !passOnly(subject.format)?'<details class="legacy-scores"><summary>Earlier score entries ('+legacy.length+')</summary>'+
       legacy.map(record=>row(record,dataFor(record).score+'% earned · '+dataFor(record).weight+'% module weight')).join('')+'</details>':'')+
     '</section><section class="module-dialog-section"><div class="section-head"><h2>'+deskIcon('Timetable')+' Assignments and classes</h2><div class="module-actions">'+
     add('assignment','Add assignment')+add('class','Add class')+'</div></div>'+
     '<button type="button" class="desk-link simulate-link" data-weekly="'+id+'">'+deskIcon('Calendar')+' Schedule weekly assignments</button>'+schedule.map(record=>entry(record)).join('')+'</section>'+
-    '<section class="module-dialog-section"><div class="section-head"><h2>Grading &amp; recurring deadlines</h2>'+
+    '<section class="module-dialog-section"><div class="section-head"><h2>'+(passOnly(subject.format)?'Result':'Grading')+' &amp; recurring deadlines</h2>'+
     '<button type="button" class="small" data-module-settings="'+id+'">Open settings</button></div>'+
     (subject.weekday?'<p class="hint">'+escape(weekLabel(subject.weekday)+' · '+subject.time)+'</p>':'<p class="hint">No weekly default set.</p>')+'</section>'+
     (links.length?'<section class="module-dialog-section"><h2>Linked items</h2>'+links.map(record=>row(record,label[record.type])).join('')+'</section>':'')+
@@ -500,6 +500,7 @@ function pastAssessmentState(record) {
   if (record.type!=='assessment' || !record.date || record.date>=today) return '';
   if (record.grant) return 'past';
   const result=dataFor(record).result;
+  if (passOnly(assessmentFormat(record))) return 'past';
   if (assessmentFormat(record)==='MCA') return Number.isFinite(result?.score)?'graded':'grade-needed';
   return Number.isFinite(result?.grade) || result?.failed===true || Number.isFinite(result?.score)?'graded':'past';
 }
@@ -683,7 +684,7 @@ function timetableView() {
 }
 const planSections=['Calendar','Timetable','Deadlines','Habits','Revision'];
 const librarySections=['Notes','Tables','Diary'];
-const navIcons={Today:'Today',Calendar:'Plan',University:'University',Projects:'Projects',Notes:'Library'};
+const navIcons={Analytics:'Analytics',Today:'Today',Calendar:'Plan',University:'University',Projects:'Projects',Notes:'Library'};
 function initializeDeskIcons(){
   document.querySelectorAll('[data-desk-icon]').forEach(element=>{element.innerHTML=deskIcon(element.dataset.deskIcon);});
   document.querySelectorAll('.nav [data-view],.mobile-workspace-nav [data-view]').forEach(button=>{
@@ -698,13 +699,13 @@ function sectionNavigation() {
     deskIcon(name)+(name==='Diary'?'Private Diary':name)+'</button>').join('');
   document.querySelectorAll('.nav [data-view],.mobile-workspace-nav [data-view]').forEach(button=>{
     const name=button.dataset.view;
-    const current=name===view || (name==='Calendar' && planSections.includes(view)) || (name==='Notes' && librarySections.includes(view));
+    const current=name===view || (name==='University' && view==='Analytics' && !!button.closest('.mobile-workspace-nav')) || (name==='Calendar' && planSections.includes(view)) || (name==='Notes' && librarySections.includes(view));
     button.setAttribute('aria-current',String(current));
   });
 }
 function render() {
   captureDocumentDraft(undefined,false);
-  const locationLabel=view==='Today' && showAllTasks?'All tasks':view==='Diary'?'Private diary':view;
+  const locationLabel=view==='Analytics'?'Study analytics':view==='Today' && showAllTasks?'All tasks':view==='Diary'?'Private diary':view;
   const section=planSections.includes(view)?'Plan':librarySections.includes(view)?'Library':'';
   $('#desk-location').textContent=locationLabel;
   $('#desk-section').textContent=section;
@@ -716,7 +717,7 @@ function render() {
   $('#add').textContent=({University:'+ Add semester',Timetable:'+ Add class',Habits:'+ Add habit',Revision:'+ Add review',Projects:'+ Add project',Tables:'+ Add table',Notes:'+ Add note',Diary:'+ Write today'})[view] || '+ Add task';
   $('#semester-import').hidden=view!=='University';
   $('#add').disabled=!ready || (view === 'Timetable' && !modules().length) || (view==='Diary' && (!diaryLoaded || diarySetup || (diaryEncryption && !diaryKey)));
-  $('#add').hidden=['Today','Calendar','Timetable','Deadlines','Sharing'].includes(view);
+  $('#add').hidden=['Today','Analytics','Calendar','Timetable','Deadlines','Sharing'].includes(view);
   $('#add').dataset.disabledReason=view==='Diary'?'Unlock the diary first.':'Wait for the workspace to load.';
   $('#quick-add').dataset.disabledReason='Wait for the workspace to load.';
   const moduleAction=$('#add-module');
@@ -734,7 +735,7 @@ function render() {
     return;
   }
   const offline=workspaceOffline?.limited;
-  const displays={Today:todayView,Calendar:calendarView,University:universityView,Deadlines:deadlinesView,Timetable:timetableView,Habits:habitsView,Revision:revisionView,Projects:projectView,Notes:notesView,Diary:diaryView,Sharing:sharingView,Tables:customTableView};
+  const displays={Analytics:analyticsView,Today:todayView,Calendar:calendarView,University:universityView,Deadlines:deadlinesView,Timetable:timetableView,Habits:habitsView,Revision:revisionView,Projects:projectView,Notes:notesView,Diary:diaryView,Sharing:sharingView,Tables:customTableView};
   const unavailable=offline && !workspaceOffline.offlineViews.has(view) && !(view==='Diary' && diaryLoaded);
   const missingSnapshot=offline && !unavailable && view!=='Diary' && !workspaceOffline.hasSnapshot(view);
   $('#content').innerHTML=unavailable || missingSnapshot
@@ -865,7 +866,7 @@ function edit(record) {
   editor.classList.toggle('document-dialog',documentEntry);
   richSelection=null;
   const kind=record.type==='assessment'?assessmentFormat(record):'';
-  $('#form-title').textContent=record.mode==='settings'?'Weekly assignment and grades':record.mode==='rename'?'Rename module':
+  $('#form-title').textContent=record.mode==='settings'?'Module settings':record.mode==='rename'?'Rename module':
     (record.id?'Edit ':'Add ')+(kind==='MAP'?'final exam':label[record.type].toLowerCase());
   const source=record.share_id && shareData?.incoming.find(item=>item.share_id===record.share_id);
   if (source) $('#form-title').textContent='Edit shared '+label[record.type].toLowerCase();
@@ -891,17 +892,18 @@ function edit(record) {
     +(record.type==='module'?'<div id="weekly-time"'+(record.weekday?'':' hidden')+'>'+field('time','Deadline time (Berlin)',record.time || '00:00','time',Boolean(record.weekday))+'</div>':'')
     +(suggested.date?'<p class="hint">Suggested from the module’s weekly deadline.</p>':'')
     +(['task','assignment','assessment'].includes(record.type)?field('time','Time (optional, Berlin)',record.time,'time'):'')
-    +(record.type==='class'?select('weekday','Day of week',record.weekday || '1',weekdays)+field('time','Start time (Berlin)',record.time,'time',true)+field('end_time','End time (Berlin)',record.end_time,'time',true):'')
+    +(record.type==='class'?select('weekday','Day of week',record.weekday || '1',weekdays)+field('time','Start time',record.time,'time',true)+field('end_time','End time',record.end_time,'time',true):'')
     +(record.type==='class'?select('format','Class type',record.format,['Lecture','Lab','Seminar','Tutorial','Other'].map(kind=>[kind,kind])):'')
     +(['assessment','class'].includes(record.type)?field('location','Location (optional)',record.location):'')
-    +(record.type==='module' && !record.share_id?select('format','Assessment format',record.format,[['MAP','MAP'],['MCA','MCA'],['Other','Other']]):'')
     +(record.type==='task'?select('repeat','Repeat',record.repeat,[['none','Does not repeat'],['daily','Daily'],['weekly','Weekly']]):'')
     +(projectItem(record) ? field('date','Due date (optional)',record.date,'date')+select('format','Status',record.format || 'todo',statuses) : '')
     +(!record.share_id && ['project','note'].includes(record.type) ? select('parent','Module',record.parent || '',optionsFor(modules(),'No module')) : '')
     +(record.type==='note' && !record.share_id ? select('project_id','Project',record.project_id || '',optionsFor(projects(),'No project')) : '')
     +(record.type==='assessment' && !record.share_id ? assessmentGradeFields(record) : '')
     +(documentEntry ? editorMarkup(record.body) : '');
+  styleDeskEditor(record);
   editor.showModal();
+  editor.scrollTop=0;
   workspaceOffline?.updateControls();
 }
 function openAssessmentGrade(id) {
@@ -1396,7 +1398,7 @@ editor.addEventListener('change',event=>{
     return;
   }
   if (formRecord?.type==='module' && event.target.name==='format') {
-    $('#map-grade-help').hidden=event.target.value!=='MAP';
+    updateGradingControls();
     return;
   }
   if (formRecord?.type==='module' && event.target.name==='gradeScale') {

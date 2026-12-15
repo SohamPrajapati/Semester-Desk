@@ -112,14 +112,20 @@ const siteReleases=[];
 function releasePanel() {
   if (!siteReleases.length) return '';
   const [current]=siteReleases;
-  const rows=siteReleases.map(({date,sha,title,demo,version},i)=>
-    '<article><strong>'+(i?'Previous '+i:'Current')+' · '+escapeAccessHTML(date)+'</strong><p>'+escapeAccessHTML(title)+'</p>'+
-    '<div class="build-links"><a target="_blank" rel="noopener noreferrer" href="'+escapeAccessHTML(demo)+'">Try sample</a>'+
-    '<a target="_blank" rel="noopener noreferrer" href="'+current.repo+(i?'/compare/'+sha+'...'+current.sha:'/commit/'+sha)+'">'+(i?'Compare code':'Source')+'</a></div>'+
-    '<small>Build '+sha.slice(0,7)+(version?' · Worker '+version:'')+'</small></article>').join('');
-  return '<section class="portal-card"><h2 id="versions">Site versions</h2><p>Open sample workspaces in separate tabs to compare layouts. No private records are copied.</p>'+rows+
-    '<details><summary>Roll back a deployment</summary><p>In Cloudflare, select the matching Worker version in Deployments and choose Rollback. Check database compatibility first. This changes live code only. It does not undo data changes or update GitHub or the demo. This list tracks published builds.</p>'+
-    '<a href="https://dash.cloudflare.com/?to=/:account/workers/services/view/semester-desk/production/deployments" rel="noopener noreferrer" target="_blank">Open Cloudflare Deployments ↗</a></details></section>';
+  const deployments='https://dash.cloudflare.com/?to=/:account/workers/services/view/semester-desk/production/deployments';
+  const link=(url,text)=>'<a target="_blank" rel="noopener noreferrer" href="'+escapeAccessHTML(url)+'">'+text+'</a>';
+  const rows=siteReleases.map(({date,sha,title,demo,version},i)=>{
+    const rollback=i?'<details class="build-rollback"><summary>Roll back to this build</summary>'+
+      '<ol><li>Check that this build supports the current database.</li>'+
+      '<li>'+link(deployments,'Open Cloudflare Deployments')+' for <b>semester-desk</b>.</li>'+
+      '<li>Find '+(version?'Worker version <code>'+escapeAccessHTML(version)+'</code>':'deployment <code>Semester Desk '+sha.slice(0,7)+'</code>')+
+      ' and confirm <b>Rollback</b> in Cloudflare.</li></ol><small>Live code only · Data, demo and GitHub stay as they are.</small></details>':'';
+    return '<article class="build-card"><div class="build-meta"><span>'+(i?'Previous '+i:'Latest published')+'</span><time>'+escapeAccessHTML(date)+'</time><code>'+sha.slice(0,7)+'</code></div>'+
+      '<h3>'+escapeAccessHTML(title)+'</h3><div class="build-links">'+link(demo,'Try sample')+
+      link(current.repo+(i?'/compare/'+sha+'...'+current.sha:'/commit/'+sha),i?'Compare changes':'View source')+'</div>'+rollback+'</article>';
+  }).join('');
+  return '<section class="portal-card version-list"><h2 id="versions">Site versions</h2><p>Compare builds in separate tabs with sample data.</p>'+rows+
+    link(current.repo+'/releases','Browse all demo releases ↗')+'</section>';
 }
 async function capacityPanel(db) {
   const capacity=await db.prepare('SELECT count(*) AS users FROM site_account_signups').all();
@@ -128,11 +134,16 @@ async function capacityPanel(db) {
   // Free plan limits are shared. Reserve 40% for spikes, the demo and background work.
   const target=Math.floor(.60*Math.min(100000/600,5000000/50000,100000/600,500e6/5e6));
   const available=Math.max(0,Math.min(target-used,Number.isFinite(bytes)?Math.floor((300e6-bytes)/5e6):target));
+  const metric=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>';
   return '<section class="portal-card capacity"><h2>Workspace capacity</h2><strong>About '+available+' more accounts</strong>'+
-    '<progress aria-label="Estimated capacity used" max="'+target+'" value="'+(target-available)+'"></progress><p>'+used+' registered · Plan for '+target+' daily users'+
-    (Number.isFinite(bytes)?' · '+(bytes/1e6).toFixed(1)+' MB stored':'')+'</p>'+
-    '<details><summary>How this estimate works</summary><p>Assumes everyone uses the site daily. Pending invitations are excluded. We reserve 40% of free limits for spikes and other apps.</p>'+
-    '<p>Per person we budget 600 requests, 50,000 rows read and 600 rows written daily, plus 5 MB of storage. The estimate uses the smallest remaining allowance. Actual activity, large files and sign-in limits can lower it. Check actual usage in Cloudflare before a large invitation round.</p></details>'+
+    '<progress aria-label="Estimated capacity used" max="'+target+'" value="'+(target-available)+'"></progress>'+
+    '<dl>'+metric('Registered',used)+metric('Daily user budget',target)+(Number.isFinite(bytes)?metric('Stored',(bytes/1e6).toFixed(1)+' MB'):'')+'</dl>'+
+    '<details><summary>Estimate details</summary><p>Daily budget per active member</p><dl>'+
+    metric('Requests','600')+metric('Rows read','50,000')+metric('Rows written','600')+metric('Storage per user','5 MB')+'</dl>'+
+    '<small>Assumes daily use by all registered members · 40% buffer · Excludes pending invites</small>'+
+    '<small>Heavy usage or sign-in limits can reduce capacity.</small>'+
+    '<div class="build-links"><a href="https://developers.cloudflare.com/workers/platform/limits/" target="_blank" rel="noopener noreferrer">Worker limits</a>'+
+    '<a href="https://developers.cloudflare.com/d1/platform/pricing/" target="_blank" rel="noopener noreferrer">Database limits</a></div></details>'+
     (siteReleases.length?'<a class="versions-link" href="#versions">Compare site versions ↓</a>':'')+'</section>';
 }
 async function manageSiteAccess(request,url,env,identity) {

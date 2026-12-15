@@ -48,6 +48,8 @@ const studentPanel=()=>$('#student-body');
 const studentProblem=error=>$('#student-error').textContent=error.message || String(error);
 function studentOpen(kind,title){
   studentState={kind};
+  studentDialog().dataset.panel=kind;
+  studentDialog().scrollTop=0;
   $('#student-title').textContent=title;
   $('#student-error').textContent='';
   studentPanel().innerHTML='<p role="status">Loading…</p>';
@@ -67,7 +69,7 @@ function showInstall(){
 }
 function showSimulator(id) {
   const course=byId(id);
-  if (course?.type!=='module') return;
+  if (course?.type!=='module' || passOnly(course.format)) return;
   const state=studentOpen('simulator','Grade simulator');
   const scores=records.filter(row=>row.parent===id && ['assessment','gradeComponent'].includes(row.type))
     .map(row=>row.type==='assessment'?dataFor(row).result:dataFor(row)).filter(score=>score?.weight>0);

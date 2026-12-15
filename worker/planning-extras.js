@@ -71,8 +71,10 @@ function betterGrade(left,right,scale) {
   if (left.grade==null) return false;
   return right.grade==null || (scale==='btu'?left.grade<right.grade:left.grade>right.grade);
 }
+const passOnly=format=>format==='Lab' || format==='Seminar';
 function moduleGradeResult(module) {
   const settings=dataFor(module);
+  if (passOnly(module.format)) return {grade:null,failed:settings.outcome==='fail',passed:settings.outcome==='pass'};
   const scale=settings.scale || 'btu';
   const reported=gradeResult(settings.grade ?? null,settings.failed,scale);
   if (module?.format!=='MAP') return reported;
@@ -84,13 +86,16 @@ function moduleGradeResult(module) {
     .reduce((best,item)=>!best || betterGrade(item,best,scale)?item:best,null) ?? reported;
 }
 function failedGradeField(name,checked) {
-  return '<label class="optional-grades"><input type="checkbox" name="'+name+'"'+(checked?' checked':'')+'> Mark this result as failed</label>';
+  return '<label class="optional-grades"><input type="checkbox" name="'+name+'"'+(checked?' checked':'')+'> Failed</label>';
 }
 function gradeOptions(record){
   const result=dataFor(record);
   const india=result.scale==='india';
   return '<label>Module code (optional)<input name="moduleCode" maxlength="40" value="'+escape(result.code)+'" placeholder="e.g. CS210"></label>'+
-    '<p class="hint">Use the same code on retakes.</p>'+numberField('credits','Credits',result.credits??'',0,180,.5)+
+    numberField('credits','Credits',result.credits??'',0,180,.5)+
+    select('format','Module type',record.format || 'MAP',[['MAP','MAP · Final exam'],['MCA','MCA · Tests'],['Lab','Laboratory · Pass / fail'],['Seminar','Seminar · Pass / fail'],['Other','Other']])+
+    '<div id="module-outcome">'+select('outcome','Result',result.outcome || 'pending',[['pending','Pending'],['pass','Pass'],['fail','Fail']])+
+    '<small>BTU · Earn credits on pass · Excluded from GPA</small></div><div id="graded-module">'+
     select('gradeScale','Grading system',result.scale||'btu',[['btu','BTU Cottbus'],['india','India · 10-point']])+
     '<div id="module-reported-grade">'+
     '<div id="module-btu-grade"'+(india?' hidden':'')+'>'+
@@ -98,10 +103,10 @@ function gradeOptions(record){
     '<div id="module-india-grade"'+(india?'':' hidden')+'>'+
     numberField('gradeIndia','Reported grade points',india?(result.grade??''):'',0,10,.01)+'</div></div>'+
     failedGradeField('moduleFailed',result.failed)+
-    '<p class="hint" id="map-grade-help"'+(!record.format || record.format==='MAP'?'':' hidden')+'>The best passing grade counts.</p>'+
+
     '<label class="optional-grades"><input name="includeGrade" type="checkbox" aria-describedby="grade-average-help"'+
     (result.include===false?'':' checked')+'>Count in grade averages</label>'+
-    '<p id="grade-average-help" class="hint">Only passing grades with credits count toward GPA.</p>';
+    '<p id="grade-average-help" class="hint">Only passing grades with credits count toward GPA.</p></div>';
 }
 function assessmentFormat(record) {
   return record.assessmentFormat || byId(record.parent)?.format || 'Other';
@@ -109,6 +114,7 @@ function assessmentFormat(record) {
 function assessmentGradeFields(record) {
   const saved=dataFor(record).result;
   const format=assessmentFormat(record);
+  if (passOnly(format)) return '';
   if (format==='MAP') {
     const scale=dataFor(byId(record.parent)).scale || 'btu';
     const grade=saved?.kind==='map' && saved.scale===scale ? saved.grade : null;
@@ -124,6 +130,7 @@ function assessmentGradeFields(record) {
     '<p class="hint">Enter the score and its share of the module result when available.</p></fieldset>';
 }
 function assessmentCaption(record) {
+  if (passOnly(assessmentFormat(record))) return '';
   const result=dataFor(record).result;
   if (result?.kind==='map' && result.grade!=null) return result.scale==='india'
     ? result.grade+' / 10':'Grade '+Number(result.grade).toFixed(1);
@@ -150,7 +157,8 @@ function creditResults(items,scale,forAverage=false,includePlanned=false) {
     if ((settings.scale || 'btu')!==scale || (forAverage && settings.include===false) || !(settings.credits>0)) continue;
     const result={...moduleGradeResult(module),credits:settings.credits,
       term:semesterPeriod(byId(module.parent)?.title)?.start || ''};
-    if (!includePlanned && (result.failed || result.grade==null)) continue;
+    if (forAverage && passOnly(module.format)) continue;
+    if (!includePlanned && (result.failed || result.grade==null && !result.passed)) continue;
     const name=normalized(module.title);
     const code=normalized(settings.code) || names.get(name);
     const key=code?'code:'+code:'name:'+name;
@@ -177,7 +185,8 @@ function gradeMetrics(subjects,overall=false) {
   return grades;
 }
 function moduleAssessmentSummary(module,assessments,legacy){
-  const {grade,failed}=moduleGradeResult(module);
+  const {grade,failed,passed}=moduleGradeResult(module);
+  if (passOnly(module.format)) return '<div class="outcome-strip"><span>BTU · Pass / fail</span><button class="small" data-module-settings="'+module.id+'">'+(passed?'Passed':failed?'Failed':'Set result')+'</button></div>';
   const reported=grade==null?(failed?'<p class="assessment-summary">Failed</p>':''):'<p class="assessment-summary">Module grade <strong>'+
     escape(dataFor(module).scale==='india'?grade+' / 10':Number(grade).toFixed(1))+'</strong>'+(failed?' · Failed':'')+'</p>';
   if (module.format==='MAP') return reported;
@@ -326,11 +335,14 @@ function extraPayload(payload,form){
   if(type==='gradeComponent') return JSON.stringify({score:Number(payload.score),weight:Number(payload.weight)});
   if(type==='assessment') {
     const format=assessmentFormat(payload);
+    if(passOnly(format)) return JSON.stringify({estimate:null,result:null});
     const scale=dataFor(byId(payload.parent)).scale || 'btu';
     const result=format==='MAP'?{kind:'map',scale,grade:number(scale==='india'?payload.examPoints:payload.examGrade),...(payload.examFailed==='on'?{failed:true}:{})}
       : {kind:'weighted',score:number(payload.score),weight:number(payload.weight)};
     return JSON.stringify({estimate:dataFor(payload).estimate ?? null,result});
   }
+  if(type==='module' && passOnly(payload.format)) return JSON.stringify({credits:number(payload.credits),scale:'btu',grade:null,include:false,
+    outcome:payload.outcome || 'pending',code:payload.moduleCode?.trim() || ''});
   if(type==='module') return JSON.stringify({credits:number(payload.credits),scale:payload.gradeScale,
     grade:number(payload.gradeScale==='india'?payload.gradeIndia:payload.gradeBTU),include:payload.includeGrade==='on',
     ...(payload.moduleFailed==='on'?{failed:true}:{}),code:payload.moduleCode?.trim() || ''});

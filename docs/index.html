@@ -1365,6 +1365,11 @@ a.inbox-signup:hover strong{text-decoration:underline}
   --green:var(--custom);--on-accent:light-dark(white,#181326);--accent-ink:var(--green);--accent:var(--green);
   --highlight:color-mix(in srgb,var(--green) 13%,var(--paper));--tint:var(--highlight);
 }
+
+/* Disclosures use the surrounding control's affordance, without a native list marker. */
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::marker{content:""}
 /* Compact provenance in existing lists. The full label stays visible on the open item. */
 .origin-label {
   display:flex;align-items:center;gap:4px 6px;max-width:100%;min-width:0;flex-wrap:wrap;
@@ -1643,12 +1648,6 @@ a.inbox-signup:hover strong{text-decoration:underline}
 #student-body .idea-card p{margin:0}
 #student-body .idea-card .section-head{flex-wrap:wrap}
 #idea-form textarea{margin-top:6px;width:100%;border:1px solid var(--input-border);background:var(--paper);color:var(--ink);font:inherit;border-radius:10px;padding:.6rem}
-.note-organize{margin:5px 0 7px;min-width:0}
-.note-organize summary{cursor:pointer;color:var(--muted);font-weight:550;font-size:.82rem;max-width:100%;overflow-wrap:anywhere;min-height:26px}
-.note-organize summary:hover{color:var(--green)}
-.note-organize svg{flex:none}
-.note-organize summary:after{content:"⌄";font-size:1rem}
-.note-organize[open] summary:after{transform:rotate(180deg)}
 .note-editor .rich-toolbar:has([data-text-style][aria-expanded=false]) .rich-options{display:none}
 .note-editor .rich-commands [data-text-style]{margin-inline-start:auto;color:var(--green);font-weight:650}
 .note-editor .rich-commands [data-text-style][aria-expanded=true]{background:var(--highlight)}
@@ -1668,8 +1667,6 @@ body[data-view=Notes] #content{clear:both}
 .note-editor[data-kind=note]{gap:0}
 .note-editor[data-kind=note] .note-footer{margin-top:10px}
 .note-editor .rich-body>:first-child{margin-top:0}
-.note-editor .note-organize summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.note-editor .note-organize summary:focus-visible{outline:2px solid var(--green)}
 #weekly-form .student-pair :is(select,input){height:44px;min-width:0;width:100%}
 #weekly-form .student-pair{align-items:end;gap:8px}
 #weekly-form .student-pair label{margin:5px 0}
@@ -1692,6 +1689,232 @@ body[data-view=Notes] #content{clear:both}
  .hero-metrics>div{min-width:0;padding:7px}
  .hero-metrics dt{font-size:.72rem}
  #student-body .layout-item button{min-width:32px}
+}
+
+/* Shared editor shell */
+dialog:not(#save-toast){
+  border:1px solid var(--line);border-radius:20px;
+  background:var(--paper);color:var(--ink);
+  box-shadow:0 24px 80px -16px #0e102e50,0 2px 6px #0c0a1f12;
+  max-width:calc(100vw - 20px);overscroll-behavior:contain;
+}
+dialog::backdrop{background:rgb(17 18 38 / .42);backdrop-filter:blur(4px)}
+dialog :is(input:not([type=checkbox],[type=radio],[type=file],[type=color]),textarea,select){
+  border:1px solid color-mix(in srgb,var(--input-border) 72%,var(--line));
+  border-radius:11px;color:var(--ink);background-color:color-mix(in srgb,var(--canvas) 61%,var(--paper));
+  font:500 .94rem/1.35 var(--app-font);min-height:42px;padding:10px 12px;max-width:100%;
+}
+dialog :is(input,textarea,select):focus-visible{
+  outline:0;border-color:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 15%,transparent);
+}
+dialog :is(input,textarea,select):disabled{color:var(--muted);background-color:var(--canvas)}
+dialog :is(input[type=checkbox],input[type=radio]){accent-color:var(--green)}
+dialog :is(.primary,.secondary,.danger,.small){border-radius:10px}
+dialog .dialog-actions{gap:9px;align-items:center;flex-wrap:wrap}
+dialog .dialog-actions :is(.primary,.secondary,.danger){font-size:.875rem;min-height:40px;padding:9px 15px}
+dialog :is(.error,.hint):empty{display:none}
+dialog :is(#custom-form-title,#deadline-title,#appearance-title,.section-head>h2,#quick-title){font-size:1.14rem;letter-spacing:-.03em}
+#editor{scroll-padding-bottom:90px;padding:0;width:min(528px,calc(100vw - 20px));max-height:92dvh}
+#editor.document-dialog{width:min(780px,calc(100vw - 20px))}
+#editor>form{display:flex;flex-direction:column;gap:0;min-width:0}
+#fields fieldset.form-pair:has(#weekly-time[hidden]){grid-template-columns:1fr}
+.form-banner{display:flex;align-items:center;gap:12px;padding:19px 22px;background:linear-gradient(112deg,var(--highlight),var(--paper));border-bottom:1px solid var(--line)}
+#form-symbol{width:38px;height:38px;border-radius:12px;background:var(--paper);display:grid;place-items:center;color:var(--green);border:1px solid var(--line)}
+#form-symbol svg{width:20px;height:20px}
+#form-title{font:400 1.48rem/1.15 var(--heading-font);letter-spacing:-.025em;margin:0}
+#fields{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:18px 22px}
+#fields>*,#fields .form-pair>*,#fields #graded-module>*{min-width:0;margin:0!important}
+#fields label:not(.optional-grades),#custom-fields label,#deadline-fields label{font-size:.835rem;color:var(--muted);font-weight:640;line-height:1.45}
+#fields :is(input:not([type=checkbox],[type=radio]),select){width:100%;margin-top:5px}
+#fields .form-pair,#graded-module{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+#fields fieldset,#graded-module,#module-outcome{border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+#fields legend{color:var(--ink);font-weight:650;font-size:.88rem;padding:0 5px}
+#fields .form-pair label,#fields #weekly-time label,#fields #module-reported-grade label{margin:0!important}
+#fields .optional-grades{gap:7px;line-height:1.35;font-size:.84rem;min-height:30px}
+#fields #grade-average-help{grid-column:1/-1}
+#fields .hint,#module-outcome small{font-size:.81rem;line-height:1.45;color:var(--muted)}
+#module-outcome{background:color-mix(in srgb,var(--highlight) 56%,var(--paper))}
+#module-outcome label{margin:0 0 7px!important}
+.outcome-strip{display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:.86rem;color:var(--muted);margin:8px 0}
+#editor #form-error:not(:empty),#editor #sync-form-note:not([hidden]){margin:0 22px 14px}
+#editor .dialog-actions{margin:0;padding:14px 22px;border-top:1px solid var(--line);background:var(--paper);position:sticky;bottom:0;z-index:2}
+#editor #delete-record{border:0;background:transparent;color:var(--danger-ink);padding-inline:3px}
+#search-group:not([hidden]){display:flex;margin:14px 0 4px;align-items:center}
+#search-group h3{font-size:.83rem;color:var(--muted);font-weight:600}
+#search-group .desk-link{font-size:.82rem}
+/* Two directly accessible links in the note header. */
+.note-editor .note-links{display:flex;gap:7px;align-items:center;min-width:0;margin:7px 0 12px}
+.note-editor .note-links label{display:flex;align-items:center;min-width:0;max-width:49%;font-size:0;background:var(--canvas);padding:0;border:1px solid var(--line);border-radius:9px}
+.note-editor .note-links select{field-sizing:content;min-width:0;max-width:100%;text-overflow:ellipsis;cursor:pointer;border:none;background:transparent;color:var(--green);appearance:none;padding:6px 11px;font-size:.82rem;font-weight:650;min-height:33px;margin:0}
+.note-editor .note-links label:has(option:checked:not([value=""])){background:var(--highlight)}
+.note-editor .note-links label:hover{border-color:var(--green)}
+.note-footer-actions{gap:16px}
+@media(max-width:540px){
+ #fields{padding:15px;gap:12px}
+ #fields .form-pair,#graded-module{gap:9px}
+ #fields fieldset,#graded-module,#module-outcome{padding:10px}
+ #fields :is(input:not([type=checkbox],[type=radio]),select){padding-inline:8px;font-size:16px}
+ .form-banner{padding:14px 15px}
+ #editor .dialog-actions{padding:11px 15px}
+ #editor .dialog-actions button{padding-inline:10px}
+}
+@media(max-width:375px){
+ #fields .form-pair,#graded-module{grid-template-columns:minmax(0,1fr)}
+ #editor .dialog-actions{gap:6px}
+}
+
+/* Dashboard arrangement */
+.board-key,.board-name,.layout-item,.move-options>div,.idea-tabs,.idea-meta,.idea-actions button,.community-banner{display:flex;align-items:center}
+.board-key{justify-content:space-between;font-size:.81rem;gap:12px;color:var(--muted);margin-bottom:13px}
+.board-key strong{color:var(--green);white-space:nowrap}
+.layout-items{display:grid;gap:6px}
+.layout-item{background:var(--paper);border:1px solid var(--line);border-radius:11px;padding:4px 12px 4px 2px;gap:1px;position:relative}
+.layout-item.lifting{border-color:var(--green);position:relative;z-index:3;box-shadow:0 10px 24px #100f2729;pointer-events:none}
+.layout-item[data-landing]:before{content:"";position:absolute;inset-inline:0;height:3px;background:var(--green);border-radius:5px}
+.layout-item[data-landing=before]:before{top:-5px}
+.layout-item[data-landing=after]:before{bottom:-5px}
+.board-name{flex:1;gap:10px;font-size:.91rem;font-weight:600;line-height:1.28}
+.board-name svg{color:var(--green);flex:none}
+.layout-item:has([aria-checked=false]){background:var(--canvas)}
+.layout-item:has([aria-checked=false]) .board-name,.layout-item:has([aria-checked=false]) .board-name svg{color:var(--muted)}
+.layout-item .board-grip{background:none;color:var(--muted);border:0;display:grid;place-items:center;touch-action:none;cursor:grab;height:38px;user-select:none;padding:0}
+.board-grip svg{pointer-events:none}
+.board-grip:active{cursor:grabbing}
+.layout-item .board-switch{background:transparent;border:0;width:42px;height:38px;position:relative;flex:none;padding:0}
+.board-switch:before,.board-switch:after{content:"";position:absolute;display:block;border-radius:20px;transition:background .15s,transform .15s}
+.board-switch:before{inset:8px 1px;background:var(--input-border)}
+.board-switch:after{height:16px;width:16px;inset:11px auto auto 4px;background:var(--paper)}
+.board-switch[aria-checked=true]:before{background:var(--green)}
+.board-switch[aria-checked=true]:after{background:var(--on-accent);transform:translateX(18px)}
+#student-body .layout-items+.dialog-actions{display:flex;justify-content:space-between;position:sticky;bottom:-1px;padding:14px 0 0;margin-top:8px;background:var(--paper);z-index:1}
+.move-options{padding:10px 12px;color:var(--muted);background:var(--canvas);border-radius:13px}
+.move-options>div{flex-wrap:wrap;gap:5px;margin-top:6px}
+.move-options button,.idea-tabs button{border:1px solid transparent;border-radius:9px;padding:7px 12px;min-height:34px;background:transparent;color:var(--muted);font:600 .85rem var(--app-font)}
+.move-options button{background:var(--paper);color:var(--green)}
+.move-options button:disabled{opacity:.5}
+#student-dialog[data-panel=ideas]{width:min(625px,calc(100vw - 20px))}
+.community-banner{background:linear-gradient(110deg,var(--highlight),var(--canvas));border:1px solid var(--line);padding:16px;gap:12px;border-radius:16px}
+.community-banner .card-icon{background:var(--paper);border-radius:12px;width:42px;height:42px;flex:none}
+.community-banner .card-icon svg{width:21px;height:21px}
+.community-banner div{flex:1}
+#student-body .community-banner h3{margin:0;font:400 1.4rem/1.2 var(--heading-font)}
+.community-banner small{color:var(--muted)}
+.idea-tabs{gap:4px;margin:12px 0;flex-wrap:wrap}
+.idea-tabs button{text-transform:capitalize}
+.idea-tabs [aria-pressed=true]{color:var(--green);background:var(--highlight)}
+.idea-tabs [data-idea-refresh]{display:grid;place-items:center;margin-left:auto}
+#student-body .idea-card{margin:.65rem 0;padding:16px 18px;gap:11px;box-shadow:var(--panel-shadow);border-radius:16px}
+#student-body .idea-card.reply{background:var(--canvas);box-shadow:none;padding-block:12px}
+.idea-meta{gap:10px;line-height:1.25}
+.idea-meta strong{font-size:.875rem}
+.idea-meta .idea-avatar{display:grid;place-items:center;width:34px;height:34px;background:var(--highlight);color:var(--green);border-radius:50%;font-weight:700;font-size:.82rem;flex:none}
+.idea-meta small{font-size:.75rem}
+.idea-status{margin-left:auto;border-radius:20px;font-size:.75rem;font-weight:650;background:var(--highlight);color:var(--green);padding:4px 10px}
+.idea-status[data-closed=true]{background:var(--done-bg);color:var(--done-ink)}
+#student-body .idea-card p{font-size:.98rem;line-height:1.55}
+.idea-actions{border-top:1px solid var(--line);padding-top:7px}
+.idea-actions button{gap:6px;min-height:30px}
+.idea-actions button svg{height:16px;width:16px}
+.idea-actions [data-remove-post]{color:var(--muted);width:32px;justify-content:center}
+.idea-actions [data-remove-post]:hover{color:var(--danger-ink)}
+@media(max-width:495px){
+ .community-banner{flex-wrap:wrap;padding:13px}
+ .community-banner button{width:100%}
+ .community-banner .card-icon{display:none}
+ .idea-tabs{gap:1px}
+ .idea-tabs button{font-size:.76rem;padding-inline:5px}
+ .idea-tabs [data-idea-refresh]{padding-inline:3px}
+ #student-body .idea-card{padding:12px}
+ .board-key{font-size:.75rem}
+ .board-name{font-size:.84rem;gap:6px}
+ .layout-item{padding-inline:0 6px}
+}
+body[data-view=Analytics] main>.top{display:none}
+.insight-heading,.insight-heading .desk-link,.insight-metric>span,.credit-visual,.insight-legend,.insight-legend span,.degree-block>.desk-link{display:flex;align-items:center}
+.insight-heading{justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap}
+.insight-heading h1{font:400 clamp(1.95rem,3vw,2.55rem)/1.16 var(--heading-font);letter-spacing:-.03em}
+.insight-heading .desk-link,.degree-block>.desk-link{gap:6px;margin-bottom:4px}
+.insight-heading .term-select{max-width:100%;width:min(310px,100%)}
+.insights{
+  --sea:light-dark(#08776a,#72d7c6);--sun:light-dark(#ac5316,#ffbd78);--iris:light-dark(#7941ae,#d1a8ff);
+  --signal:var(--green);display:grid;grid-template-columns:minmax(0,1fr);gap:15px;container-type:inline-size
+}
+.insights .sea{--signal:var(--sea)}
+.insights .sun{--signal:var(--sun)}
+.insights .iris{--signal:var(--iris)}
+.insights .panel{margin:0;padding:20px;min-width:0}
+.insights h2{font-weight:680;letter-spacing:-.025em;font-size:1.04rem}
+.insights small{font-size:.8rem;color:var(--muted);font-weight:500;line-height:1.35;display:block}
+.insights .section-head{margin:0 0 14px;gap:7px;flex-wrap:wrap}
+.insight-grid,.insight-metrics{display:grid;gap:14px;min-width:0}
+.insight-metrics{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.insight-metric{border:1px solid var(--line);border-radius:var(--surface-radius);padding:17px 19px;background:linear-gradient(120deg,var(--paper) 22%,color-mix(in srgb,var(--signal) 9%,var(--paper)));box-shadow:var(--panel-shadow)}
+.insight-metric>span{gap:7px;font-size:.86rem;font-weight:650}
+.insight-metric>span svg{flex:none;color:var(--signal)}
+.insight-metric>strong{display:block;color:var(--signal);font:400 clamp(1.6rem,2.3vw,2.1rem)/1.2 var(--heading-font);letter-spacing:-.02em;margin:10px 0 4px}
+.insight-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.25fr)}
+.credits-card{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.credit-visual{gap:16px;flex:1}
+.credit-visual strong{display:block;margin:4px 0;font-size:1.05rem}
+.insight-ring{flex:none;width:75px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--signal) var(--pct),var(--line) 0);padding:8px}
+.insight-ring b{display:grid;place-items:center;line-height:1;font-size:.92rem;border-radius:50%;background:var(--paper);height:100%;color:var(--signal)}
+.degree-block{border-top:1px solid var(--line);padding-top:16px;flex:1;display:grid;align-content:center}
+.degree-block>.desk-link{justify-self:start;margin:5px 0 0 91px;font-size:.79rem}
+.degree-block>.desk-link svg{width:13px;height:13px}
+.insight-legend{gap:12px;flex-wrap:wrap}
+.insight-legend span{gap:5px;font-size:.76rem;color:var(--muted)}
+.insight-legend span:before{content:"";width:9px;height:9px;border-radius:3px;background:var(--green)}
+.insight-legend span+span:before,.load-track i:first-of-type{background:var(--sun)}
+.load-card{display:flex;flex-direction:column;min-height:274px}
+.week-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:15px;flex:1}
+.day-load{display:flex;flex-direction:column;color:var(--ink);border:none;gap:3px;margin:0;padding:3px 0;background:none;border-radius:9px;min-width:0;text-align:center;align-items:center}
+.day-load:hover{background:var(--highlight)}
+.insights .day-load small{font-size:.69rem}
+.day-load strong{font-size:.85rem}
+.load-track{display:flex;align-items:center;justify-content:flex-end;flex-direction:column;flex:1;width:100%;min-height:115px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(0deg,transparent 0 calc(33% - 1px),color-mix(in srgb,var(--line) 65%,transparent) 33%);margin-bottom:5px}
+.load-track b{font-size:.75rem;color:var(--muted);margin-bottom:4px}
+.load-track i{display:block;background:var(--green);width:60%;max-width:25px;border-radius:5px}
+.insight-action,.compare-term{display:grid;align-items:center;gap:10px;grid-template-columns:auto minmax(0,1fr) auto;min-width:0;text-align:left;background:none;border:none;color:var(--ink);width:100%;padding:11px 0}
+.insight-action+.insight-action,.compare-term+.compare-term,.time-line+.time-line{border-top:1px solid var(--line)}
+.insight-action strong,.compare-term strong{font-size:.88rem;font-weight:650;overflow-wrap:anywhere;line-height:1.3}
+.insight-action:hover strong,.compare-term:hover strong{text-decoration:underline;color:var(--green);text-underline-offset:3px}
+.insight-action .card-icon{width:30px;height:30px}
+.insight-action em{font-size:.74rem;line-height:1.35;font-style:normal;font-weight:650;color:var(--green);max-width:76px;text-align:right}
+.insight-action em.late{color:var(--danger-ink)}
+.insight-action small{overflow-wrap:anywhere}
+.time-line{display:grid;grid-template-columns:minmax(125px,1fr) minmax(85px,1.5fr) minmax(118px,.6fr) auto;gap:20px;align-items:center;padding:11px 0}
+.time-line>.desk-link{color:var(--ink);white-space:normal;overflow-wrap:anywhere;min-width:0;text-align:left;justify-self:start;font-size:.9rem}
+.time-line:last-child{padding-bottom:0}
+.paired-bars,.time-board .insight-legend span+span:before{--planned:color-mix(in srgb,var(--green) 46%,var(--paper))}
+.time-board .insight-legend span+span:before{background:var(--planned)}
+.paired-bars{display:grid;gap:6px;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),var(--line) 25%)}
+.paired-bars span{display:block;background:var(--green);height:8px;border-radius:6px}
+.paired-bars span+span{background:var(--planned)}
+.time-totals strong{font-size:.9rem}
+.time-totals .attention{color:var(--sun)}
+.compare-term{grid-template-columns:2fr 1fr 1fr auto;font-size:.86rem}
+@container(max-width:940px){
+ .insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .insight-grid .panel:last-child{grid-column:1/-1}
+}
+@container(max-width:705px){
+ .insight-grid,.insight-metrics{gap:10px}
+ .insight-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .insights .panel,.insight-metric{padding:14px}
+ .time-line{gap:9px;grid-template-columns:minmax(0,1fr) auto auto}
+ .paired-bars{grid-column:1/-1;grid-row:2}
+ .compare-term{grid-template-columns:minmax(0,1fr) auto}
+ .compare-term svg{display:none}
+ .compare-term small{grid-column:1/-1}
+}
+@container(max-width:555px){
+ .insight-grid{grid-template-columns:minmax(0,1fr)}
+ .insight-metric{padding:12px}
+ .insight-metric>span{font-size:.78rem}
+ .insight-metric>span svg{width:15px}
+ .insights .insight-metric small{font-size:.72rem}
+ .degree-block{padding-top:10px}
+ .time-line .small{padding-inline:7px;font-size:.78rem}
 }
 .demo-banner {
   display:flex;
@@ -1717,7 +1940,7 @@ body[data-view=Notes] #content{clear:both}
 }
 </style></head><body data-demo><div class="layout"><aside class="rail">
 <div class="brand"><span class="mark" data-desk-icon="brand" aria-hidden="true"></span><span class="brand-wordmark">Semester <span>Desk</span></span></div>
-<nav class="nav" aria-label="Workspace"><button data-view="Today" aria-current="true">Today</button><button data-view="Calendar">Plan</button><button data-view="University">University</button><button data-view="Projects">Projects</button><button data-view="Notes">Library</button></nav>
+<nav class="nav" aria-label="Workspace"><button data-view="Today" aria-current="true">Today</button><button data-view="Calendar">Plan</button><button data-view="University">University</button><button data-view="Analytics">Analytics</button><button data-view="Projects">Projects</button><button data-view="Notes">Library</button></nav>
 <button class="rail-profile" data-open-settings type="button"><span class="desk-avatar" aria-hidden="true"></span><span class="rail-profile-copy"><strong class="profile-name">Profile</strong><small>Account &amp; settings</small></span><span class="rail-profile-arrow" data-desk-icon="chevron"></span></button>
 </aside><div class="desk-body">
 <header class="desk-header"><div class="header-location"><span class="mobile-brand"><span class="mark" data-desk-icon="brand" aria-hidden="true"></span></span><span class="header-section-icon" id="desk-section-icon" aria-hidden="true"></span><div class="header-page"><span id="desk-section" class="header-section" hidden></span><span id="desk-location">Today</span></div><button type="button" id="sync-indicator" class="sync-indicator" aria-label="Cloud sync" aria-haspopup="dialog" aria-controls="sync-dialog" hidden></button></div>
@@ -1733,7 +1956,7 @@ body[data-view=Notes] #content{clear:both}
 <dialog id="workspace-search" aria-labelledby="search-title">
 <form method="dialog" class="section-head"><h2 id="search-title">Search workspace</h2><button class="small">Close</button></form>
 <label class="desk-search"><span data-desk-icon="search"></span><input id="workspace-query" type="search" role="combobox" aria-label="Search workspace" aria-controls="workspace-results" aria-expanded="true" autocomplete="off" placeholder="Search your workspace or type &gt; for actions" autofocus></label>
-<div id="workspace-results" role="listbox" aria-label="Search results"></div><small id="search-summary" role="status"></small>
+<div id="search-group" class="section-head" hidden><h3>Recently opened</h3><button type="button" class="desk-link" id="clear-searches">Clear</button></div><div id="workspace-results" role="listbox" aria-label="Search results"></div><small id="search-summary" role="status"></small>
 </dialog>
 <dialog id="version-dialog" aria-labelledby="version-title">
 <form method="dialog" class="section-head"><h2 id="version-title">Version history</h2><button class="small">Close</button></form>
@@ -1791,7 +2014,7 @@ body[data-view=Notes] #content{clear:both}
 <div class="dialog-actions"><button type="button" class="secondary" id="share-copy-cancel">Cancel</button><button type="submit" class="primary">Copy selected items</button></div>
 </form></dialog>
 <dialog id="module-details" aria-labelledby="module-details-title"><div class="section-head"><h2 id="module-details-title"></h2><button type="button" class="small" id="module-details-close">Back to University</button></div><div id="module-details-body"></div></dialog><dialog id="habit-actions" aria-labelledby="habit-actions-title"><h2 id="habit-actions-title"></h2><div class="dialog-actions"><button type="button" class="danger delete-action" id="habit-actions-delete">Delete habit</button><button type="button" id="habit-actions-close" class="secondary">Close</button><button id="habit-actions-edit" type="button" class="primary">Edit habit</button></div></dialog>
-<dialog id="focus-dialog" aria-labelledby="focus-title"><h2 id="focus-title"></h2><p id="focus-time" role="timer"></p><div class="dialog-actions"><button class="secondary" id="focus-close">Close</button><button class="secondary" id="focus-reset">Reset</button><button class="primary" id="focus-toggle">Start</button></div></dialog><dialog id="deadline-display" aria-labelledby="deadline-title"><form><h2 id="deadline-title"></h2><div id="deadline-fields"></div><p class="error" id="deadline-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" id="deadline-cancel">Cancel</button><button class="primary">Apply</button></div></form></dialog><dialog id="editor" aria-labelledby="form-title"><form><h2 id="form-title"></h2><div id="fields"></div><p id="sync-form-note" class="hint" hidden></p><p class="error" id="form-error" role="alert"></p><div class="dialog-actions"><button type="button" class="danger delete-action" id="delete-record" hidden>Delete</button><button type="button" class="secondary" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog>
+<dialog id="focus-dialog" aria-labelledby="focus-title"><h2 id="focus-title"></h2><p id="focus-time" role="timer"></p><div class="dialog-actions"><button class="secondary" id="focus-close">Close</button><button class="secondary" id="focus-reset">Reset</button><button class="primary" id="focus-toggle">Start</button></div></dialog><dialog id="deadline-display" aria-labelledby="deadline-title"><form><h2 id="deadline-title"></h2><div id="deadline-fields"></div><p class="error" id="deadline-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" id="deadline-cancel">Cancel</button><button class="primary">Apply</button></div></form></dialog><dialog id="editor" aria-labelledby="form-title"><form><div class="form-banner"><span id="form-symbol"></span><h2 id="form-title"></h2></div><div id="fields"></div><p id="sync-form-note" class="hint" hidden></p><p class="error" id="form-error" role="alert"></p><div class="dialog-actions"><button type="button" class="danger delete-action" id="delete-record" hidden>Delete</button><button type="button" class="secondary" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog>
 <dialog id="delete-dialog" aria-labelledby="delete-title"><form><h2 id="delete-title">Delete this item?</h2><p id="delete-description"></p><p class="error" id="delete-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" id="keep-record" autofocus>Keep item</button><button class="danger">Delete permanently</button></div></form></dialog>
 <dialog id="table-display" aria-labelledby="table-display-title"><form>
 <h2 id="table-display-title"></h2><div id="table-display-fields"></div>
@@ -2407,10 +2630,6 @@ const noteModuleSelect=(name,value,blank)=>noteLinkSelect(name,'Module',value,mo
   module=>byId(module.parent)?.title || 'Modules');
 const noteProjectSelect=(name,value,blank)=>noteLinkSelect(name,'Project',value,projects(),blank,
   project=>project.parent?'Module projects':'Personal projects');
-function noteLinkSummary(parent,project) {
-  const links=[byId(parent)?.title,byId(project)?.title].filter(Boolean).join(' / ');
-  return deskIcon('sharing')+'<span>'+escape(links?'Links · '+links:'Link a module or project')+'</span>';
-}
 function documentEditor(record,diary=false,shared=false) {
   if (record?.grant && !shared) return sharedNoteReader(record);
   if (!record) return '<p class="empty">'+(diary?'Write your first diary entry.':'Select or add a note.')+'</p>';
@@ -2425,8 +2644,8 @@ function documentEditor(record,diary=false,shared=false) {
       '<div class="note-head-actions">'+(!shared && !diary?'<button type="button" class="small note-share" data-share-record="'+id+'" aria-label="Share note" title="Share note">'+deskIcon('sharing')+'<span>Share</span></button>':'')+
       '<button type="submit" class="primary note-save"'+(!draft || documentWrites.has(id) || error?.conflict?' disabled':'')+'>Save<span class="screen-reader"> '+kind+'</span></button></div></div>'+
     (shared?sharedSignature(record,true)+'<input type="hidden" name="parent"><input type="hidden" name="project_id">':diary?'<label class="diary-date">Entry date<input name="date" type="date" required value="'+escape(fields.date)+'"></label>':
-      '<details class="note-organize"><summary>'+noteLinkSummary(fields.parent,fields.project_id)+'</summary><div class="note-links" role="group" aria-label="Note organization">'+
-      noteModuleSelect('parent',fields.parent,'No module')+noteProjectSelect('project_id',fields.project_id,'No project')+'</div></details>')+
+      '<div class="note-links" role="group" aria-label="Note organization">'+
+      noteModuleSelect('parent',fields.parent,'+ Module')+noteProjectSelect('project_id',fields.project_id,'+ Project')+'</div>')+
     editorMarkup(fields.body,diary?'diary-body':'note-body')+
     '<div class="note-footer"><span role="status" data-document-status></span>'+
       '<div class="note-footer-actions"><button type="button" class="desk-link" data-document-reload="'+id+'"'+
@@ -2609,8 +2828,6 @@ function documentInput(event) {
 document.addEventListener('input',documentInput);
 document.addEventListener('compositionend',documentInput);
 document.addEventListener('change',event=>{
-  const linked=event.target.closest('.note-organize');
-  if (linked) linked.querySelector('summary').innerHTML=noteLinkSummary(linked.querySelector('[name=parent]').value,linked.querySelector('[name=project_id]').value);
   if (event.target.matches('select,input[type=date],input[type=checkbox]')) documentInput(event);
 });
 document.addEventListener('visibilitychange',()=>{
@@ -3943,8 +4160,10 @@ function betterGrade(left,right,scale) {
   if (left.grade==null) return false;
   return right.grade==null || (scale==='btu'?left.grade<right.grade:left.grade>right.grade);
 }
+const passOnly=format=>format==='Lab' || format==='Seminar';
 function moduleGradeResult(module) {
   const settings=dataFor(module);
+  if (passOnly(module.format)) return {grade:null,failed:settings.outcome==='fail',passed:settings.outcome==='pass'};
   const scale=settings.scale || 'btu';
   const reported=gradeResult(settings.grade ?? null,settings.failed,scale);
   if (module?.format!=='MAP') return reported;
@@ -3956,13 +4175,16 @@ function moduleGradeResult(module) {
     .reduce((best,item)=>!best || betterGrade(item,best,scale)?item:best,null) ?? reported;
 }
 function failedGradeField(name,checked) {
-  return '<label class="optional-grades"><input type="checkbox" name="'+name+'"'+(checked?' checked':'')+'> Mark this result as failed</label>';
+  return '<label class="optional-grades"><input type="checkbox" name="'+name+'"'+(checked?' checked':'')+'> Failed</label>';
 }
 function gradeOptions(record){
   const result=dataFor(record);
   const india=result.scale==='india';
   return '<label>Module code (optional)<input name="moduleCode" maxlength="40" value="'+escape(result.code)+'" placeholder="e.g. CS210"></label>'+
-    '<p class="hint">Use the same code on retakes.</p>'+numberField('credits','Credits',result.credits??'',0,180,.5)+
+    numberField('credits','Credits',result.credits??'',0,180,.5)+
+    select('format','Module type',record.format || 'MAP',[['MAP','MAP · Final exam'],['MCA','MCA · Tests'],['Lab','Laboratory · Pass / fail'],['Seminar','Seminar · Pass / fail'],['Other','Other']])+
+    '<div id="module-outcome">'+select('outcome','Result',result.outcome || 'pending',[['pending','Pending'],['pass','Pass'],['fail','Fail']])+
+    '<small>BTU · Earn credits on pass · Excluded from GPA</small></div><div id="graded-module">'+
     select('gradeScale','Grading system',result.scale||'btu',[['btu','BTU Cottbus'],['india','India · 10-point']])+
     '<div id="module-reported-grade">'+
     '<div id="module-btu-grade"'+(india?' hidden':'')+'>'+
@@ -3970,10 +4192,10 @@ function gradeOptions(record){
     '<div id="module-india-grade"'+(india?'':' hidden')+'>'+
     numberField('gradeIndia','Reported grade points',india?(result.grade??''):'',0,10,.01)+'</div></div>'+
     failedGradeField('moduleFailed',result.failed)+
-    '<p class="hint" id="map-grade-help"'+(!record.format || record.format==='MAP'?'':' hidden')+'>The best passing grade counts.</p>'+
+
     '<label class="optional-grades"><input name="includeGrade" type="checkbox" aria-describedby="grade-average-help"'+
     (result.include===false?'':' checked')+'>Count in grade averages</label>'+
-    '<p id="grade-average-help" class="hint">Only passing grades with credits count toward GPA.</p>';
+    '<p id="grade-average-help" class="hint">Only passing grades with credits count toward GPA.</p></div>';
 }
 function assessmentFormat(record) {
   return record.assessmentFormat || byId(record.parent)?.format || 'Other';
@@ -3981,6 +4203,7 @@ function assessmentFormat(record) {
 function assessmentGradeFields(record) {
   const saved=dataFor(record).result;
   const format=assessmentFormat(record);
+  if (passOnly(format)) return '';
   if (format==='MAP') {
     const scale=dataFor(byId(record.parent)).scale || 'btu';
     const grade=saved?.kind==='map' && saved.scale===scale ? saved.grade : null;
@@ -3996,6 +4219,7 @@ function assessmentGradeFields(record) {
     '<p class="hint">Enter the score and its share of the module result when available.</p></fieldset>';
 }
 function assessmentCaption(record) {
+  if (passOnly(assessmentFormat(record))) return '';
   const result=dataFor(record).result;
   if (result?.kind==='map' && result.grade!=null) return result.scale==='india'
     ? result.grade+' / 10':'Grade '+Number(result.grade).toFixed(1);
@@ -4022,7 +4246,8 @@ function creditResults(items,scale,forAverage=false,includePlanned=false) {
     if ((settings.scale || 'btu')!==scale || (forAverage && settings.include===false) || !(settings.credits>0)) continue;
     const result={...moduleGradeResult(module),credits:settings.credits,
       term:semesterPeriod(byId(module.parent)?.title)?.start || ''};
-    if (!includePlanned && (result.failed || result.grade==null)) continue;
+    if (forAverage && passOnly(module.format)) continue;
+    if (!includePlanned && (result.failed || result.grade==null && !result.passed)) continue;
     const name=normalized(module.title);
     const code=normalized(settings.code) || names.get(name);
     const key=code?'code:'+code:'name:'+name;
@@ -4049,7 +4274,8 @@ function gradeMetrics(subjects,overall=false) {
   return grades;
 }
 function moduleAssessmentSummary(module,assessments,legacy){
-  const {grade,failed}=moduleGradeResult(module);
+  const {grade,failed,passed}=moduleGradeResult(module);
+  if (passOnly(module.format)) return '<div class="outcome-strip"><span>BTU · Pass / fail</span><button class="small" data-module-settings="'+module.id+'">'+(passed?'Passed':failed?'Failed':'Set result')+'</button></div>';
   const reported=grade==null?(failed?'<p class="assessment-summary">Failed</p>':''):'<p class="assessment-summary">Module grade <strong>'+
     escape(dataFor(module).scale==='india'?grade+' / 10':Number(grade).toFixed(1))+'</strong>'+(failed?' · Failed':'')+'</p>';
   if (module.format==='MAP') return reported;
@@ -4198,11 +4424,14 @@ function extraPayload(payload,form){
   if(type==='gradeComponent') return JSON.stringify({score:Number(payload.score),weight:Number(payload.weight)});
   if(type==='assessment') {
     const format=assessmentFormat(payload);
+    if(passOnly(format)) return JSON.stringify({estimate:null,result:null});
     const scale=dataFor(byId(payload.parent)).scale || 'btu';
     const result=format==='MAP'?{kind:'map',scale,grade:number(scale==='india'?payload.examPoints:payload.examGrade),...(payload.examFailed==='on'?{failed:true}:{})}
       : {kind:'weighted',score:number(payload.score),weight:number(payload.weight)};
     return JSON.stringify({estimate:dataFor(payload).estimate ?? null,result});
   }
+  if(type==='module' && passOnly(payload.format)) return JSON.stringify({credits:number(payload.credits),scale:'btu',grade:null,include:false,
+    outcome:payload.outcome || 'pending',code:payload.moduleCode?.trim() || ''});
   if(type==='module') return JSON.stringify({credits:number(payload.credits),scale:payload.gradeScale,
     grade:number(payload.gradeScale==='india'?payload.gradeIndia:payload.gradeBTU),include:payload.includeGrade==='on',
     ...(payload.moduleFailed==='on'?{failed:true}:{}),code:payload.moduleCode?.trim() || ''});
@@ -4276,6 +4505,10 @@ Object.assign(deskIcons,{
   bullets:[null,null,[['path',{d:'M4 6h1m-1 6h1m-1 6h1M9 6h11M9 12h11M9 18h11'}]]],
   numbered:[null,null,[['path',{d:'M4 6h1v4M4 10h2m-2 4h2v2H4v2h2m4-11h10m-10 9h10'}]]]
 });
+Object.assign(deskIcons,{
+  Analytics:[null,null,[['path',{d:'M3 3v18h18M8 16v-5m5 5V5m5 11V8'}]]],
+  refresh:[null,null,[['path',{d:'M20 5v5h-5M4 19v-5h5M5 8a8 8 0 0 1 14-1l1 3M4 14l1 3a8 8 0 0 0 14-1'}]]]
+});
 
 function semesterPeriod(title) {
   const match=typeof title==='string' && title.trim().match(/^(Summer|Winter)\s+(\d{4})(?:\s*\/\s*(\d{2}|\d{4}))?$/i);
@@ -4300,7 +4533,7 @@ function resourceURL(value) {
   } catch {return null;}
 }
 
-const deskViews=new Set(['Today','Calendar','Timetable','Deadlines','Habits','Revision','University','Projects','Notes','Diary','Tables','Sharing']);
+const deskViews=new Set(['Today','Calendar','Timetable','Deadlines','Habits','Revision','Analytics','University','Projects','Notes','Diary','Tables','Sharing']);
 const dialogStack=[];
 let retiringDialog=false;
 let freshDeskSession=false;
@@ -4332,7 +4565,7 @@ function middleClickDestination(event) {
   if (!destination) return;
   event.preventDefault();
   if (event.type==='auxclick') {
-    const url=new URL(location.pathname,location.origin);
+    const url=new URL(location.href);
     url.hash=new URLSearchParams(destination).toString();
     window.open(url.href,'_blank','noopener');
   }
@@ -4964,10 +5197,23 @@ function searchIndex() {
   });
 }
 let searchEntries=[];
+const recentKey=row=>row.type+'/'+row.id;
+function recentMatches(){
+  const stored=readTableDisplay('recent-search');
+  const current=new Map(searchEntries.filter(({row})=>row.type!=='action').map(item=>[recentKey(item.row),item]));
+  return Array.isArray(stored)?stored.map(key=>current.get(key)).filter(Boolean).slice(0,8):[];
+}
+document.querySelector('#clear-searches').addEventListener('click',()=>{
+  writeTableDisplay('recent-search',null);
+  filterWorkspaceSearch();
+  $('#workspace-query').focus();
+});
 function filterWorkspaceSearch(){
   const query=$('#workspace-query').value.trim().toLowerCase();
   const phrase=query.replace(/^>/,'').trim(),tokens=phrase.split(/\s+/);
-  const items=searchEntries.filter((item,index)=>{
+  const recent=query?[]:recentMatches();
+  $('#search-group').hidden=!recent.length;
+  const items=recent.length?recent:searchEntries.filter((item,index)=>{
     const action=item.row.type==='action';
     if (!query) return !action || index<4;
     return (!query.startsWith('>') || action) && tokens.every(word=>item.index.includes(word));
@@ -4979,7 +5225,7 @@ function filterWorkspaceSearch(){
     '<button type="button" class="workspace-result" id="match-'+index+'" data-workspace-result="'+index+'" role="option" aria-selected="false">'+
     '<span class="card-icon">'+deskIcon(row.type==='action'?'keyboard':shareIcon(row.type))+'</span><span><strong>'+escape(row.title)+'</strong><small>'+
     escape(description)+'</small></span>'+deskIcon('chevron')+'</button>').join('') || '<p class="empty">No results. Try a shorter search.</p>';
-  $('#search-summary').textContent=items.length>60?'Showing the first 60 matches. Type more to narrow the results.':'Private diary entries stay out of search.';
+  $('#search-summary').textContent=recent.length?'On this device · Type > for actions':items.length>60?'Showing the first 60 matches. Type more to narrow the results.':'Private diary entries stay out of search.';
   highlightMatch(0);
 }
 function highlightMatch(index){
@@ -4998,7 +5244,8 @@ function openWorkspaceSearch(){
   const actions=deskKeys.actions();
   if (!workspaceOffline?.limited) actions.unshift({title:'Feedback & ideas',description:'Community board',run:()=>showIdeas().catch(studentProblem)},
     {title:'Customize Today',description:'Layout · reorder and hide boards',run:customizeToday});
-  if (semesters().length) actions.unshift({title:'Study analytics',description:'University · semester progress and study time',run:()=>showAnalytics()});
+  const analytics=actions.find(a=>a.title==='Go to Study analytics');
+  if (analytics) analytics.description='University · semester progress and study time';
   searchEntries=[...actions.map(({title,description,run})=>({row:{type:'action',title,run},description,index:(title+' '+description).toLowerCase()})),...searchIndex()];
   $('#workspace-query').value='';
   $('#workspace-search').showModal();
@@ -5010,6 +5257,9 @@ function chooseMatch(index) {
   if (!item) return;
   $('#workspace-search').close();
   if (item.type==='action') return item.run();
+  // Store only opaque item references in this account's browser scope. Re-resolve permissions on every search.
+  const key=recentKey(item);
+  writeTableDisplay('recent-search',[key,...recentMatches().map(({row})=>recentKey(row)).filter(id=>id!==key)].slice(0,8));
   if (item.grant) {
     if (['note','project','table','semester','module'].includes(item.type)) openReceived(item);
     else if (item.permission==='editor') openSharedEditor(item.share_id,item.source);
@@ -5114,6 +5364,8 @@ const studentPanel=()=>$('#student-body');
 const studentProblem=error=>$('#student-error').textContent=error.message || String(error);
 function studentOpen(kind,title){
   studentState={kind};
+  studentDialog().dataset.panel=kind;
+  studentDialog().scrollTop=0;
   $('#student-title').textContent=title;
   $('#student-error').textContent='';
   studentPanel().innerHTML='<p role="status">Loading…</p>';
@@ -5133,7 +5385,7 @@ function showInstall(){
 }
 function showSimulator(id) {
   const course=byId(id);
-  if (course?.type!=='module') return;
+  if (course?.type!=='module' || passOnly(course.format)) return;
   const state=studentOpen('simulator','Grade simulator');
   const scores=records.filter(row=>row.parent===id && ['assessment','gradeComponent'].includes(row.type))
     .map(row=>row.type==='assessment'?dataFor(row).result:dataFor(row)).filter(score=>score?.weight>0);
@@ -5810,7 +6062,7 @@ function universityView() {
   const receivedGrid=sharedModules.length?'<div class="module-grid">'+sharedModules.map(receivedModuleCard).join('')+'</div>':'';
   const terms=semesterChoices();
   if (!terms.length && (receivedGrid || sharedRecords('semester').length)) return receivedSemesterCards()+receivedGrid;
-  if (!terms.length) return '<section class="panel"><p class="empty">Add a semester, then add your modules and deadlines.</p></section>';
+  if (!terms.length) return '<section class="panel"><p class="empty">Add a semester, then add your modules and deadlines.</p><button class="small" data-view="Analytics">Study analytics</button></section>';
   const all=filters.universitySemester==='all';
   const activeId=selectedSemester(null);
   const current=terms.find(({term})=>term.id===filters.universitySemester) ||
@@ -5834,7 +6086,7 @@ function universityView() {
       const finished=work.filter(record=>liveDeadlineStatus(record)==='Done').length;
       const dueThisWeek=work.filter(record=>record.date>=today && record.date<=shift(habitMonday(today),6) && liveDeadlineStatus(record)!=='Done').length;
       const settings=dataFor(subject);
-      const {grade,failed}=moduleGradeResult(subject);
+      const {grade,failed,passed}=moduleGradeResult(subject);
       const gradeText=grade!=null?(settings.scale==='india'?grade+' / 10':Number(grade).toFixed(1)):'';
       return '<section class="panel module-card" data-module-format="'+escape(subject.format)+'">'+
         '<div class="module-card-top"><span class="card-icon">'+deskIcon('University')+'</span>'+
@@ -5842,7 +6094,7 @@ function universityView() {
         (settings.credits?'<span class="desk-chip">'+escape(settings.credits)+(settings.scale==='india'?' credits':' ECTS')+'</span>':'')+'</div></div>'+
         '<h2>'+escape(subject.title)+'</h2><p class="hint">'+escape(classes.join(' · ') || 'No classes yet')+'</p>'+
         '<div class="module-card-info"><span>'+deskIcon('Calendar')+exams.length+(exams.length===1?' assessment':' assessments')+'</span>'+
-        (gradeText || failed?'<span class="'+(failed?'module-failed':'')+'">'+deskIcon('check')+
+        (passOnly(subject.format)?'<span class="'+(failed?'module-failed':'')+'">'+deskIcon(passed?'check':'University')+(passed?'Passed':failed?'Failed':'Pass / fail')+'</span>':gradeText || failed?'<span class="'+(failed?'module-failed':'')+'">'+deskIcon('check')+
           (gradeText?'Grade '+escape(gradeText)+(failed?' · ':''):'')+(failed?'Failed':'')+'</span>':'')+'</div>'+
         (work.length?'<div class="module-progress"><small>'+finished+' of '+work.length+' assignments done</small>'+
           '<progress aria-label="Assignments complete" value="'+finished+'" max="'+work.length+'"></progress></div>':'')+
@@ -5871,7 +6123,7 @@ function universityView() {
     (all?'':'<button type="button" class="small" data-edit="'+term.id+'">Edit semester</button>')+'</div></div>'+
     '<div class="semester-overview-stats">'+deskMetrics(semesterMetrics,'semester-metrics semester-grades')+
     deskMetrics([['Modules',subjects.length],...creditMetrics,['Assignments done',completed+' / '+assignments.length]],'semester-metrics')+
-    '</div></section><div class="semester-modules"><div class="section-head"><h2>Modules</h2><button class="small" data-analytics>'+deskIcon('phases')+' Study analytics</button></div>'+results+'</div>'+receivedSemesterCards();
+    '</div></section><div class="semester-modules"><div class="section-head"><h2>Modules</h2><button class="small" data-view="Analytics" data-analytics>'+deskIcon('Analytics')+' Study analytics</button></div>'+results+'</div>'+receivedSemesterCards();
 }
 
 function moduleDetails(id,itemId) {
@@ -5894,14 +6146,14 @@ function moduleDetails(id,itemId) {
     '<button type="button" class="desk-link" data-rename-module="'+id+'">Rename module</button></div>'+
     '<section class="module-dialog-section"><div class="section-head"><h2>'+deskIcon('Calendar')+' Assessments</h2>'+
     add('assessment',subject.format==='MAP'?'Add final exam':'Add assessment')+'</div>'+
-    moduleAssessmentSummary(subject,assessments,legacy)+'<button type="button" class="desk-link simulate-link" data-simulate="'+id+'">'+deskIcon('phases')+' Grade simulator</button>'+
-    (assessments.length?assessments.map(record=>entry(record)).join(''):'<p class="empty">Add an assessment to record its date and result.</p>')+
-    (legacy.length?'<details class="legacy-scores"><summary>Earlier score entries ('+legacy.length+')</summary>'+
+    moduleAssessmentSummary(subject,assessments,legacy)+(passOnly(subject.format)?'':'<button type="button" class="desk-link simulate-link" data-simulate="'+id+'">'+deskIcon('phases')+' Grade simulator</button>')+
+    (assessments.length?assessments.map(record=>entry(record)).join(''):(passOnly(subject.format)?'<p class="empty">Add assessment dates here. Set the result once for the module.</p>':'<p class="empty">Add an assessment to record its date and result.</p>'))+
+    (legacy.length && !passOnly(subject.format)?'<details class="legacy-scores"><summary>Earlier score entries ('+legacy.length+')</summary>'+
       legacy.map(record=>row(record,dataFor(record).score+'% earned · '+dataFor(record).weight+'% module weight')).join('')+'</details>':'')+
     '</section><section class="module-dialog-section"><div class="section-head"><h2>'+deskIcon('Timetable')+' Assignments and classes</h2><div class="module-actions">'+
     add('assignment','Add assignment')+add('class','Add class')+'</div></div>'+
     '<button type="button" class="desk-link simulate-link" data-weekly="'+id+'">'+deskIcon('Calendar')+' Schedule weekly assignments</button>'+schedule.map(record=>entry(record)).join('')+'</section>'+
-    '<section class="module-dialog-section"><div class="section-head"><h2>Grading &amp; recurring deadlines</h2>'+
+    '<section class="module-dialog-section"><div class="section-head"><h2>'+(passOnly(subject.format)?'Result':'Grading')+' &amp; recurring deadlines</h2>'+
     '<button type="button" class="small" data-module-settings="'+id+'">Open settings</button></div>'+
     (subject.weekday?'<p class="hint">'+escape(weekLabel(subject.weekday)+' · '+subject.time)+'</p>':'<p class="hint">No weekly default set.</p>')+'</section>'+
     (links.length?'<section class="module-dialog-section"><h2>Linked items</h2>'+links.map(record=>row(record,label[record.type])).join('')+'</section>':'')+
@@ -5927,6 +6179,7 @@ function pastAssessmentState(record) {
   if (record.type!=='assessment' || !record.date || record.date>=today) return '';
   if (record.grant) return 'past';
   const result=dataFor(record).result;
+  if (passOnly(assessmentFormat(record))) return 'past';
   if (assessmentFormat(record)==='MCA') return Number.isFinite(result?.score)?'graded':'grade-needed';
   return Number.isFinite(result?.grade) || result?.failed===true || Number.isFinite(result?.score)?'graded':'past';
 }
@@ -6110,7 +6363,7 @@ function timetableView() {
 }
 const planSections=['Calendar','Timetable','Deadlines','Habits','Revision'];
 const librarySections=['Notes','Tables','Diary'];
-const navIcons={Today:'Today',Calendar:'Plan',University:'University',Projects:'Projects',Notes:'Library'};
+const navIcons={Analytics:'Analytics',Today:'Today',Calendar:'Plan',University:'University',Projects:'Projects',Notes:'Library'};
 function initializeDeskIcons(){
   document.querySelectorAll('[data-desk-icon]').forEach(element=>{element.innerHTML=deskIcon(element.dataset.deskIcon);});
   document.querySelectorAll('.nav [data-view],.mobile-workspace-nav [data-view]').forEach(button=>{
@@ -6125,13 +6378,13 @@ function sectionNavigation() {
     deskIcon(name)+(name==='Diary'?'Private Diary':name)+'</button>').join('');
   document.querySelectorAll('.nav [data-view],.mobile-workspace-nav [data-view]').forEach(button=>{
     const name=button.dataset.view;
-    const current=name===view || (name==='Calendar' && planSections.includes(view)) || (name==='Notes' && librarySections.includes(view));
+    const current=name===view || (name==='University' && view==='Analytics' && !!button.closest('.mobile-workspace-nav')) || (name==='Calendar' && planSections.includes(view)) || (name==='Notes' && librarySections.includes(view));
     button.setAttribute('aria-current',String(current));
   });
 }
 function render() {
   captureDocumentDraft(undefined,false);
-  const locationLabel=view==='Today' && showAllTasks?'All tasks':view==='Diary'?'Private diary':view;
+  const locationLabel=view==='Analytics'?'Study analytics':view==='Today' && showAllTasks?'All tasks':view==='Diary'?'Private diary':view;
   const section=planSections.includes(view)?'Plan':librarySections.includes(view)?'Library':'';
   $('#desk-location').textContent=locationLabel;
   $('#desk-section').textContent=section;
@@ -6143,7 +6396,7 @@ function render() {
   $('#add').textContent=({University:'+ Add semester',Timetable:'+ Add class',Habits:'+ Add habit',Revision:'+ Add review',Projects:'+ Add project',Tables:'+ Add table',Notes:'+ Add note',Diary:'+ Write today'})[view] || '+ Add task';
   $('#semester-import').hidden=view!=='University';
   $('#add').disabled=!ready || (view === 'Timetable' && !modules().length) || (view==='Diary' && (!diaryLoaded || diarySetup || (diaryEncryption && !diaryKey)));
-  $('#add').hidden=['Today','Calendar','Timetable','Deadlines','Sharing'].includes(view);
+  $('#add').hidden=['Today','Analytics','Calendar','Timetable','Deadlines','Sharing'].includes(view);
   $('#add').dataset.disabledReason=view==='Diary'?'Unlock the diary first.':'Wait for the workspace to load.';
   $('#quick-add').dataset.disabledReason='Wait for the workspace to load.';
   const moduleAction=$('#add-module');
@@ -6161,7 +6414,7 @@ function render() {
     return;
   }
   const offline=workspaceOffline?.limited;
-  const displays={Today:todayView,Calendar:calendarView,University:universityView,Deadlines:deadlinesView,Timetable:timetableView,Habits:habitsView,Revision:revisionView,Projects:projectView,Notes:notesView,Diary:diaryView,Sharing:sharingView,Tables:customTableView};
+  const displays={Analytics:analyticsView,Today:todayView,Calendar:calendarView,University:universityView,Deadlines:deadlinesView,Timetable:timetableView,Habits:habitsView,Revision:revisionView,Projects:projectView,Notes:notesView,Diary:diaryView,Sharing:sharingView,Tables:customTableView};
   const unavailable=offline && !workspaceOffline.offlineViews.has(view) && !(view==='Diary' && diaryLoaded);
   const missingSnapshot=offline && !unavailable && view!=='Diary' && !workspaceOffline.hasSnapshot(view);
   $('#content').innerHTML=unavailable || missingSnapshot
@@ -6292,7 +6545,7 @@ function edit(record) {
   editor.classList.toggle('document-dialog',documentEntry);
   richSelection=null;
   const kind=record.type==='assessment'?assessmentFormat(record):'';
-  $('#form-title').textContent=record.mode==='settings'?'Weekly assignment and grades':record.mode==='rename'?'Rename module':
+  $('#form-title').textContent=record.mode==='settings'?'Module settings':record.mode==='rename'?'Rename module':
     (record.id?'Edit ':'Add ')+(kind==='MAP'?'final exam':label[record.type].toLowerCase());
   const source=record.share_id && shareData?.incoming.find(item=>item.share_id===record.share_id);
   if (source) $('#form-title').textContent='Edit shared '+label[record.type].toLowerCase();
@@ -6318,17 +6571,18 @@ function edit(record) {
     +(record.type==='module'?'<div id="weekly-time"'+(record.weekday?'':' hidden')+'>'+field('time','Deadline time (Berlin)',record.time || '00:00','time',Boolean(record.weekday))+'</div>':'')
     +(suggested.date?'<p class="hint">Suggested from the module’s weekly deadline.</p>':'')
     +(['task','assignment','assessment'].includes(record.type)?field('time','Time (optional, Berlin)',record.time,'time'):'')
-    +(record.type==='class'?select('weekday','Day of week',record.weekday || '1',weekdays)+field('time','Start time (Berlin)',record.time,'time',true)+field('end_time','End time (Berlin)',record.end_time,'time',true):'')
+    +(record.type==='class'?select('weekday','Day of week',record.weekday || '1',weekdays)+field('time','Start time',record.time,'time',true)+field('end_time','End time',record.end_time,'time',true):'')
     +(record.type==='class'?select('format','Class type',record.format,['Lecture','Lab','Seminar','Tutorial','Other'].map(kind=>[kind,kind])):'')
     +(['assessment','class'].includes(record.type)?field('location','Location (optional)',record.location):'')
-    +(record.type==='module' && !record.share_id?select('format','Assessment format',record.format,[['MAP','MAP'],['MCA','MCA'],['Other','Other']]):'')
     +(record.type==='task'?select('repeat','Repeat',record.repeat,[['none','Does not repeat'],['daily','Daily'],['weekly','Weekly']]):'')
     +(projectItem(record) ? field('date','Due date (optional)',record.date,'date')+select('format','Status',record.format || 'todo',statuses) : '')
     +(!record.share_id && ['project','note'].includes(record.type) ? select('parent','Module',record.parent || '',optionsFor(modules(),'No module')) : '')
     +(record.type==='note' && !record.share_id ? select('project_id','Project',record.project_id || '',optionsFor(projects(),'No project')) : '')
     +(record.type==='assessment' && !record.share_id ? assessmentGradeFields(record) : '')
     +(documentEntry ? editorMarkup(record.body) : '');
+  styleDeskEditor(record);
   editor.showModal();
+  editor.scrollTop=0;
   workspaceOffline?.updateControls();
 }
 function openAssessmentGrade(id) {
@@ -6823,7 +7077,7 @@ editor.addEventListener('change',event=>{
     return;
   }
   if (formRecord?.type==='module' && event.target.name==='format') {
-    $('#map-grade-help').hidden=event.target.value!=='MAP';
+    updateGradingControls();
     return;
   }
   if (formRecord?.type==='module' && event.target.name==='gradeScale') {
@@ -7939,7 +8193,7 @@ const shortcutCatalog=[
     ['Today','Today','G T'],['tasks','All personal tasks','G A'],
     ['Calendar','Calendar','G C'],['Timetable','Timetable','G W'],
     ['Deadlines','Deadlines','G D'],['Habits','Habits','G H'],
-    ['Revision','Revision','G R'],['University','University','G U'],
+    ['Revision','Revision','G R'],['University','University','G U'],['Analytics','Study analytics',''],
     ['Projects','Projects','G P'],['Notes','Notes','G N'],
     ['Tables','Tables','G B'],['Diary','Private diary','G J'],['Sharing','Sharing','G S']
   ]],
@@ -8423,25 +8677,37 @@ const deskKeys=(()=>{
 })();
 
 // Signed-in members can discuss ideas without publishing workspace identities.
-async function showIdeas(id=0,before=0){
+async function showIdeas(id=0,before=0,filter='all'){
   const state=studentOpen('ideas','Feedback & ideas');
-  state.idea=id;
-  const result=await api('/feedback?id='+id+(before?'&before='+before:''));
+  state.idea=id;state.filter=filter;
+  const result=await api('/feedback?id='+id+'&filter='+filter+(before?'&before='+before:''));
   if (state!==studentState) return;
   const {topic,posts,admin,more}=result;
-  const card=(row,detail=false)=>'<article class="idea-card"><div class="section-head"><small>'+escape(row.mine?'You · '+row.author:row.author)+' · '+
-    escape(new Date(row.posted*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))+'</small>'+
-    (row.closed?'<span class="desk-chip">Resolved</span>':'')+'</div><p>'+escape(row.message)+'</p><div class="idea-actions">'+
-    (detail || row.parent?'':'<button type="button" class="desk-link" data-topic="'+row.id+'">'+deskIcon('comments')+' Discuss · '+row.replies+'</button>')+
-    (detail && admin?'<button class="desk-link" data-resolve="'+(row.closed?'0':'1')+'">'+(row.closed?'Reopen':'Mark resolved')+'</button>':'')+
-    (row.mine || admin?'<button class="desk-link" data-remove-post="'+row.id+'" data-thread="'+!row.parent+'">Delete</button>':'')+'</div></article>';
-  studentPanel().innerHTML='<div class="section-head"><button type="button" class="desk-link" data-topic="0">'+(id?'← All ideas':'Community board')+'</button>'+
-    '<button class="desk-link" data-topic="'+id+'">Refresh</button></div>'+(topic?card(topic,true):'')+
-    (topic?.closed?'':'<form id="idea-form"><label>'+(id?'Join the discussion':'Suggest an improvement')+'<textarea name="message" rows="2" required maxlength="1200" placeholder="'+(id?'Write a reply…':'What would make studying easier?')+'"></textarea></label>'+
-      '<div class="section-head"><small>'+(document.body.hasAttribute('data-demo')?'Demo only. Saved in this browser.':'Visible to all members under a nickname or admin label. Leave out personal details.')+'</small>'+
-      '<button class="primary">'+(id?'Reply':'Post idea')+'</button></div></form>')+
-    '<h3>'+(id?'Replies':'Ideas')+' · newest first</h3>'+(posts.map(r=>card(r)).join('') || '<p class="empty">'+(id?'No replies yet.':'No ideas yet.')+'</p>')+
-    (more?'<button class="small" data-earlier="'+posts.at(-1).id+'">Older posts</button>':'');
+  const card=(row,detail=false)=>{
+    const author=row.mine?'You':row.author;
+    const date=new Date(row.posted*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+    const reply=!!row.parent;
+    return '<article class="idea-card'+(detail?' featured':'')+(reply?' reply':'')+'"><div class="idea-meta">'+
+      '<span class="idea-avatar" aria-hidden="true">'+(row.author==='Site admin'?deskIcon('account'):escape(row.author.slice(-2)))+'</span>'+
+      '<div><strong>'+escape(author)+'</strong><small>'+escape(date)+'</small></div>'+
+      (reply?'':'<span class="idea-status" data-closed="'+Boolean(row.closed)+'">'+(row.closed?'Resolved':'Open')+'</span>')+'</div>'+
+      '<p>'+escape(row.message)+'</p><div class="idea-actions">'+
+      (detail || reply?'':'<button type="button" class="desk-link" data-topic="'+row.id+'">'+deskIcon('comments')+(row.replies?row.replies+(row.replies===1?' reply':' replies'):row.closed?'View idea':'Start discussion')+'</button>')+
+      (detail && admin?'<button class="desk-link" data-resolve="'+(row.closed?'0':'1')+'">'+deskIcon('check')+(row.closed?'Reopen':'Mark resolved')+'</button>':'')+
+      (row.mine || admin?'<button class="desk-link" title="Delete '+(reply?'reply':'idea')+'" aria-label="Delete '+(reply?'reply':'idea')+'" data-remove-post="'+row.id+'" data-thread="'+!reply+'">'+deskIcon('trash')+'</button>':'')+'</div></article>';
+  };
+  const composer='<form id="idea-form"'+(!id?' hidden':'')+'><label>'+(id?'Join the discussion':'Your idea')+
+    '<textarea name="message" rows="3" required maxlength="1200" placeholder="'+(id?'Write a reply…':'What would make studying easier?')+'"></textarea></label>'+
+    '<div class="section-head"><small>'+(document.body.hasAttribute('data-demo')?'Demo · Saved on this device':'Shared with all members · '+(admin?'Site admin':'Nickname'))+'</small>'+
+    '<button class="primary">'+(id?'Reply':'Post idea')+'</button></div></form>';
+  const filters=['all','open','resolved','mine'].map(key=>'<button data-idea-filter="'+key+'" aria-pressed="'+(key===filter)+'">'+key+'</button>').join('');
+  studentPanel().innerHTML=(id?'<div class="section-head"><button class="desk-link" data-topic="0">← All ideas</button><button class="desk-link" data-topic="'+id+'">Refresh</button></div>'+card(topic,true):
+    '<div class="community-banner"><span class="card-icon">'+deskIcon('comments')+'</span><div><h3>Community board</h3><small>Ideas from Semester Desk members</small></div>'+
+    '<button type="button" class="primary" data-compose-idea aria-expanded="false">+ New idea</button></div>')+
+    (topic?.closed?'':composer)+(id?'<h3>Replies</h3>':'<div class="idea-tabs">'+filters+'<button data-idea-refresh aria-label="Refresh ideas" title="Refresh ideas">'+deskIcon('refresh')+'</button></div>')+
+    '<div class="idea-feed">'+(posts.map(r=>card(r)).join('') || '<p class="empty">'+(id?'No replies yet.':'No ideas here yet.')+'</p>')+'</div>'+
+    (more?'<button class="small" data-earlier="'+posts.at(-1).id+'">Older posts</button>':'')+
+    (before?'<button class="desk-link" data-idea-refresh>Newest first</button>':'');
 }
 async function changeIdea(button,method,id,payload) {
   const state=studentState;
@@ -8464,7 +8730,13 @@ document.addEventListener('click',e=>{
   if (!button || button.disabled) return;
   const d=button.dataset;
   if ('ideas' in d || d.topic) showIdeas(Number(d.topic || 0)).catch(studentProblem);
-  if (d.earlier) showIdeas(studentState.idea,Number(d.earlier)).catch(studentProblem);
+  if ('composeIdea' in d) {
+    const form=$('#idea-form');
+    form.hidden=!form.hidden;button.textContent=form.hidden?'+ New idea':'Cancel';
+    button.setAttribute('aria-expanded',String(!form.hidden));
+    if(!form.hidden) form.elements.message.focus();
+  }
+  if (d.ideaFilter || 'ideaRefresh' in d || d.earlier) showIdeas(studentState.idea,Number(d.earlier || 0),d.ideaFilter || studentState.filter).catch(studentProblem);
   if (d.resolve) changeIdea(button,'PUT',studentState.idea,{closed:d.resolve==='1'});
   if (d.removePost && confirm(d.thread==='true'?'Delete this idea and all its replies?':'Delete this reply?')) changeIdea(button,'DELETE',Number(d.removePost));
 });
@@ -8489,63 +8761,99 @@ function customizeToday(){
   state.layout=dashboardChoice();
   drawLayout();
 }
-function drawLayout(){
+const boardIcons={schedule:'Timetable',assessments:'University',due:'Deadlines',assignments:'Notes',overdue:'clock',week:'Calendar',revision:'Revision',habits:'Habits',project:'Projects'};
+function drawLayout(focusKey){
   const {order,hidden}=studentState.layout;
-  studentPanel().innerHTML='<p class="hint">Choose what appears. The first five positions start on the left on wide screens. On phones, boards follow this list. Empty boards may be skipped.</p>'+
-    order.map((key,i)=>'<div class="layout-item"><label><input type="checkbox" value="'+key+'"'+(hidden.includes(key)?'':' checked')+'>'+dashboardNames[key]+'</label>'+
-      [-1,1].map(step=>'<button class="small" type="button" aria-label="Move '+dashboardNames[key]+(step>0?' down':' up')+'" data-move-board="'+key+'" data-step="'+step+'"'+
-        (!order[i+step]?' disabled':'')+'>'+(step>0?'↓':'↑')+'</button>').join('')+'</div>').join('')+
-    '<div class="dialog-actions"><button class="desk-link" data-reset-layout>Reset to default</button><button class="primary" data-save-layout>Save layout</button></div>';
+  studentPanel().innerHTML='<div class="board-key"><span>Drag or tap a handle to move</span><strong>'+(order.length-hidden.length)+' visible</strong></div>'+
+    '<div class="layout-items">'+order.map((key,i)=>{
+      const name=dashboardNames[key],visible=!hidden.includes(key);
+      return '<div class="layout-item" data-board="'+key+'">'+
+        '<button type="button" class="board-grip" data-grip="'+key+'" title="Move '+name+'" aria-label="Move '+name+'" aria-expanded="false">'+deskIcon('grip')+'</button>'+
+        '<span class="board-name">'+deskIcon(boardIcons[key])+name+'</span>'+
+        '<button class="board-switch" role="switch" aria-label="Show '+name+'" aria-checked="'+visible+'" data-board-toggle="'+key+'"></button></div>';
+    }).join('')+'</div><div class="dialog-actions"><button class="desk-link" data-reset-layout>Reset to default</button><button class="primary" data-save-layout>Save layout</button></div>';
+  if(focusKey) studentPanel().querySelector('[data-grip="'+focusKey+'"]')?.focus();
+}
+function movePanel(key,index){
+  const order=studentState.layout.order;
+  order.splice(order.indexOf(key),1);
+  order.splice(Math.max(0,Math.min(index,order.length)),0,key);
+  drawLayout(key);
+}
+let boardDrag;
+function boardDropIndex(rows,drag){
+  // The lifted row follows the pointer, so only compare stationary neighbours.
+  return rows.filter(row=>row!==drag.row && drag.y>=row.getBoundingClientRect().top+row.offsetHeight/2).length;
+}
+function aimBoard(){
+  const drag=boardDrag;
+  if (!drag?.active || !drag.row.isConnected) return;
+  const dialog=studentDialog(),box=dialog.getBoundingClientRect();
+  const edge=drag.y-box.top<45?-9:box.bottom-drag.y<50?9:0;
+  if (edge) dialog.scrollTop+=edge;
+  const rows=Array.from(studentPanel().querySelectorAll('[data-board]'));
+  drag.index=boardDropIndex(rows,drag);
+  for (const [i,row] of rows.entries()){
+    if (i===drag.index && row!==drag.row) row.dataset.landing=i<drag.from?'before':'after';
+    else delete row.dataset.landing;
+  }
+  drag.row.style.transform='translateY('+(drag.y-drag.start+dialog.scrollTop-drag.scroll)+'px)';
+  drag.raf=requestAnimationFrame(aimBoard);
+}
+studentDialog().addEventListener('pointerdown',e=>{
+  const grip=e.target.closest('[data-grip]');
+  if (!grip || e.button!==0 || !e.isPrimary || boardDrag) return;
+  const key=grip.dataset.grip,from=studentState.layout.order.indexOf(key);
+  boardDrag={grip,row:grip.closest('[data-board]'),key,from,index:from,start:e.clientY,y:e.clientY,scroll:studentDialog().scrollTop,pointer:e.pointerId};
+  if (e.pointerType==='mouse') grip.setPointerCapture(e.pointerId);
+});
+studentDialog().addEventListener('pointermove',e=>{
+  const d=boardDrag;
+  if (!d || e.pointerId!==d.pointer) return;
+  d.y=e.clientY;
+  if (!d.active && Math.abs(d.y-d.start)>5) {
+    d.active=true;
+    d.row.classList.add('lifting');
+    aimBoard();
+  }
+});
+function finishPanelMove(e){
+  const d=boardDrag;
+  if (!d || (e.pointerId!=null && e.pointerId!==d.pointer)) return;
+  boardDrag=null;
+  cancelAnimationFrame(d.raf);
+  if (!d.active || studentState?.kind!=='layout') return;
+  if (e.type==='pointerup') {
+    d.y=e.clientY;
+    movePanel(d.key,boardDropIndex(Array.from(studentPanel().querySelectorAll('[data-board]')),d));
+  }
+  else drawLayout();
+}
+for (const name of ['pointerup','pointercancel','lostpointercapture','close']) studentDialog().addEventListener(name,finishPanelMove);
+studentDialog().addEventListener('keydown',e=>{
+  const key=e.target.closest('[data-grip]')?.dataset.grip;
+  if(key && ['ArrowDown','ArrowUp'].includes(e.key)){
+    e.preventDefault();
+    movePanel(key,studentState.layout.order.indexOf(key)+(e.key==='ArrowDown'?1:-1));
+  }
+});
+function boardDestination(button){
+  const key=button.dataset.grip,open=button.getAttribute('aria-expanded')==='true';
+  studentPanel().querySelector('.move-options')?.remove();
+  studentPanel().querySelector('[data-grip][aria-expanded=true]')?.setAttribute('aria-expanded','false');
+  if (open) return;
+  button.setAttribute('aria-expanded','true');
+  const order=studentState.layout.order;
+  const options=order.map((id,i)=>'<button type="button" data-place="'+i+'" data-key="'+key+'"'+(id===key?' disabled':'')+'>'+(i+1)+'</button>').join('');
+  button.closest('[data-board]').insertAdjacentHTML('afterend','<section class="move-options"><small>Move to position</small><div>'+options+'</div></section>');
+  studentPanel().querySelector('.move-options').scrollIntoView({block:'nearest'});
 }
 function examPrep(record) {
   const days=Math.round((utc(record.date)-utc(today))/86400000);
-  const topics=record.grant?[]:records.filter(r=>r.type==='revision' && r.parent && r.parent===record.parent);
-  const confident=topics.filter(row=>dataFor(row).confidence==='High').length;
-  return [days>1?'In '+days+' days':'',topics.length?confident+'/'+topics.length+' topics at high confidence':''].filter(Boolean).join(' · ');
+  return days>1?'In '+days+' days':'';
 }
 function studyTime(value){
   return [value>=60?Math.floor(value/60)+'h':'',value%60 || !value?value%60+'m':''].filter(Boolean).join(' ');
-}
-function showAnalytics(term=filters.universitySemester || selectedSemester(null) || 'all'){
-  const state=studentOpen('analytics','Study analytics');
-  state.term=term;
-  const all=modules(),courses=all.filter(m=>term==='all' || m.parent===term);
-  const earned=(items,scale)=>creditResults(items,scale).reduce((sum,m)=>sum+m.credits,0);
-  const goal=dataFor(byId(workspaceAppearanceId)).creditsGoal;
-  const degree=earned(all,'btu');
-  const meter=(title,done,total,unit)=>'<div class="progress-summary"><div><strong>'+title+'</strong><span>'+done+' / '+total+' '+unit+'</span></div>'+
-    '<progress aria-label="'+title+'" max="'+Math.max(total,1)+'" value="'+Math.min(total,done)+'"></progress><small>'+Math.max(0,total-done)+' '+unit+' remaining</small></div>';
-  const terms=['btu','india'].map(scale=>{
-    const group=courses.filter(m=>(dataFor(m).scale || 'btu')===scale);
-    const total=creditResults(group,scale,false,true).reduce((sum,m)=>sum+m.credits,0);
-    if (!total) return '';
-    return meter(term==='all'?'All semesters':'Semester progress',earned(group,scale),total,scale==='btu'?'ECTS':'credits');
-  }).join('');
-  const blocks=records.filter(r=>r.type==='study');
-  const breakdown=courses.map(m=>{
-    const sessions=blocks.filter(r=>r.parent===m.id);
-    const planned=sessions.reduce((sum,r)=>sum+(dataFor(r).duration || 0),0);
-    const logged=sessions.filter(r=>r.date<=today && dataFor(r).actual>0);
-    const actual=logged.reduce((sum,r)=>sum+dataFor(r).actual,0);
-    const range=semesterPeriod(byId(m.parent)?.title);
-    const grade=moduleGradeResult(m);
-    const gap=range && range.start<=today && range.end>today && (grade.grade==null || grade.failed) && !logged.some(r=>r.date>=shift(today,-13));
-    return {m,planned,actual,gap};
-  });
-  const max=Math.max(1,...breakdown.map(row=>row.actual));
-  studentPanel().innerHTML=semesterPicker('analyticsSemester',term,'Semester','all')+
-    '<section class="progress-group">'+(terms || '<p class="hint">Add credits and results to your modules to see progress.</p>')+
-    (goal?meter('Degree · all semesters',degree,goal,'ECTS'):'')+
-    '<small>Retakes count once. Enter a passing grade to earn credits.</small>'+
-    '<details><summary>'+(goal?'Edit degree target':'Set a degree target')+'</summary><form id="goal-form">'+numberField('goal','Total degree ECTS',goal || '',1,1000,.5)+
-    '<button class="small" data-goal-save>Save target</button></form></details></section>'+
-    '<div class="section-head"><h3>Study by module</h3><strong>'+studyTime(breakdown.reduce((sum,r)=>sum+r.actual,0))+' logged</strong></div>'+
-    '<p class="hint">Enter minutes studied in your calendar blocks. Planned time includes upcoming blocks.</p>'+
-    breakdown.map(({m,planned,actual,gap})=>'<div class="course-time"><div><strong>'+escape(m.title)+'</strong><small>'+
-      (term==='all'?escape(byId(m.parent)?.title)+' · ':'')+studyTime(actual)+' logged · '+studyTime(planned)+' planned</small>'+
-      '<progress aria-label="Time relative to most studied module" max="'+max+'" value="'+actual+'"></progress>'+
-      (gap?'<small class="attention">No time logged in 14 days</small>':'')+'</div><button class="small" data-plan-course="'+m.id+'">+ Block</button></div>').join('');
-  workspaceOffline?.updateControls();
 }
 // Gregorian Easter Sunday, used for the moveable Brandenburg public holidays.
 function publicHoliday(date) {
@@ -8606,10 +8914,6 @@ function renumberWeekly(){
   $('#series-save').disabled=!count || !base;
 }
 document.addEventListener('change',e=>{
-  if (e.target.name==='analyticsSemester') showAnalytics(e.target.value);
-  if (e.target.closest('.layout-item')){
-    studentState.layout.hidden=Array.from(studentPanel().querySelectorAll('input:not(:checked)'),el=>el.value);
-  }
   if (e.target.closest('#weekly-form') && e.target.name==='dates') {
     studentState.choices.set(e.target.value,e.target.checked);
     renumberWeekly();
@@ -8626,7 +8930,8 @@ document.addEventListener('submit',async e=>{
   try {
     if (e.target.id==='goal-form') {
       await saveAppearance(currentTheme(),{creditsGoal:Number(e.target.elements.goal.value) || null});
-      if (state===studentState && studentDialog().open) showAnalytics(state.term);
+      if (state===studentState && studentDialog().open) studentDialog().close();
+      if (view==='Analytics') render();
       showSaveToast('Target updated.');
     } else {
       const term=state.course.parent,rows=state.series;
@@ -8645,17 +8950,21 @@ document.addEventListener('click',async e=>{
   if (!button || button.disabled) return;
   const d=button.dataset;
   if ('textStyle' in d) button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded')!=='true'));
-  if ('analytics' in d) return showAnalytics();
-  if (d.planCourse) {studentDialog().close();edit({type:'study',parent:d.planCourse,date:today});return;}
+  if ('degreeTarget' in d) return editDegreeGoal();
+  if (d.planCourse) {edit({type:'study',parent:d.planCourse,date:today});return;}
   if (d.weekly) return weeklyAssignments(d.weekly);
   if ('layoutToday' in d) return customizeToday();
   if ('resetLayout' in d) {studentState.layout=dashboardChoice(true);return drawLayout();}
-  if (d.moveBoard) {
-    const {order}=studentState.layout,index=order.indexOf(d.moveBoard),next=index+Number(d.step);
-    [order[index],order[next]]=[order[next],order[index]];
-    drawLayout();
-    const same=$('[data-move-board="'+d.moveBoard+'"][data-step="'+d.step+'"]');
-    (same.disabled?same.closest('.layout-item').querySelector('input'):same).focus();
+  if (d.grip) return boardDestination(button);
+  if ('place' in d) return movePanel(d.key,Number(d.place));
+  if (d.boardToggle) {
+    const {hidden,order}=studentState.layout,key=d.boardToggle;
+    if(hidden.includes(key)) hidden.splice(hidden.indexOf(key),1);
+    else if (hidden.length===order.length-1) return studentProblem('Keep at least one board visible.');
+    else hidden.push(key);
+    $('#student-error').textContent='';
+    button.setAttribute('aria-checked',String(!hidden.includes(key)));
+    studentPanel().querySelector('.board-key strong').textContent=(order.length-hidden.length)+' visible';
   }
   if ('saveLayout' in d) {
     const state=studentState;
@@ -8666,6 +8975,180 @@ document.addEventListener('click',async e=>{
       if (state===studentState) studentDialog().close();
       render();showSaveToast('Layout saved.');
     } catch(error){studentProblem(error);button.disabled=false;}
+  }
+});
+
+function updateGradingControls() {
+  const format=$('#fields [name=format]')?.value;
+  const simple=passOnly(format);
+  const graded=$('#graded-module'),status=$('#module-outcome');
+  if (!graded || !status) return;
+  graded.hidden=simple;
+  status.hidden=!simple;
+  for (const control of graded.querySelectorAll('input,select')) control.disabled=simple;
+  status.querySelector('select').disabled=!simple;
+  if (!simple) {
+    const india=$('#fields [name=gradeScale]').value==='india';
+    $('#module-btu-grade select').disabled=india;
+    $('#module-india-grade input').disabled=!india;
+  }
+}
+function styleDeskEditor(record){
+  const root=$('#fields');
+  const icons={semester:'University',module:'University',assessment:'Calendar',class:'Timetable',note:'Notes',diary:'Diary',profile:'account',study:'clock',gradeComponent:'University'};
+  $('#form-symbol').innerHTML=deskIcon(icons[record.type] || shareIcon(record.type));
+  editor.dataset.kind=record.type;
+  // Retain original controls, validation and event listeners when grouping related fields.
+  const group=(names,legend='')=>{
+    const rows=names.map(name=>Array.from(root.children).find(child=>child.querySelector('[name="'+name+'"]'))).filter(Boolean);
+    if (!rows.length) return;
+    const block=document.createElement(legend?'fieldset':'div');
+    block.className='form-pair';
+    if (legend) block.innerHTML='<legend>'+legend+'</legend>';
+    rows[0].before(block);
+    for(const row of new Set(rows)) block.append(row);
+  };
+  if(record.type==='module' && $('#graded-module')){
+    group(['moduleCode','credits']);
+    group(['weekday','time'],'Weekly assignments');
+    updateGradingControls();
+  }
+  if(record.type==='class'){
+    group(['format','weekday']);
+    group(['time','end_time'],'Berlin time');
+  }
+  if(['study','assignment','assessment','task'].includes(record.type)) group(['date','time']);
+  if(record.type==='study') group(['duration','actual']);
+  if(record.type==='profile') group(['first','last']);
+  if(record.type==='revision') group(['date','confidence']);
+  if(record.type==='projectTask') group(['date','format']);
+}
+
+// Derive all insights from the member's own workspace, including offline snapshots.
+function editDegreeGoal(){
+  studentOpen('degree','Degree target');
+  studentPanel().innerHTML='<form id="goal-form">'+numberField('goal','Total degree ECTS',dataFor(byId(workspaceAppearanceId)).creditsGoal || '',1,1000,.5)+
+    '<button class="primary" data-goal-save>Save target</button></form><small>All semesters · Clear the value to remove your target.</small>';
+}
+const insightPercent=(value,total)=>total?Math.min(100,Math.round(100*value/total)):0;
+function completedCourse(course) {
+  const result=moduleGradeResult(course);
+  return result.passed || (!result.failed && result.grade!=null);
+}
+function creditSum(courses,scale,planned=false){
+  return creditResults(courses,scale,false,planned).reduce((sum,m)=>sum+m.credits,0);
+}
+function insightRing(value,total,unit,caption,tone=''){
+  const percent=insightPercent(value,total);
+  return '<div class="credit-visual '+tone+'"><div class="insight-ring" style="--pct:'+percent+'%" aria-hidden="true"><b>'+(total?percent+'%':'—')+'</b></div>'+
+    '<div><small>'+caption+'</small><strong>'+value+(total?' / '+total:'')+' '+unit+'</strong>'+
+    '<small>'+(total?Math.max(0,total-value)+' left':'No target')+'</small></div></div>';
+}
+function insightMetric(icon,caption,main,detail,style=''){
+  return '<div class="insight-metric '+style+'"><span>'+deskIcon(icon)+caption+'</span><strong>'+escape(main)+'</strong><small>'+escape(detail)+'</small></div>';
+}
+function comingWeek(items){
+  const days=Array.from({length:7},(_,i)=>{
+    const date=shift(today,i),onDay=items.filter(r=>r.date===date);
+    const exams=onDay.filter(r=>r.type==='assessment').length;
+    return {date,exams,due:onDay.length-exams,total:onDay.length};
+  });
+  const peak=Math.max(1,...days.map(d=>d.total));
+  const bars=days.map(({date,exams,due,total},i)=>{
+    const hint=dayLabel(date)+' · '+due+' assignments · '+exams+' assessments';
+    return '<button class="day-load" data-open-date="'+date+'" title="'+escape(hint)+'" aria-label="'+escape(hint)+'">'+
+      '<span class="load-track"><b>'+total+'</b><i style="height:'+insightPercent(exams,peak)*.76+'%"></i><i style="height:'+insightPercent(due,peak)*.76+'%"></i></span>'+
+      '<small>'+(i?utc(date).toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'}):'Today')+'</small><strong>'+Number(date.slice(8))+'</strong></button>';
+  }).join('');
+  return '<section class="panel load-card"><div class="section-head"><h2>Next 7 days</h2><button class="desk-link" data-view="Calendar">Calendar</button></div>'+
+    '<div class="insight-legend"><span>Open assignments</span><span>Assessments</span></div><div class="week-chart">'+bars+'</div></section>';
+}
+function nextActions(owned,term){
+  const list=owned.filter(r=>(r.type==='assignment' && liveDeadlineStatus(r)!=='Done') ||
+    (r.type==='assessment' && (r.date>=today || pastAssessmentState(r)==='grade-needed')))
+    .sort((a,b)=>a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99'));
+  const line=r=>{
+    const past=r.date<today,grade=past && r.type==='assessment';
+    const due=grade?'Add grade':past?'Overdue':r.date===today?'Today':r.date===shift(today,1)?'Tomorrow':shortDay(r.date);
+    const action=grade?'data-add-grade="'+r.id+'"':'data-jump-module="'+r.parent+'" data-module-item="'+r.id+'"';
+    return '<button class="insight-action" '+action+'><span class="card-icon">'+deskIcon(r.type==='assignment'?'Deadlines':'University')+'</span>'+
+      '<span><strong>'+escape(r.title)+'</strong><small>'+escape(byId(r.parent)?.title)+'</small></span><em class="'+(past?'late':'')+'">'+due+'</em></button>';
+  };
+  return '<section class="panel"><div class="section-head"><h2>Needs attention</h2><button class="desk-link" data-insight-deadlines="'+escape(term)+'">Deadlines</button></div>'+
+    (list.length?list.slice(0,4).map(line).join(''):'<p class="empty">No outstanding deadlines</p>')+'</section>';
+}
+function timeBreakdown(courses,blocks,all){
+  const rows=courses.map(m=>{
+    const sessions=blocks.filter(r=>r.parent===m.id);
+    const logged=sessions.filter(r=>r.date<=today && dataFor(r).actual!=null);
+    const actual=logged.reduce((sum,r)=>sum+dataFor(r).actual,0);
+    const planned=sessions.reduce((sum,r)=>sum+(dataFor(r).duration || 0),0);
+    const period=semesterPeriod(byId(m.parent)?.title);
+    const active=period && period.start<=today && today<period.end && !completedCourse(m);
+    const stale=active && sessions.some(r=>r.date<=shift(today,-14)) && !logged.some(r=>r.date>=shift(today,-13) && dataFor(r).actual>0);
+    return {m,logged,actual,planned,stale};
+  }).sort((a,b)=>b.actual-a.actual || b.planned-a.planned);
+  const max=Math.max(1,...rows.flatMap(r=>[r.planned,r.actual]));
+  return '<section class="panel time-board"><div class="section-head"><h2>Study time by module</h2><div class="insight-legend"><span>Logged</span><span>Planned</span></div></div>'+
+    rows.map(({m,logged,actual,planned,stale})=>'<div class="time-line"><button class="desk-link" data-module-details="'+m.id+'">'+escape(m.title)+
+      (all?'<small>'+escape(byId(m.parent)?.title)+'</small>':'')+'</button>'+
+      '<div class="paired-bars"><span style="width:'+insightPercent(actual,max)+'%"></span><span style="width:'+insightPercent(planned,max)+'%"></span></div>'+
+      '<div class="time-totals"><strong>'+(logged.length?studyTime(actual):'No log')+'</strong><small>'+(planned?studyTime(planned)+' planned':'No blocks')+'</small>'+
+      (stale?'<small class="attention">No log in 14 days</small>':'')+'</div>'+
+      '<button class="small" data-plan-course="'+m.id+'" aria-label="Plan study block for '+escape(m.title)+'">+ Block</button></div>').join('')+'</section>';
+}
+function semesterComparison(terms,courses){
+  if (terms.length<2) return '';
+  const row=({term,label})=>{
+    const group=courses.filter(m=>m.parent===term.id);
+    const grades=gradeMetrics(group).map(([name,value])=>value==='—'?'':name.replace('Semester ','')+' '+value).filter(Boolean);
+    return '<button class="compare-term" data-choose-term="'+term.id+'"><strong>'+escape(label)+'</strong><span>'+
+      group.filter(completedCourse).length+' / '+group.length+' modules</span><small>'+escape(grades.join(' · ') || 'No GPA')+'</small>'+deskIcon('chevron')+'</button>';
+  };
+  return '<section class="panel semester-compare"><h2>Semester comparison</h2>'+terms.map(row).join('')+'</section>';
+}
+function analyticsView(){
+  const terms=semesterChoices();
+  if (!terms.length) return '<section class="panel empty"><h2>Study analytics</h2><p>Add your semester and modules to see progress.</p><button class="small" data-view="University">Open University</button></section>';
+  const all=filters.universitySemester==='all';
+  const term=all?'all':terms.find(t=>t.term.id===filters.universitySemester)?.term.id || selectedSemester(null);
+  const courses=modules().filter(m=>all || m.parent===term);
+  const ids=new Set(courses.map(m=>m.id));
+  const owned=records.filter(r=>ids.has(r.parent));
+  const assignments=owned.filter(r=>r.type==='assignment');
+  const done=assignments.filter(r=>liveDeadlineStatus(r)==='Done').length;
+  const late=assignments.filter(r=>liveDeadlineStatus(r)==='Overdue').length;
+  const blocks=owned.filter(r=>r.type==='study');
+  const logged=blocks.filter(r=>r.date<=today && dataFor(r).actual!=null);
+  const minutes=logged.reduce((sum,r)=>sum+dataFor(r).actual,0);
+  const grade=gradeMetrics(courses,all);
+  const goal=dataFor(byId(workspaceAppearanceId)).creditsGoal;
+  const header='<div class="insight-heading"><div><button class="desk-link" data-view="University">'+deskIcon('University')+' University</button><h1>Study analytics</h1></div>'+
+    semesterPicker('universitySemester',term,'Semester','all')+'</div>';
+  if (!courses.length) return header+'<section class="panel empty"><p>No modules in this semester</p><button class="small" data-view="University">Open University</button></section>';
+  const metrics=grade.map(([caption,value])=>insightMetric('University',caption,value,value==='—'?'No graded credits':'Weighted by credits')).join('')+
+    insightMetric('check','Modules passed',courses.filter(completedCourse).length+' / '+courses.length,courses.filter(m=>passOnly(m.format)).length+' pass / fail','sea')+
+    insightMetric('Deadlines','Assignments',done+' / '+assignments.length,late?late+' overdue':(assignments.length-done)+' remaining','sun')+
+    insightMetric('clock','Study time',logged.length?studyTime(minutes):'—',logged.length+' of '+blocks.length+' blocks logged','iris');
+  const rings=['btu','india'].map(scale=>!courses.some(m=>(dataFor(m).scale || 'btu')===scale)?'':
+    insightRing(creditSum(courses,scale),creditSum(courses,scale,true),scale==='btu'?'ECTS':'credits',all?'All semesters':'This semester')).join('');
+  const degree=modules().some(m=>dataFor(m).scale!=='india')?'<div class="degree-block">'+
+    insightRing(creditSum(modules(),'btu'),goal,'ECTS','Degree · All semesters','sea')+
+    '<button class="desk-link" data-degree-target>'+deskIcon('pencil')+(goal?'Edit target':'Set target')+'</button></div>':'';
+  return header+'<div class="insights"><div class="insight-metrics">'+metrics+'</div><div class="insight-grid"><section class="panel credits-card"><h2>Credits earned</h2>'+
+    rings+degree+'</section>'+comingWeek([...assignments.filter(r=>liveDeadlineStatus(r)!=='Done'),...owned.filter(r=>r.type==='assessment')])+
+    nextActions(owned,term)+'</div>'+timeBreakdown(courses,blocks,all)+(all?semesterComparison(terms,courses):'')+'</div>';
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button');
+  if(!button || button.disabled) return;
+  if(button.dataset.chooseTerm){
+    filters.universitySemester=button.dataset.chooseTerm;render();window.scrollTo(0,0);
+  }
+  if(button.dataset.insightDeadlines){
+    filters.deadlineSemester=button.dataset.insightDeadlines==='all'?'':button.dataset.insightDeadlines;
+    for(const key of Object.keys(deadlineOptions)) delete deadlineOptions[key];
+    deadlineLayout='table';navigateWorkspace('Deadlines');
   }
 });
 const demoWorkspace='semester-desk-sample';
@@ -8699,7 +9182,7 @@ function sampleWorkspace(date) {
     record(11,'semester',previousName),
     record(12,'module','Database Systems',{parent:term,format:'MCA',weekday:'4',time:'18:00',body:moduleBody(6,'CS204')}),
     record(13,'module','Computer Networks',{parent:term,format:'MAP',body:moduleBody(6,'CS216')}),
-    record(14,'module','Interaction Design',{parent:term,format:'Other',body:moduleBody(5,'UX201',2)}),
+    record(14,'module','Interaction Design',{parent:term,format:'Seminar',body:body({credits:5,code:'UX201',scale:'btu',grade:null,include:false,outcome:'pass'})}),
     record(15,'module','Programming Foundations',{parent:demoId(11),format:'MAP',body:moduleBody(6,'CS101',1.7)}),
     record(20,'class','Database Systems',{parent:database,weekday:weekday(0),time:morning,end_time:morning==='09:30'?'11:00':'14:00',format:'Lecture',location:'Room C.12'}),
     record(21,'class','Computer Networks',{parent:networks,weekday:weekday(1),time:'10:00',end_time:'11:30',format:'Lab',location:'Lab 2'}),
@@ -9092,10 +9575,10 @@ function updateDemoRoute(method,path,query,input) {
 }
 
 requestWorkspace=async (path,options)=>{
-  const url=new URL(path || '/',location.origin);
+  const url=new URL(path || '/','https://demo.invalid');
   const method=options.method || 'GET';
   try {
-    const result=url.pathname==='/feedback'?demoFeedback(Number(url.searchParams.get('id')),method,options.body?JSON.parse(options.body):null,Number(url.searchParams.get('before'))||Infinity):method==='GET'?readDemoRoute(url.pathname,url.searchParams.get('id')):
+    const result=url.pathname==='/feedback'?demoFeedback(Number(url.searchParams.get('id')),method,options.body?JSON.parse(options.body):null,Number(url.searchParams.get('before'))||Infinity,url.searchParams.get('filter')):method==='GET'?readDemoRoute(url.pathname,url.searchParams.get('id')):
       updateDemoRoute(method,url.pathname,url.searchParams,options.body?JSON.parse(options.body):null);
     if (!result) return Response.json({error:'This action needs a connected workspace.'},{status:404});
     if (method!=='GET') saveDemoWorkspace();
@@ -9119,7 +9602,7 @@ $('#reset-demo').addEventListener('click',()=>{
   location.reload();
 });
 
-function demoFeedback(id=0,method='GET',input,before=Infinity) {
+function demoFeedback(id=0,method='GET',input,before=Infinity,filter='all') {
   const posted=Math.floor(Date.now()/1000);
   const posts=demoData.feedback??=[{id:1,author:'Member 13EAB4',posted:posted-3600,message:'Could we see a weekly summary of completed study blocks?',parent:null},
     {id:2,author:'Member E155A3',posted:posted-1200,parent:1,message:'A breakdown by module would help me too.'}];
@@ -9127,7 +9610,8 @@ function demoFeedback(id=0,method='GET',input,before=Infinity) {
   if (method==='DELETE') demoData.feedback=posts.filter(row=>row.id!==id && row.parent!==id);
   if (method==='PUT') topic.closed=input.closed;
   if (method==='POST') posts.unshift({id:Date.now(),author:'Site admin',mine:true,message:input.message,parent:id || null,posted});
-  const rows=posts.filter(r=>r.parent===(id || null) && r.id<before).map(row=>({...row,replies:posts.filter(r=>r.parent===row.id).length}));
+  const rows=posts.filter(r=>r.parent===(id || null) && r.id<before &&
+    (id || (filter==='mine'?r.mine:filter==='open'?!r.closed:filter==='resolved'?r.closed:true))).map(row=>({...row,replies:posts.filter(r=>r.parent===row.id).length}));
   return {admin:true,topic,posts:rows.slice(0,20),more:rows.length>20};
 }
 

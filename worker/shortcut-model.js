@@ -18,7 +18,7 @@ const shortcutCatalog=[
     ['Today','Today','G T'],['tasks','All personal tasks','G A'],
     ['Calendar','Calendar','G C'],['Timetable','Timetable','G W'],
     ['Deadlines','Deadlines','G D'],['Habits','Habits','G H'],
-    ['Revision','Revision','G R'],['University','University','G U'],
+    ['Revision','Revision','G R'],['University','University','G U'],['Analytics','Study analytics',''],
     ['Projects','Projects','G P'],['Notes','Notes','G N'],
     ['Tables','Tables','G B'],['Diary','Private diary','G J'],['Sharing','Sharing','G S']
   ]],

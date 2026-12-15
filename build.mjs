@@ -27,7 +27,8 @@ const workspaceStyles=await readFile('worker/collaboration.css','utf8');
 const [student,studentUI,studentStyles]=await Promise.all(['worker/student.mjs','worker/student.js','worker/student.css'].map(file=>readFile(file,'utf8')));
 const [shortcutModel,shortcuts,shortcutStyles]=await Promise.all(['worker/shortcut-model.js','worker/shortcuts.js','worker/shortcuts.css'].map(path=>readFile(path,'utf8')));
 const [features,featureStyles,boardAPI]=await Promise.all(['worker/features.js','worker/features.css','worker/feedback.mjs'].map(file=>readFile(file,'utf8')));
-const page = html.replace('</style>',fontStyles+polish+design+auroraStyles+workspaceStyles+studentStyles+shortcutStyles+featureStyles+'</style>')+[rich,planner,shareConfig,sharing,reminders,calendarExport,diaryProtection,workspaceTools,habits,extras,icons,semester,resource,navigation,collaboration,discovery,studentUI,client,tablesUI,tablesTools,listOrder,listUI,inbox,shortcutModel,shortcuts,features].join('\n')+'</script></body></html>';
+const [analytics,analyticsStyles]=await Promise.all(['worker/analytics.js','worker/analytics.css'].map(file=>readFile(file,'utf8')));
+const page = html.replace('</style>',fontStyles+polish+design+auroraStyles+workspaceStyles+studentStyles+shortcutStyles+featureStyles+analyticsStyles+'</style>')+[rich,planner,shareConfig,sharing,reminders,calendarExport,diaryProtection,workspaceTools,habits,extras,icons,semester,resource,navigation,collaboration,discovery,studentUI,client,tablesUI,tablesTools,listOrder,listUI,inbox,shortcutModel,shortcuts,features,analytics].join('\n')+'</script></body></html>';
 if (process.argv.includes('--demo')) {
   const [sample,adapter,styles,icon]=await Promise.all(
     ['demo/sample.js','demo/workspace.js','demo/styles.css','portable/favicon.svg'].map(path=>readFile(path,'utf8')));

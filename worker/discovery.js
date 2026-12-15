@@ -92,10 +92,23 @@ function searchIndex() {
   });
 }
 let searchEntries=[];
+const recentKey=row=>row.type+'/'+row.id;
+function recentMatches(){
+  const stored=readTableDisplay('recent-search');
+  const current=new Map(searchEntries.filter(({row})=>row.type!=='action').map(item=>[recentKey(item.row),item]));
+  return Array.isArray(stored)?stored.map(key=>current.get(key)).filter(Boolean).slice(0,8):[];
+}
+document.querySelector('#clear-searches').addEventListener('click',()=>{
+  writeTableDisplay('recent-search',null);
+  filterWorkspaceSearch();
+  $('#workspace-query').focus();
+});
 function filterWorkspaceSearch(){
   const query=$('#workspace-query').value.trim().toLowerCase();
   const phrase=query.replace(/^>/,'').trim(),tokens=phrase.split(/\s+/);
-  const items=searchEntries.filter((item,index)=>{
+  const recent=query?[]:recentMatches();
+  $('#search-group').hidden=!recent.length;
+  const items=recent.length?recent:searchEntries.filter((item,index)=>{
     const action=item.row.type==='action';
     if (!query) return !action || index<4;
     return (!query.startsWith('>') || action) && tokens.every(word=>item.index.includes(word));
@@ -107,7 +120,7 @@ function filterWorkspaceSearch(){
     '<button type="button" class="workspace-result" id="match-'+index+'" data-workspace-result="'+index+'" role="option" aria-selected="false">'+
     '<span class="card-icon">'+deskIcon(row.type==='action'?'keyboard':shareIcon(row.type))+'</span><span><strong>'+escape(row.title)+'</strong><small>'+
     escape(description)+'</small></span>'+deskIcon('chevron')+'</button>').join('') || '<p class="empty">No results. Try a shorter search.</p>';
-  $('#search-summary').textContent=items.length>60?'Showing the first 60 matches. Type more to narrow the results.':'Private diary entries stay out of search.';
+  $('#search-summary').textContent=recent.length?'On this device · Type > for actions':items.length>60?'Showing the first 60 matches. Type more to narrow the results.':'Private diary entries stay out of search.';
   highlightMatch(0);
 }
 function highlightMatch(index){
@@ -126,7 +139,8 @@ function openWorkspaceSearch(){
   const actions=deskKeys.actions();
   if (!workspaceOffline?.limited) actions.unshift({title:'Feedback & ideas',description:'Community board',run:()=>showIdeas().catch(studentProblem)},
     {title:'Customize Today',description:'Layout · reorder and hide boards',run:customizeToday});
-  if (semesters().length) actions.unshift({title:'Study analytics',description:'University · semester progress and study time',run:()=>showAnalytics()});
+  const analytics=actions.find(a=>a.title==='Go to Study analytics');
+  if (analytics) analytics.description='University · semester progress and study time';
   searchEntries=[...actions.map(({title,description,run})=>({row:{type:'action',title,run},description,index:(title+' '+description).toLowerCase()})),...searchIndex()];
   $('#workspace-query').value='';
   $('#workspace-search').showModal();
@@ -138,6 +152,9 @@ function chooseMatch(index) {
   if (!item) return;
   $('#workspace-search').close();
   if (item.type==='action') return item.run();
+  // Store only opaque item references in this account's browser scope. Re-resolve permissions on every search.
+  const key=recentKey(item);
+  writeTableDisplay('recent-search',[key,...recentMatches().map(({row})=>recentKey(row)).filter(id=>id!==key)].slice(0,8));
   if (item.grant) {
     if (['note','project','table','semester','module'].includes(item.type)) openReceived(item);
     else if (item.permission==='editor') openSharedEditor(item.share_id,item.source);

@@ -57,3 +57,7 @@ Object.assign(deskIcons,{
   bullets:[null,null,[['path',{d:'M4 6h1m-1 6h1m-1 6h1M9 6h11M9 12h11M9 18h11'}]]],
   numbered:[null,null,[['path',{d:'M4 6h1v4M4 10h2m-2 4h2v2H4v2h2m4-11h10m-10 9h10'}]]]
 });
+Object.assign(deskIcons,{
+  Analytics:[null,null,[['path',{d:'M3 3v18h18M8 16v-5m5 5V5m5 11V8'}]]],
+  refresh:[null,null,[['path',{d:'M20 5v5h-5M4 19v-5h5M5 8a8 8 0 0 1 14-1l1 3M4 14l1 3a8 8 0 0 0 14-1'}]]]
+});

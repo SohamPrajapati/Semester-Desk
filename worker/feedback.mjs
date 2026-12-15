@@ -7,8 +7,11 @@ async function feedbackAPI(request,url,db,owner,admin) {
   if (request.method==='GET') {
     const topic=id?await db.prepare('SELECT '+fields+' FROM feedback_posts WHERE id=? AND parent IS NULL').bind(owner,id).first():null;
     if (id && !topic) return fail('This idea is no longer available.',404);
-    const {results}=await db.prepare('SELECT '+fields+', (SELECT count(*) FROM feedback_posts r WHERE r.parent=p.id) AS replies FROM feedback_posts p WHERE parent IS ? AND id<? ORDER BY id DESC LIMIT 21')
-      .bind(owner,id || null,before).all();
+    const filters={open:' AND p.closed=0',resolved:' AND p.closed=1',mine:' AND p.owner=?'};
+    const filter=id?'':url.searchParams.get('filter');
+    const clause=Object.hasOwn(filters,filter)?filters[filter]:'';
+    const {results}=await db.prepare('SELECT '+fields+', (SELECT count(*) FROM feedback_posts r WHERE r.parent=p.id) AS replies FROM feedback_posts p WHERE parent IS ? AND id<?'+clause+' ORDER BY id DESC LIMIT 21')
+      .bind(owner,id || null,before,...(filter==='mine'?[owner]:[])).all();
     return json({admin,topic,posts:results.slice(0,20),more:results.length>20});
   }
   if (request.headers.get('Origin')!==url.origin) return fail('Open Semester Desk directly.',403);

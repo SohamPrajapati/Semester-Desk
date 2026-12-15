@@ -4,6 +4,7 @@
   <p>A private, self-hostable planner for university and everyday life.</p>
   <p>
     <a href="https://semester-desk-demo.sdesk.workers.dev/" target="_blank" rel="noopener noreferrer"><strong>Try the interactive demo</strong></a>
+    · <a href="https://github.com/SohamPrajapati/Semester-Desk/releases">Demo releases</a>
     · <a href="#feature-highlights">Features</a>
     · <a href="#self-host-semester-desk">Self-host</a>
     · <a href="#ideas-and-feedback">Share feedback</a>
@@ -16,10 +17,10 @@
 
 | Try this | Where to find it |
 | --- | --- |
-| **Plan around exams** | **Today → Exams & tests** shows upcoming dates and how many revision topics you’ve marked High confidence. Select **Layout** to hide or reorder Today boards. |
-| **Track your degree** | **University → Study analytics** shows earned and remaining semester credits, a degree target across semesters and study time by module. Enter minutes studied on a Calendar block to compare with your plan. |
+| **Plan around exams** | **Today → Exams & tests** shows upcoming dates and counts down to each exam. In **Layout**, drag boards or tap a handle to choose a position. Switch boards on or off. |
+| **Track your degree** | **Analytics** compares semesters, tracks a degree credit target, and shows the next seven days of work. Log minutes on a Calendar study block to compare actual and planned time. |
 | **Create a semester of assignments** | Open a module and choose **Schedule weekly assignments**. Review dates, skip breaks and create the selected deadlines together. Brandenburg public holidays start unchecked. |
-| **Get straight to writing** | **Library → Notes** opens the editor with compact formatting controls. Use **Aa** for text styles, expand **Links** to organize a note and open **History** to restore an earlier version. |
+| **Get straight to writing** | **Library → Notes** opens the editor with compact formatting controls. Use **Aa** for text styles, choose a module or project under the title and open **History** to restore an earlier version. |
 | **Make it yours** | **Account & settings → Appearance** offers light and dark palettes, including the illustrated Solstice theme. Pick an accent and preview it across the app. |
 | **Run a command** | Press **Ctrl / ⌘ + K** and type **>** for actions. Try **> new note** or **> study analytics**. |
 | **Discuss improvements** | **Account & settings → Feedback & ideas** lets signed-in members post suggestions and reply under nicknames. Admins can moderate and resolve threads. |
@@ -28,15 +29,19 @@
 
 Browse a fictional student’s timetable, coursework, projects, and notes. Try checking off a habit, updating a project phase, or editing the Study Resources table. Changes stay in your browser. Select **Reset demo** to restore the sample workspace.
 
+[Browse demo releases](https://github.com/SohamPrajapati/Semester-Desk/releases) to try past versions side by side or download a standalone HTML copy. Each hosted version keeps its sample edits separate.
+
+[![Study analytics with semester credits, upcoming assessments, deadlines and logged study time](docs/analytics.png)](https://semester-desk-demo.sdesk.workers.dev/#desk=Analytics)
+
 ## Workspace guide
 
 | Workspace | What it helps you do |
 | --- | --- |
 | **Today and Plan** | See what’s due, find your next class, schedule study blocks, and track habits. Use **Calendar tools → Check schedule** to find overlaps and busy days in the next four weeks. |
-| **University** | Organize modules by semester, plan assignments and assessments, and track grades privately. Preview a CSV or iCalendar import into existing modules, or try a target score in a module’s grade simulator. |
+| **University** | Organize modules by semester, plan assignments and assessments, and track grades privately. Select **Laboratory** or **Seminar** as the module type for pass/fail results. A pass earns credits. Both outcomes stay out of GPA. Lab sessions inside graded modules leave grading unchanged. Preview a CSV or iCalendar import into existing modules, or try a target score in a module’s grade simulator. |
 | **Projects** | Group tasks into phases, switch between board, table, and timeline views, and open linked notes and research tables from the project. |
 | **Library** | Write notes, preview and restore up to 30 previous versions, keep a private diary, and organize resources in linked tables. |
-| **Search** | Use the magnifier or Ctrl / ⌘ + K to find coursework, projects, tasks, tables and notes. Search includes shared titles and sender names. Your diary stays private. |
+| **Search** | Use the magnifier or Ctrl / ⌘ + K to find coursework, projects, tasks, tables and notes. Recent items appear newest first on this device. Search includes shared titles and sender names. Your diary stays private. |
 | **Sharing** | See shared items alongside your own, pin shared notes, and review recent edits in Activity. Use Comments for a conversation between an owner and one recipient, including view-only recipients. Share semester, module, and project bundles with invited friends. Choose what to copy and how to handle matching items. The site admin gets an inbox alert when an invited account first signs in. |
 | **Account & settings** | Install the app on supported devices or restore deleted work from the 30-day recycle bin. Diary entries and profile data bypass the bin. |
 | **Offline and backup** | Read saved sections offline, edit supported items, and export a workspace backup. |
@@ -93,6 +98,9 @@ Authenticate GitHub CLI and Wrangler, then run `npm run release -- "Describe the
 
 - Add `--source-only` before the commit message to publish to GitHub without deploying.
 - Set `"deployDemo": true` in your local release settings to refresh the separate demo Worker on each full release. Releases also regenerate `docs` for repositories using GitHub Pages.
+
+- To publish versioned demos, set `"publishDemoReleases": true` with `"deployDemo": true` and an HTTPS `demoOrigin`. The first run backfills releases for commits that changed `docs/index.html` on the main branch. Later releases append new builds after both deployments succeed. Each tag points to the original source commit and includes its offline HTML. Keep the published history intact to preserve release URLs.
+- Optional `releaseNotes` entries in the same file can provide a `title` and `description` keyed by tag (for example `demo-001`). By default the commit subject is used.
 
 ### Admin tools
 

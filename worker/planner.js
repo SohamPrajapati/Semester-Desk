@@ -268,10 +268,6 @@ const noteModuleSelect=(name,value,blank)=>noteLinkSelect(name,'Module',value,mo
   module=>byId(module.parent)?.title || 'Modules');
 const noteProjectSelect=(name,value,blank)=>noteLinkSelect(name,'Project',value,projects(),blank,
   project=>project.parent?'Module projects':'Personal projects');
-function noteLinkSummary(parent,project) {
-  const links=[byId(parent)?.title,byId(project)?.title].filter(Boolean).join(' / ');
-  return deskIcon('sharing')+'<span>'+escape(links?'Links · '+links:'Link a module or project')+'</span>';
-}
 function documentEditor(record,diary=false,shared=false) {
   if (record?.grant && !shared) return sharedNoteReader(record);
   if (!record) return '<p class="empty">'+(diary?'Write your first diary entry.':'Select or add a note.')+'</p>';
@@ -286,8 +282,8 @@ function documentEditor(record,diary=false,shared=false) {
       '<div class="note-head-actions">'+(!shared && !diary?'<button type="button" class="small note-share" data-share-record="'+id+'" aria-label="Share note" title="Share note">'+deskIcon('sharing')+'<span>Share</span></button>':'')+
       '<button type="submit" class="primary note-save"'+(!draft || documentWrites.has(id) || error?.conflict?' disabled':'')+'>Save<span class="screen-reader"> '+kind+'</span></button></div></div>'+
     (shared?sharedSignature(record,true)+'<input type="hidden" name="parent"><input type="hidden" name="project_id">':diary?'<label class="diary-date">Entry date<input name="date" type="date" required value="'+escape(fields.date)+'"></label>':
-      '<details class="note-organize"><summary>'+noteLinkSummary(fields.parent,fields.project_id)+'</summary><div class="note-links" role="group" aria-label="Note organization">'+
-      noteModuleSelect('parent',fields.parent,'No module')+noteProjectSelect('project_id',fields.project_id,'No project')+'</div></details>')+
+      '<div class="note-links" role="group" aria-label="Note organization">'+
+      noteModuleSelect('parent',fields.parent,'+ Module')+noteProjectSelect('project_id',fields.project_id,'+ Project')+'</div>')+
     editorMarkup(fields.body,diary?'diary-body':'note-body')+
     '<div class="note-footer"><span role="status" data-document-status></span>'+
       '<div class="note-footer-actions"><button type="button" class="desk-link" data-document-reload="'+id+'"'+
@@ -470,8 +466,6 @@ function documentInput(event) {
 document.addEventListener('input',documentInput);
 document.addEventListener('compositionend',documentInput);
 document.addEventListener('change',event=>{
-  const linked=event.target.closest('.note-organize');
-  if (linked) linked.querySelector('summary').innerHTML=noteLinkSummary(linked.querySelector('[name=parent]').value,linked.querySelector('[name=project_id]').value);
   if (event.target.matches('select,input[type=date],input[type=checkbox]')) documentInput(event);
 });
 document.addEventListener('visibilitychange',()=>{

@@ -92,10 +92,11 @@ function validatedPlannerBody(type,raw) {
       return null;
     }
     if (type==='module') {
-      const {credits,scale,grade,include,failed,code}=data;
+      const {credits,scale,grade,include,failed,code,outcome}=data;
+      if (outcome!==undefined && !['pending','pass','fail'].includes(outcome)) return null;
       if ((credits!==null && (!between(credits,0,180)||!Number.isInteger(credits*2))) || !validGrade(scale,grade) || typeof include!=='boolean' || (failed!==undefined && typeof failed!=='boolean')) return null;
       if (code!==undefined && (typeof code!=='string' || (code && !/^[\p{L}\p{N}][\p{L}\p{N} ._/-]{0,39}$/u.test(code)))) return null;
-      return {credits,scale,grade,include,...(failed?{failed:true}:{}),...(code?{code}:{})};
+      return {credits,scale,grade,include,...(outcome?{outcome}:{}),...(failed?{failed:true}:{}),...(code?{code}:{})};
     }
     if (type==='project') {
       if (!Array.isArray(data.phases) || data.phases.length>30) return null;
@@ -147,10 +148,12 @@ async function putRecord(db,owner,data,grant=null) {
   const moduleLink = ['project','note','study','revision'].includes(type) && data.parent;
   const parentType = types[type] || (moduleLink ? 'module' : null);
   const parent = parentType ? data.parent : null;
+  let parentFormat;
   if (parentType) {
     if (!idPattern.test(parent)) return fail('Choose a parent record.');
     const result = await db.prepare('SELECT type,title,format FROM records WHERE owner=? AND id=?').bind(owner,parent).first();
     if (result?.type !== parentType) return fail('The parent record is unavailable.');
+    parentFormat=result.format;
     if (type === 'class') title = result.title;
     if (type === 'assessment') {
       if (result.format==='MAP') title='Final exam';
@@ -180,7 +183,7 @@ async function putRecord(db,owner,data,grant=null) {
   if (type==='task' && !date && (repeat!=='none' || time)) return fail('Choose a date for a timed or repeating task.');
   if (!['none','daily','weekly'].includes(repeat)) return fail('Choose a valid repeat setting.');
   const format = (['module','class'].includes(type) || projectItem) ? data.format : null;
-  if (type==='module' && !['MAP','MCA','Other'].includes(format)) return fail('Choose an assessment format.');
+  if (type==='module' && !['MAP','MCA','Other','Lab','Seminar'].includes(format)) return fail('Choose an assessment format.');
   if (type==='class' && !['Lecture','Lab','Seminar','Tutorial','Other'].includes(format)) return fail('Choose a class type.');
   const location = ['assessment','class'].includes(type) && typeof data.location==='string' ? data.location.trim().slice(0,180) : null;
   if (projectItem && !['todo','doing','done'].includes(format)) return fail('Choose a valid status.');
@@ -192,6 +195,13 @@ async function putRecord(db,owner,data,grant=null) {
   const planner=plannerBodyTypes.includes(type)&&data.body!=null ? validatedPlannerBody(type,data.body) : null;
   if ((['appearance','profile','study','revision','gradeComponent'].includes(type) || (plannerBodyTypes.includes(type)&&data.body!=null)) && !planner)
     return fail('Choose valid planner fields.');
+  if (type==='module' && planner) {
+    if (['Lab','Seminar'].includes(format)) {
+      if (planner.scale!=='btu' || planner.grade!==null || planner.include || planner.failed) return fail('Use Pass or Fail for this module.');
+    } else if (planner.outcome) return fail('Choose a numeric grading format.');
+  }
+  if (['Lab','Seminar'].includes(parentFormat) && (type==='gradeComponent' || type==='assessment' && planner?.result))
+    return fail('Record Pass or Fail in the module settings.');
   if (planner?.reference) {
     const linked=await db.prepare('SELECT type FROM records WHERE owner=? AND id=?').bind(owner,planner.reference).first();
     const allowed=type==='revision'?['note']:['project','assignment','assessment','projectTask'];

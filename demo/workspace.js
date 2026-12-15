@@ -298,10 +298,10 @@ function updateDemoRoute(method,path,query,input) {
 }
 
 requestWorkspace=async (path,options)=>{
-  const url=new URL(path || '/',location.origin);
+  const url=new URL(path || '/','https://demo.invalid');
   const method=options.method || 'GET';
   try {
-    const result=url.pathname==='/feedback'?demoFeedback(Number(url.searchParams.get('id')),method,options.body?JSON.parse(options.body):null,Number(url.searchParams.get('before'))||Infinity):method==='GET'?readDemoRoute(url.pathname,url.searchParams.get('id')):
+    const result=url.pathname==='/feedback'?demoFeedback(Number(url.searchParams.get('id')),method,options.body?JSON.parse(options.body):null,Number(url.searchParams.get('before'))||Infinity,url.searchParams.get('filter')):method==='GET'?readDemoRoute(url.pathname,url.searchParams.get('id')):
       updateDemoRoute(method,url.pathname,url.searchParams,options.body?JSON.parse(options.body):null);
     if (!result) return Response.json({error:'This action needs a connected workspace.'},{status:404});
     if (method!=='GET') saveDemoWorkspace();
@@ -325,7 +325,7 @@ $('#reset-demo').addEventListener('click',()=>{
   location.reload();
 });
 
-function demoFeedback(id=0,method='GET',input,before=Infinity) {
+function demoFeedback(id=0,method='GET',input,before=Infinity,filter='all') {
   const posted=Math.floor(Date.now()/1000);
   const posts=demoData.feedback??=[{id:1,author:'Member 13EAB4',posted:posted-3600,message:'Could we see a weekly summary of completed study blocks?',parent:null},
     {id:2,author:'Member E155A3',posted:posted-1200,parent:1,message:'A breakdown by module would help me too.'}];
@@ -333,6 +333,7 @@ function demoFeedback(id=0,method='GET',input,before=Infinity) {
   if (method==='DELETE') demoData.feedback=posts.filter(row=>row.id!==id && row.parent!==id);
   if (method==='PUT') topic.closed=input.closed;
   if (method==='POST') posts.unshift({id:Date.now(),author:'Site admin',mine:true,message:input.message,parent:id || null,posted});
-  const rows=posts.filter(r=>r.parent===(id || null) && r.id<before).map(row=>({...row,replies:posts.filter(r=>r.parent===row.id).length}));
+  const rows=posts.filter(r=>r.parent===(id || null) && r.id<before &&
+    (id || (filter==='mine'?r.mine:filter==='open'?!r.closed:filter==='resolved'?r.closed:true))).map(row=>({...row,replies:posts.filter(r=>r.parent===row.id).length}));
   return {admin:true,topic,posts:rows.slice(0,20),more:rows.length>20};
 }

@@ -48,6 +48,10 @@ try {
   const ideas=await (await request(owner)).json();
   assert.equal(ideas.admin,true);
   assert.ok(!JSON.stringify(ideas).includes(member) && !JSON.stringify(ideas).includes('@'));
+  const filtered=async (cookie,filter)=>(await (await request(cookie,'GET',board+'?filter='+filter)).json()).posts;
+  assert.equal((await filtered(owner,'mine')).length,0);
+  assert.equal((await filtered(guest,'mine')).length,1);
+  assert.equal((await filtered(owner,'open')).length,1);
   const topic=board+'?id='+ideas.posts[0].id;
   assert.equal((await request(owner,'POST',topic,{message:'What should it show?'})).status,200);
   const thread=await (await request(guest,'GET',topic)).json();
@@ -55,9 +59,27 @@ try {
   assert.equal((await request(guest,'DELETE',board+'?id='+thread.posts[0].id)).status,403);
   assert.equal((await request(guest,'PUT',topic,{closed:true})).status,403);
   assert.equal((await request(owner,'PUT',topic,{closed:true})).status,200);
+  assert.equal((await filtered(owner,'resolved')).length,1);
+  assert.equal((await filtered(owner,'open')).length,0);
   assert.equal((await request(guest,'POST',topic,content)).status,409);
   assert.equal((await request(guest,'DELETE',topic)).status,200);
   assert.equal(sql.prepare('SELECT count(*) AS n FROM feedback_posts').get().n,0);
+  const save=entry=>request(guest,'PUT','/api/workspace/record',entry);
+  const parent=randomUUID();
+  assert.equal((await save({type:'semester',id:parent,title:'Winter 2026/27'})).status,200);
+  for (const [format,outcome] of [['Lab','pass'],['Seminar','fail']]) {
+    const id=randomUUID();
+    const settings={credits:6,scale:'btu',include:false,grade:null,outcome};
+    const module={id,type:'module',format,parent,title:format};
+    for (const invalid of [{grade:1},{include:true},{failed:true},{outcome:'unknown'}]) {
+      assert.equal((await save({...module,body:JSON.stringify({...settings,...invalid})})).status,400);
+    }
+    assert.equal((await save({...module,body:JSON.stringify(settings)})).status,200);
+    assert.deepEqual(JSON.parse(sql.prepare('SELECT body FROM records WHERE id=?').get(id).body),settings);
+    const exam={type:'assessment',id:randomUUID(),parent:id,date:'2026-12-10',title:'Assessment'};
+    assert.equal((await save({...exam,body:JSON.stringify({estimate:null,result:{kind:'weighted',score:85,weight:100}})})).status,400);
+    assert.equal((await save({...exam,body:JSON.stringify({estimate:null,result:null})})).status,200);
+  }
   const order=['week','schedule','assessments','due','assignments','overdue','revision','habits','project'];
   const prefs={theme:'solstice',accent:'rose',creditsGoal:180,layout:{order,hidden:['habits']}};
   const appearance=options=>request(guest,'PUT','/api/workspace/record',{id:'00000000-0000-4000-8000-000000000002',
@@ -66,5 +88,5 @@ try {
   assert.equal((await appearance({...prefs,layout:{order,hidden:order}})).status,400);
   const workspace=await (await request(guest,'GET','/api/workspace')).json();
   assert.deepEqual(JSON.parse(workspace.records.find(r=>r.type==='appearance').body),prefs);
-  console.log('Capacity, discussion access and moderation, theme, degree target and dashboard preferences passed.');
+  console.log('Pass/fail module validation, capacity, discussion access and moderation, theme, degree target and dashboard preferences passed.');
 } finally {sql.close();}

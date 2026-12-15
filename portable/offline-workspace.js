@@ -3,7 +3,7 @@ workspaceOffline=(()=>{
   const fromCache=layout.hasAttribute('data-cached-shell');
   const workspace=layout.dataset.workspace || (fromCache && offlineDevice.read()?.workspace);
   const legacyViews=new Set(['Today','Calendar','Deadlines','Projects','Notes']);
-  const offlineViews=new Set([...legacyViews,'University','Timetable','Habits','Revision','Tables']);
+  const offlineViews=new Set([...legacyViews,'University','Analytics','Timetable','Habits','Revision','Tables']);
   const noteFields=[['title','Title'],['body','Note content'],['parent','Module'],['project_id','Project']];
   const fields=[['title','Name'],['date','Due date'],['time','Time'],['repeat','Repeat'],['format','Status']];
   const indicator=$('#sync-indicator');
@@ -212,7 +212,7 @@ workspaceOffline=(()=>{
           || ((data.edit || data.check) && !offlineDevice.types.has(item?.type))) lockControl(control);
       }
       const onlineOnly=[
-        '[data-ideas]','[data-weekly]','[data-layout-today]','[data-goal-save]','[data-plan-course]',
+        '[data-ideas]','[data-weekly]','[data-layout-today]','[data-degree-target]','[data-goal-save]','[data-plan-course]',
         ...(view==='Notes'?[]:['#add']),'#add-module','#edit-desk-profile','#open-appearance','#theme-shortcut','#delete-record','#delete-dialog [type="submit"]',
         '[data-student=import]','[data-student=trash]','[data-comments]','[data-workspace-tools]','[data-calendar-service]','[data-push-action]','[data-share-record]','[data-share-table]',
         '[data-note-history]','[data-restore-version]','[data-open-shared]','[data-copy-share]','#shared-preview-edit','#share-copy-dialog button[type="submit"]','[data-add-grade]',

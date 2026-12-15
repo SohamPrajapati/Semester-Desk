@@ -1,23 +1,35 @@
 // Signed-in members can discuss ideas without publishing workspace identities.
-async function showIdeas(id=0,before=0){
+async function showIdeas(id=0,before=0,filter='all'){
   const state=studentOpen('ideas','Feedback & ideas');
-  state.idea=id;
-  const result=await api('/feedback?id='+id+(before?'&before='+before:''));
+  state.idea=id;state.filter=filter;
+  const result=await api('/feedback?id='+id+'&filter='+filter+(before?'&before='+before:''));
   if (state!==studentState) return;
   const {topic,posts,admin,more}=result;
-  const card=(row,detail=false)=>'<article class="idea-card"><div class="section-head"><small>'+escape(row.mine?'You · '+row.author:row.author)+' · '+
-    escape(new Date(row.posted*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))+'</small>'+
-    (row.closed?'<span class="desk-chip">Resolved</span>':'')+'</div><p>'+escape(row.message)+'</p><div class="idea-actions">'+
-    (detail || row.parent?'':'<button type="button" class="desk-link" data-topic="'+row.id+'">'+deskIcon('comments')+' Discuss · '+row.replies+'</button>')+
-    (detail && admin?'<button class="desk-link" data-resolve="'+(row.closed?'0':'1')+'">'+(row.closed?'Reopen':'Mark resolved')+'</button>':'')+
-    (row.mine || admin?'<button class="desk-link" data-remove-post="'+row.id+'" data-thread="'+!row.parent+'">Delete</button>':'')+'</div></article>';
-  studentPanel().innerHTML='<div class="section-head"><button type="button" class="desk-link" data-topic="0">'+(id?'← All ideas':'Community board')+'</button>'+
-    '<button class="desk-link" data-topic="'+id+'">Refresh</button></div>'+(topic?card(topic,true):'')+
-    (topic?.closed?'':'<form id="idea-form"><label>'+(id?'Join the discussion':'Suggest an improvement')+'<textarea name="message" rows="2" required maxlength="1200" placeholder="'+(id?'Write a reply…':'What would make studying easier?')+'"></textarea></label>'+
-      '<div class="section-head"><small>'+(document.body.hasAttribute('data-demo')?'Demo only. Saved in this browser.':'Visible to all members under a nickname or admin label. Leave out personal details.')+'</small>'+
-      '<button class="primary">'+(id?'Reply':'Post idea')+'</button></div></form>')+
-    '<h3>'+(id?'Replies':'Ideas')+' · newest first</h3>'+(posts.map(r=>card(r)).join('') || '<p class="empty">'+(id?'No replies yet.':'No ideas yet.')+'</p>')+
-    (more?'<button class="small" data-earlier="'+posts.at(-1).id+'">Older posts</button>':'');
+  const card=(row,detail=false)=>{
+    const author=row.mine?'You':row.author;
+    const date=new Date(row.posted*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+    const reply=!!row.parent;
+    return '<article class="idea-card'+(detail?' featured':'')+(reply?' reply':'')+'"><div class="idea-meta">'+
+      '<span class="idea-avatar" aria-hidden="true">'+(row.author==='Site admin'?deskIcon('account'):escape(row.author.slice(-2)))+'</span>'+
+      '<div><strong>'+escape(author)+'</strong><small>'+escape(date)+'</small></div>'+
+      (reply?'':'<span class="idea-status" data-closed="'+Boolean(row.closed)+'">'+(row.closed?'Resolved':'Open')+'</span>')+'</div>'+
+      '<p>'+escape(row.message)+'</p><div class="idea-actions">'+
+      (detail || reply?'':'<button type="button" class="desk-link" data-topic="'+row.id+'">'+deskIcon('comments')+(row.replies?row.replies+(row.replies===1?' reply':' replies'):row.closed?'View idea':'Start discussion')+'</button>')+
+      (detail && admin?'<button class="desk-link" data-resolve="'+(row.closed?'0':'1')+'">'+deskIcon('check')+(row.closed?'Reopen':'Mark resolved')+'</button>':'')+
+      (row.mine || admin?'<button class="desk-link" title="Delete '+(reply?'reply':'idea')+'" aria-label="Delete '+(reply?'reply':'idea')+'" data-remove-post="'+row.id+'" data-thread="'+!reply+'">'+deskIcon('trash')+'</button>':'')+'</div></article>';
+  };
+  const composer='<form id="idea-form"'+(!id?' hidden':'')+'><label>'+(id?'Join the discussion':'Your idea')+
+    '<textarea name="message" rows="3" required maxlength="1200" placeholder="'+(id?'Write a reply…':'What would make studying easier?')+'"></textarea></label>'+
+    '<div class="section-head"><small>'+(document.body.hasAttribute('data-demo')?'Demo · Saved on this device':'Shared with all members · '+(admin?'Site admin':'Nickname'))+'</small>'+
+    '<button class="primary">'+(id?'Reply':'Post idea')+'</button></div></form>';
+  const filters=['all','open','resolved','mine'].map(key=>'<button data-idea-filter="'+key+'" aria-pressed="'+(key===filter)+'">'+key+'</button>').join('');
+  studentPanel().innerHTML=(id?'<div class="section-head"><button class="desk-link" data-topic="0">← All ideas</button><button class="desk-link" data-topic="'+id+'">Refresh</button></div>'+card(topic,true):
+    '<div class="community-banner"><span class="card-icon">'+deskIcon('comments')+'</span><div><h3>Community board</h3><small>Ideas from Semester Desk members</small></div>'+
+    '<button type="button" class="primary" data-compose-idea aria-expanded="false">+ New idea</button></div>')+
+    (topic?.closed?'':composer)+(id?'<h3>Replies</h3>':'<div class="idea-tabs">'+filters+'<button data-idea-refresh aria-label="Refresh ideas" title="Refresh ideas">'+deskIcon('refresh')+'</button></div>')+
+    '<div class="idea-feed">'+(posts.map(r=>card(r)).join('') || '<p class="empty">'+(id?'No replies yet.':'No ideas here yet.')+'</p>')+'</div>'+
+    (more?'<button class="small" data-earlier="'+posts.at(-1).id+'">Older posts</button>':'')+
+    (before?'<button class="desk-link" data-idea-refresh>Newest first</button>':'');
 }
 async function changeIdea(button,method,id,payload) {
   const state=studentState;
@@ -40,7 +52,13 @@ document.addEventListener('click',e=>{
   if (!button || button.disabled) return;
   const d=button.dataset;
   if ('ideas' in d || d.topic) showIdeas(Number(d.topic || 0)).catch(studentProblem);
-  if (d.earlier) showIdeas(studentState.idea,Number(d.earlier)).catch(studentProblem);
+  if ('composeIdea' in d) {
+    const form=$('#idea-form');
+    form.hidden=!form.hidden;button.textContent=form.hidden?'+ New idea':'Cancel';
+    button.setAttribute('aria-expanded',String(!form.hidden));
+    if(!form.hidden) form.elements.message.focus();
+  }
+  if (d.ideaFilter || 'ideaRefresh' in d || d.earlier) showIdeas(studentState.idea,Number(d.earlier || 0),d.ideaFilter || studentState.filter).catch(studentProblem);
   if (d.resolve) changeIdea(button,'PUT',studentState.idea,{closed:d.resolve==='1'});
   if (d.removePost && confirm(d.thread==='true'?'Delete this idea and all its replies?':'Delete this reply?')) changeIdea(button,'DELETE',Number(d.removePost));
 });
@@ -65,63 +83,99 @@ function customizeToday(){
   state.layout=dashboardChoice();
   drawLayout();
 }
-function drawLayout(){
+const boardIcons={schedule:'Timetable',assessments:'University',due:'Deadlines',assignments:'Notes',overdue:'clock',week:'Calendar',revision:'Revision',habits:'Habits',project:'Projects'};
+function drawLayout(focusKey){
   const {order,hidden}=studentState.layout;
-  studentPanel().innerHTML='<p class="hint">Choose what appears. The first five positions start on the left on wide screens. On phones, boards follow this list. Empty boards may be skipped.</p>'+
-    order.map((key,i)=>'<div class="layout-item"><label><input type="checkbox" value="'+key+'"'+(hidden.includes(key)?'':' checked')+'>'+dashboardNames[key]+'</label>'+
-      [-1,1].map(step=>'<button class="small" type="button" aria-label="Move '+dashboardNames[key]+(step>0?' down':' up')+'" data-move-board="'+key+'" data-step="'+step+'"'+
-        (!order[i+step]?' disabled':'')+'>'+(step>0?'↓':'↑')+'</button>').join('')+'</div>').join('')+
-    '<div class="dialog-actions"><button class="desk-link" data-reset-layout>Reset to default</button><button class="primary" data-save-layout>Save layout</button></div>';
+  studentPanel().innerHTML='<div class="board-key"><span>Drag or tap a handle to move</span><strong>'+(order.length-hidden.length)+' visible</strong></div>'+
+    '<div class="layout-items">'+order.map((key,i)=>{
+      const name=dashboardNames[key],visible=!hidden.includes(key);
+      return '<div class="layout-item" data-board="'+key+'">'+
+        '<button type="button" class="board-grip" data-grip="'+key+'" title="Move '+name+'" aria-label="Move '+name+'" aria-expanded="false">'+deskIcon('grip')+'</button>'+
+        '<span class="board-name">'+deskIcon(boardIcons[key])+name+'</span>'+
+        '<button class="board-switch" role="switch" aria-label="Show '+name+'" aria-checked="'+visible+'" data-board-toggle="'+key+'"></button></div>';
+    }).join('')+'</div><div class="dialog-actions"><button class="desk-link" data-reset-layout>Reset to default</button><button class="primary" data-save-layout>Save layout</button></div>';
+  if(focusKey) studentPanel().querySelector('[data-grip="'+focusKey+'"]')?.focus();
+}
+function movePanel(key,index){
+  const order=studentState.layout.order;
+  order.splice(order.indexOf(key),1);
+  order.splice(Math.max(0,Math.min(index,order.length)),0,key);
+  drawLayout(key);
+}
+let boardDrag;
+function boardDropIndex(rows,drag){
+  // The lifted row follows the pointer, so only compare stationary neighbours.
+  return rows.filter(row=>row!==drag.row && drag.y>=row.getBoundingClientRect().top+row.offsetHeight/2).length;
+}
+function aimBoard(){
+  const drag=boardDrag;
+  if (!drag?.active || !drag.row.isConnected) return;
+  const dialog=studentDialog(),box=dialog.getBoundingClientRect();
+  const edge=drag.y-box.top<45?-9:box.bottom-drag.y<50?9:0;
+  if (edge) dialog.scrollTop+=edge;
+  const rows=Array.from(studentPanel().querySelectorAll('[data-board]'));
+  drag.index=boardDropIndex(rows,drag);
+  for (const [i,row] of rows.entries()){
+    if (i===drag.index && row!==drag.row) row.dataset.landing=i<drag.from?'before':'after';
+    else delete row.dataset.landing;
+  }
+  drag.row.style.transform='translateY('+(drag.y-drag.start+dialog.scrollTop-drag.scroll)+'px)';
+  drag.raf=requestAnimationFrame(aimBoard);
+}
+studentDialog().addEventListener('pointerdown',e=>{
+  const grip=e.target.closest('[data-grip]');
+  if (!grip || e.button!==0 || !e.isPrimary || boardDrag) return;
+  const key=grip.dataset.grip,from=studentState.layout.order.indexOf(key);
+  boardDrag={grip,row:grip.closest('[data-board]'),key,from,index:from,start:e.clientY,y:e.clientY,scroll:studentDialog().scrollTop,pointer:e.pointerId};
+  if (e.pointerType==='mouse') grip.setPointerCapture(e.pointerId);
+});
+studentDialog().addEventListener('pointermove',e=>{
+  const d=boardDrag;
+  if (!d || e.pointerId!==d.pointer) return;
+  d.y=e.clientY;
+  if (!d.active && Math.abs(d.y-d.start)>5) {
+    d.active=true;
+    d.row.classList.add('lifting');
+    aimBoard();
+  }
+});
+function finishPanelMove(e){
+  const d=boardDrag;
+  if (!d || (e.pointerId!=null && e.pointerId!==d.pointer)) return;
+  boardDrag=null;
+  cancelAnimationFrame(d.raf);
+  if (!d.active || studentState?.kind!=='layout') return;
+  if (e.type==='pointerup') {
+    d.y=e.clientY;
+    movePanel(d.key,boardDropIndex(Array.from(studentPanel().querySelectorAll('[data-board]')),d));
+  }
+  else drawLayout();
+}
+for (const name of ['pointerup','pointercancel','lostpointercapture','close']) studentDialog().addEventListener(name,finishPanelMove);
+studentDialog().addEventListener('keydown',e=>{
+  const key=e.target.closest('[data-grip]')?.dataset.grip;
+  if(key && ['ArrowDown','ArrowUp'].includes(e.key)){
+    e.preventDefault();
+    movePanel(key,studentState.layout.order.indexOf(key)+(e.key==='ArrowDown'?1:-1));
+  }
+});
+function boardDestination(button){
+  const key=button.dataset.grip,open=button.getAttribute('aria-expanded')==='true';
+  studentPanel().querySelector('.move-options')?.remove();
+  studentPanel().querySelector('[data-grip][aria-expanded=true]')?.setAttribute('aria-expanded','false');
+  if (open) return;
+  button.setAttribute('aria-expanded','true');
+  const order=studentState.layout.order;
+  const options=order.map((id,i)=>'<button type="button" data-place="'+i+'" data-key="'+key+'"'+(id===key?' disabled':'')+'>'+(i+1)+'</button>').join('');
+  button.closest('[data-board]').insertAdjacentHTML('afterend','<section class="move-options"><small>Move to position</small><div>'+options+'</div></section>');
+  studentPanel().querySelector('.move-options').scrollIntoView({block:'nearest'});
 }
 function examPrep(record) {
   const days=Math.round((utc(record.date)-utc(today))/86400000);
-  const topics=record.grant?[]:records.filter(r=>r.type==='revision' && r.parent && r.parent===record.parent);
-  const confident=topics.filter(row=>dataFor(row).confidence==='High').length;
-  return [days>1?'In '+days+' days':'',topics.length?confident+'/'+topics.length+' topics at high confidence':''].filter(Boolean).join(' · ');
+  return days>1?'In '+days+' days':'';
 }
 function studyTime(value){
   return [value>=60?Math.floor(value/60)+'h':'',value%60 || !value?value%60+'m':''].filter(Boolean).join(' ');
-}
-function showAnalytics(term=filters.universitySemester || selectedSemester(null) || 'all'){
-  const state=studentOpen('analytics','Study analytics');
-  state.term=term;
-  const all=modules(),courses=all.filter(m=>term==='all' || m.parent===term);
-  const earned=(items,scale)=>creditResults(items,scale).reduce((sum,m)=>sum+m.credits,0);
-  const goal=dataFor(byId(workspaceAppearanceId)).creditsGoal;
-  const degree=earned(all,'btu');
-  const meter=(title,done,total,unit)=>'<div class="progress-summary"><div><strong>'+title+'</strong><span>'+done+' / '+total+' '+unit+'</span></div>'+
-    '<progress aria-label="'+title+'" max="'+Math.max(total,1)+'" value="'+Math.min(total,done)+'"></progress><small>'+Math.max(0,total-done)+' '+unit+' remaining</small></div>';
-  const terms=['btu','india'].map(scale=>{
-    const group=courses.filter(m=>(dataFor(m).scale || 'btu')===scale);
-    const total=creditResults(group,scale,false,true).reduce((sum,m)=>sum+m.credits,0);
-    if (!total) return '';
-    return meter(term==='all'?'All semesters':'Semester progress',earned(group,scale),total,scale==='btu'?'ECTS':'credits');
-  }).join('');
-  const blocks=records.filter(r=>r.type==='study');
-  const breakdown=courses.map(m=>{
-    const sessions=blocks.filter(r=>r.parent===m.id);
-    const planned=sessions.reduce((sum,r)=>sum+(dataFor(r).duration || 0),0);
-    const logged=sessions.filter(r=>r.date<=today && dataFor(r).actual>0);
-    const actual=logged.reduce((sum,r)=>sum+dataFor(r).actual,0);
-    const range=semesterPeriod(byId(m.parent)?.title);
-    const grade=moduleGradeResult(m);
-    const gap=range && range.start<=today && range.end>today && (grade.grade==null || grade.failed) && !logged.some(r=>r.date>=shift(today,-13));
-    return {m,planned,actual,gap};
-  });
-  const max=Math.max(1,...breakdown.map(row=>row.actual));
-  studentPanel().innerHTML=semesterPicker('analyticsSemester',term,'Semester','all')+
-    '<section class="progress-group">'+(terms || '<p class="hint">Add credits and results to your modules to see progress.</p>')+
-    (goal?meter('Degree · all semesters',degree,goal,'ECTS'):'')+
-    '<small>Retakes count once. Enter a passing grade to earn credits.</small>'+
-    '<details><summary>'+(goal?'Edit degree target':'Set a degree target')+'</summary><form id="goal-form">'+numberField('goal','Total degree ECTS',goal || '',1,1000,.5)+
-    '<button class="small" data-goal-save>Save target</button></form></details></section>'+
-    '<div class="section-head"><h3>Study by module</h3><strong>'+studyTime(breakdown.reduce((sum,r)=>sum+r.actual,0))+' logged</strong></div>'+
-    '<p class="hint">Enter minutes studied in your calendar blocks. Planned time includes upcoming blocks.</p>'+
-    breakdown.map(({m,planned,actual,gap})=>'<div class="course-time"><div><strong>'+escape(m.title)+'</strong><small>'+
-      (term==='all'?escape(byId(m.parent)?.title)+' · ':'')+studyTime(actual)+' logged · '+studyTime(planned)+' planned</small>'+
-      '<progress aria-label="Time relative to most studied module" max="'+max+'" value="'+actual+'"></progress>'+
-      (gap?'<small class="attention">No time logged in 14 days</small>':'')+'</div><button class="small" data-plan-course="'+m.id+'">+ Block</button></div>').join('');
-  workspaceOffline?.updateControls();
 }
 // Gregorian Easter Sunday, used for the moveable Brandenburg public holidays.
 function publicHoliday(date) {
@@ -182,10 +236,6 @@ function renumberWeekly(){
   $('#series-save').disabled=!count || !base;
 }
 document.addEventListener('change',e=>{
-  if (e.target.name==='analyticsSemester') showAnalytics(e.target.value);
-  if (e.target.closest('.layout-item')){
-    studentState.layout.hidden=Array.from(studentPanel().querySelectorAll('input:not(:checked)'),el=>el.value);
-  }
   if (e.target.closest('#weekly-form') && e.target.name==='dates') {
     studentState.choices.set(e.target.value,e.target.checked);
     renumberWeekly();
@@ -202,7 +252,8 @@ document.addEventListener('submit',async e=>{
   try {
     if (e.target.id==='goal-form') {
       await saveAppearance(currentTheme(),{creditsGoal:Number(e.target.elements.goal.value) || null});
-      if (state===studentState && studentDialog().open) showAnalytics(state.term);
+      if (state===studentState && studentDialog().open) studentDialog().close();
+      if (view==='Analytics') render();
       showSaveToast('Target updated.');
     } else {
       const term=state.course.parent,rows=state.series;
@@ -221,17 +272,21 @@ document.addEventListener('click',async e=>{
   if (!button || button.disabled) return;
   const d=button.dataset;
   if ('textStyle' in d) button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded')!=='true'));
-  if ('analytics' in d) return showAnalytics();
-  if (d.planCourse) {studentDialog().close();edit({type:'study',parent:d.planCourse,date:today});return;}
+  if ('degreeTarget' in d) return editDegreeGoal();
+  if (d.planCourse) {edit({type:'study',parent:d.planCourse,date:today});return;}
   if (d.weekly) return weeklyAssignments(d.weekly);
   if ('layoutToday' in d) return customizeToday();
   if ('resetLayout' in d) {studentState.layout=dashboardChoice(true);return drawLayout();}
-  if (d.moveBoard) {
-    const {order}=studentState.layout,index=order.indexOf(d.moveBoard),next=index+Number(d.step);
-    [order[index],order[next]]=[order[next],order[index]];
-    drawLayout();
-    const same=$('[data-move-board="'+d.moveBoard+'"][data-step="'+d.step+'"]');
-    (same.disabled?same.closest('.layout-item').querySelector('input'):same).focus();
+  if (d.grip) return boardDestination(button);
+  if ('place' in d) return movePanel(d.key,Number(d.place));
+  if (d.boardToggle) {
+    const {hidden,order}=studentState.layout,key=d.boardToggle;
+    if(hidden.includes(key)) hidden.splice(hidden.indexOf(key),1);
+    else if (hidden.length===order.length-1) return studentProblem('Keep at least one board visible.');
+    else hidden.push(key);
+    $('#student-error').textContent='';
+    button.setAttribute('aria-checked',String(!hidden.includes(key)));
+    studentPanel().querySelector('.board-key strong').textContent=(order.length-hidden.length)+' visible';
   }
   if ('saveLayout' in d) {
     const state=studentState;
@@ -244,3 +299,49 @@ document.addEventListener('click',async e=>{
     } catch(error){studentProblem(error);button.disabled=false;}
   }
 });
+
+function updateGradingControls() {
+  const format=$('#fields [name=format]')?.value;
+  const simple=passOnly(format);
+  const graded=$('#graded-module'),status=$('#module-outcome');
+  if (!graded || !status) return;
+  graded.hidden=simple;
+  status.hidden=!simple;
+  for (const control of graded.querySelectorAll('input,select')) control.disabled=simple;
+  status.querySelector('select').disabled=!simple;
+  if (!simple) {
+    const india=$('#fields [name=gradeScale]').value==='india';
+    $('#module-btu-grade select').disabled=india;
+    $('#module-india-grade input').disabled=!india;
+  }
+}
+function styleDeskEditor(record){
+  const root=$('#fields');
+  const icons={semester:'University',module:'University',assessment:'Calendar',class:'Timetable',note:'Notes',diary:'Diary',profile:'account',study:'clock',gradeComponent:'University'};
+  $('#form-symbol').innerHTML=deskIcon(icons[record.type] || shareIcon(record.type));
+  editor.dataset.kind=record.type;
+  // Retain original controls, validation and event listeners when grouping related fields.
+  const group=(names,legend='')=>{
+    const rows=names.map(name=>Array.from(root.children).find(child=>child.querySelector('[name="'+name+'"]'))).filter(Boolean);
+    if (!rows.length) return;
+    const block=document.createElement(legend?'fieldset':'div');
+    block.className='form-pair';
+    if (legend) block.innerHTML='<legend>'+legend+'</legend>';
+    rows[0].before(block);
+    for(const row of new Set(rows)) block.append(row);
+  };
+  if(record.type==='module' && $('#graded-module')){
+    group(['moduleCode','credits']);
+    group(['weekday','time'],'Weekly assignments');
+    updateGradingControls();
+  }
+  if(record.type==='class'){
+    group(['format','weekday']);
+    group(['time','end_time'],'Berlin time');
+  }
+  if(['study','assignment','assessment','task'].includes(record.type)) group(['date','time']);
+  if(record.type==='study') group(['duration','actual']);
+  if(record.type==='profile') group(['first','last']);
+  if(record.type==='revision') group(['date','confidence']);
+  if(record.type==='projectTask') group(['date','format']);
+}

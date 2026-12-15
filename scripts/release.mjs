@@ -1,3 +1,4 @@
+import {buildDemoArchive,publishDemoReleases} from './demo-releases.mjs';
 import {execFileSync} from 'node:child_process';
 import {copyFile,mkdir,mkdtemp,readFile,readdir,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -5,7 +6,7 @@ import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const files=['.gitignore','docs/solstice.png','README.md','LICENSE','THIRD-PARTY-NOTICES.md','build.mjs','package.json','package-lock.json','drizzle/meta/_journal.json'];
+const files=['.gitignore','docs/solstice.png','docs/analytics.png','README.md','LICENSE','THIRD-PARTY-NOTICES.md','build.mjs','package.json','package-lock.json','drizzle/meta/_journal.json'];
 const directories=[
   ['demo',/^(?:[\w-]+\.(?:js|css)|wrangler\.jsonc)$/],
   ['worker',/^[\w-]+\.(?:js|mjs|css|html)$/],
@@ -52,7 +53,7 @@ async function exportSource(destination) {
   }
 }
 function command(file,args,options={}) {
-  return execFileSync(file,args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','inherit'],...options});
+  return execFileSync(file,args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','inherit'],maxBuffer:24*1024*1024,...options});
 }
 const args=process.argv.slice(2);
 if (args[0]==='--export') {
@@ -73,9 +74,10 @@ if (args[0]==='--export') {
   command(process.execPath,['scripts/test-features.mjs'],{stdio:'inherit'});
   command('npm',['run','build:demo'],{stdio:'inherit'});
   const git=(params,cwd=root)=>command('git',['-c','credential.helper=','-c','credential.helper=!gh auth git-credential',...params],{cwd});
+  let demoBuilds=[];
   const checkout=await mkdtemp(join(tmpdir(),'semester-desk-source-'));
   try {
-    git(['clone','--branch',branch,'--single-branch','--depth','3',repository,checkout]);
+    git(['clone','--branch',branch,'--single-branch',repository,checkout]);
     const head=git(['rev-parse','HEAD'],checkout).trim();
     if (settings.publishedCommit && settings.publishedCommit!==head)
       throw Error('GitHub has commits outside the last release. Review them before publishing this working copy.');
@@ -94,6 +96,9 @@ if (args[0]==='--export') {
     await writeFile(join(root,'.release.local.json'),JSON.stringify(settings,null,2)+'\n');
     // Only archive fictional, self-contained demos. The manifest stays in the admin Worker.
     if (settings.deployDemo && /^https:\/\/[a-z0-9.-]+$/.test(settings.demoOrigin)) {
+      if (settings.publishDemoReleases===true) {
+        demoBuilds=await buildDemoArchive(checkout,join(root,'dist/demo/releases'));
+      }
       const versions=[];
       const history=join(root,'dist/demo/history');
       await rm(history,{recursive:true,force:true});
@@ -138,5 +143,6 @@ if (args[0]==='--export') {
         throw Error('The source was published. Cloudflare rejected the '+label+' deployment. Check the Worker configuration and local Wrangler sign-in, then retry.');
       }
     }
+    if (demoBuilds.length) await publishDemoReleases(demoBuilds,settings);
   }
 }
