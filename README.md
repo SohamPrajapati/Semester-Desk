@@ -94,9 +94,9 @@ Create a local `.release.local.json` with your repository, branch, and Wrangler 
 }
 ```
 
-Authenticate GitHub CLI and Wrangler, then choose a Semantic Versioning tag and run `npm run release -- --version v0.23.0 "Improve private diary recovery"`. This publishes the source and static demo to GitHub and deploys the app to Cloudflare. The source export excludes your local deployment configuration, database files, and credentials.
+Authenticate GitHub CLI and Wrangler, then choose a Semantic Versioning tag and run `npm run release -- --version v0.24.0 "Improve private diary recovery"`. This publishes the source and static demo to GitHub and deploys the app to Cloudflare. The source export excludes your local deployment configuration, database files, and credentials.
 
-Use `vMAJOR.MINOR.PATCH` tags. While the app is in its initial `0.x` series, increment the minor number for a new feature and the patch number for a fix. Use a major version for a breaking change after `1.0.0`. Production releases use a plain version such as `v0.23.0`; mark a test release with a suffix such as `v0.23.0-beta.1`. Test releases are labeled as pre-releases and do not replace the latest production release. The release script marks the newest production version as **Latest**.
+Use `vMAJOR.MINOR.PATCH` tags. While the app is in its initial `0.x` series, increment the minor number for a new feature and the patch number for a fix. Use a major version for a breaking change after `1.0.0`. Production releases use a plain version such as `v0.24.0`; mark a test release with a suffix such as `v0.24.0-beta.1`. Test releases are labeled as pre-releases and do not replace the latest production release. The release script marks the newest production version as **Latest**.
 
 The release migration maps the existing `demo-001` through `demo-022` GitHub releases to `v0.1.0` through `v0.22.0`. Their older hosted demo URLs remain available. New releases use SemVer tags and keep the numbered demo URLs for compatibility.
 
@@ -104,7 +104,7 @@ The release migration maps the existing `demo-001` through `demo-022` GitHub rel
 - Set `"deployDemo": true` in your local release settings to refresh the separate demo Worker on each full release. Releases also regenerate `docs` for repositories using GitHub Pages.
 
 - To publish versioned demos, set `"publishDemoReleases": true` with `"deployDemo": true` and an HTTPS `demoOrigin`. The first run backfills releases for commits that changed `docs/index.html` on the main branch. Later releases append new builds after both deployments succeed. Each release points to the source for that build and links to a standalone HTML download. Keep the published history intact to preserve release URLs.
-- Optional `releaseNotes` entries in the same file can provide a `title` and `description` keyed by the SemVer tag (for example `v0.23.0`). Existing `demo-###` keys remain supported during migration. By default the commit subject is used.
+- Optional `releaseNotes` entries in the same file can provide a `title` and `description` keyed by the SemVer tag (for example `v0.24.0`). Existing `demo-###` keys remain supported during migration. By default the commit subject is used.
 
 ### Admin tools
 

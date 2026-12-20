@@ -70,7 +70,7 @@ if (args[0]==='--export') {
   const releaseVersionIndex=args.indexOf('--version');
   const releaseVersion=releaseVersionIndex>=0?args[releaseVersionIndex+1]:null;
   if (releaseVersionIndex>=0 && (!releaseVersion || !/^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:alpha|beta|rc)\.(?:0|[1-9]\d*))?$/.test(releaseVersion)))
-    throw Error('Use a SemVer version such as v0.23.0 or v0.23.0-beta.1.');
+    throw Error('Use a SemVer version such as v0.24.0 or v0.24.0-beta.1.');
   if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\.git$/.test(repository || '')) throw Error('Set your GitHub repository in .release.local.json.');
   command('git',['check-ref-format','--branch',branch]);
   command('npm',['run','build:email'],{stdio:'inherit'});
@@ -102,7 +102,7 @@ if (args[0]==='--export') {
     // Only archive fictional, self-contained demos. The manifest stays in the admin Worker.
     if (settings.deployDemo && /^https:\/\/[a-z0-9.-]+$/.test(settings.demoOrigin)) {
       if (settings.publishDemoReleases===true) {
-        if (!releaseVersion) throw Error('Choose a SemVer tag with --version, for example --version v0.23.0.');
+        if (!releaseVersion) throw Error('Choose a SemVer tag with --version, for example --version v0.24.0.');
         demoBuilds=await buildDemoArchive(checkout,join(root,'dist/demo/releases'),releaseVersion);
       }
       const versions=[];

@@ -6,7 +6,7 @@ const validVersion=value=>/^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(
 
 // First-parent order keeps existing hosted demo URLs stable. GitHub tags use SemVer.
 export async function buildDemoArchive(checkout,output,releaseVersion) {
-  if (!validVersion(releaseVersion)) throw Error('Choose a SemVer release such as v0.23.0 or v0.23.0-beta.1.');
+  if (!validVersion(releaseVersion)) throw Error('Choose a SemVer release such as v0.24.0 or v0.24.0-beta.1.');
   const git=(...args)=>execFileSync('git',args,{cwd:checkout,encoding:'utf8',maxBuffer:24*1024*1024});
   const history=git('log','--first-parent','--reverse','--format=%H|%cs|%s','--','docs/index.html').trim();
   const historyLines=history.split('\n').filter(Boolean);
