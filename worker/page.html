@@ -117,7 +117,8 @@
 <dialog id="diary-unlock-feedback" class="diary-unlock-feedback" aria-labelledby="diary-unlock-feedback-title" aria-describedby="diary-unlock-feedback-copy">
 <div class="diary-unlock-feedback-mark" data-desk-icon="Diary" aria-hidden="true"></div>
 <h2 id="diary-unlock-feedback-title">That passphrase didn’t match</h2>
-<p id="diary-unlock-feedback-copy">Check the spelling, or enter your recovery code in the same box. Your diary is still locked and unchanged.</p>
-<div class="dialog-actions"><button type="button" class="primary" data-close-diary-unlock-feedback>Try again</button></div>
+<p id="diary-unlock-feedback-copy">Check the spelling or switch to your recovery code. Your diary is still locked and unchanged.</p>
+<div class="dialog-actions"><button type="button" class="secondary" data-use-diary-recovery>Use recovery code</button><button type="button" class="primary" data-close-diary-unlock-feedback>Try again</button></div>
 </dialog>
+<dialog id="diary-passphrase-dialog" aria-labelledby="diary-passphrase-title"><form id="diary-passphrase-form"></form></dialog>
 <script>

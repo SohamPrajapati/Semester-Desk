@@ -44,6 +44,7 @@ Object.assign(deskIcons,{
   keyboard:[null,null,[['rect',{x:2,y:5,width:20,height:14,rx:3}],['path',{d:'M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M9 15h6'}]]],
   pencil:[null,null,[['path',{d:'m15 5 4 4M4 20l4-.8L20 7a2.8 2.8 0 0 0-4-4L4.8 16Z'}]]],
   eye:[null,null,[['path',{d:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z'}],['circle',{cx:12,cy:12,r:3}]]],
+  'eye-off':[null,null,[['path',{d:'m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8'}],['path',{d:'M9.9 5.2A10.7 10.7 0 0 1 12 5c6 0 10 7 10 7a16 16 0 0 1-3.1 3.7M6.2 6.2C3.6 8 2 12 2 12s4 7 10 7a10.7 10.7 0 0 0 3.1-.5'}]]],
   comments:[null,null,[['path',{d:'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2ZM8 9h8M8 13h5'}]]],
   trash:[null,null,[['path',{d:'M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15m-9 4v7m4-7v7'}]]],
   install:[null,null,[['path',{d:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5'}]]],

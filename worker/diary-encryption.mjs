@@ -135,3 +135,45 @@ async function removeDiaryEntryLock(request,url,db,owner) {
     .bind(item.title.trim(),item.date,item.body,owner,item.id,item.cipher,owner,item.salt).run();
   return result.meta.changes?json({ok:true}):fail('This diary entry changed. Reload and try again.',409);
 }
+
+async function rotateDiaryPassphrase(request,url,db,owner) {
+  if (request.method!=='PUT') return fail('Method unavailable.',405);
+  if (request.headers.get('Origin')!==url.origin) return fail('Open Semester Desk directly and try again.',403);
+  const input=await request.json().catch(()=>null);
+  if (!diarySalt(input?.oldSalt) || !diaryVerifierPacket(input?.oldVerifier) || !diarySalt(input?.salt) ||
+      !diaryVerifierPacket(input?.verifier) || !input.verifier.startsWith('v2.') || !Array.isArray(input.entries) ||
+      input.entries.length>250 || input.entries.some(item=>!item || typeof item.id!=='string' || !idPattern.test(item.id) ||
+        !validDate(item.date) || !diaryPacket(item.previousCipher) || !diaryPacket(item.cipher)) ||
+      new Set(input.entries.map(item=>item.id)).size!==input.entries.length ||
+      diaryEncoder.encode(JSON.stringify(input.entries)).length>2_500_000)
+    return fail('Invalid diary passphrase change.');
+  const [rows,settings]=await db.batch(diaryQueries(db,owner));
+  const currentSettings=settings.results[0];
+  const encrypted=rows.results.filter(row=>String(row.body||'').startsWith('v1.'));
+  if (!currentSettings || currentSettings.salt!==input.oldSalt || currentSettings.verifier!==input.oldVerifier || encrypted.length!==input.entries.length)
+    return fail('Diary security changed or the entry list is out of date. Reload Diary and try again.',409);
+  const byId=new Map(input.entries.map(item=>[item.id,item]));
+  if (!encrypted.every(row=>{
+    const item=byId.get(row.id);
+    return item && item.date===row.date && item.previousCipher===row.body;
+  })) return fail('A locked entry changed. Reload Diary before changing the passphrase.',409);
+  const snapshot=JSON.stringify(encrypted.map(({id,date,body})=>({id,date,body})));
+  const replacement=JSON.stringify(input.entries);
+  const [settingsChanged,entriesChanged]=await db.batch([
+    db.prepare(`UPDATE diary_encryption SET salt=?,verifier=? WHERE owner=? AND salt=? AND verifier=?
+      AND (SELECT count(*) FROM records WHERE owner=? AND type='diary' AND substr(body,1,3)='v1.')=?
+      AND NOT EXISTS (SELECT 1 FROM json_each(?) snapshot WHERE NOT EXISTS (
+        SELECT 1 FROM records WHERE owner=? AND type='diary' AND id=json_extract(snapshot.value,'$.id')
+          AND date=json_extract(snapshot.value,'$.date') AND body IS json_extract(snapshot.value,'$.body')
+      ))`)
+      .bind(input.salt,input.verifier,owner,input.oldSalt,input.oldVerifier,owner,encrypted.length,snapshot,owner),
+    db.prepare(`UPDATE records SET body=json_extract(item.value,'$.cipher') FROM json_each(?) item
+      WHERE records.owner=? AND records.type='diary' AND records.id=json_extract(item.value,'$.id')
+        AND records.date=json_extract(item.value,'$.date') AND records.body=json_extract(item.value,'$.previousCipher')
+        AND EXISTS (SELECT 1 FROM diary_encryption WHERE owner=? AND salt=? AND verifier=?)`)
+      .bind(replacement,owner,owner,input.salt,input.verifier)
+  ]);
+  if (!settingsChanged.meta.changes || entriesChanged.meta.changes!==input.entries.length)
+    return fail('Diary entries changed during the passphrase update. Reload Diary and check which entries are locked.',409);
+  return json({ok:true,entries:entriesChanged.meta.changes});
+}

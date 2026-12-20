@@ -27,6 +27,9 @@ function diaryVerifierParts(value) {
   const match=typeof value==='string'&&value.match(/^v2\.(v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,})\.(v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,})$/);
   return match?{primary:match[1],wrapped:match[2]}:{primary:value,wrapped:null};
 }
+function diaryPasswordField(label,name,attributes='') {
+  return '<label>'+label+'<span class="diary-password-field"><input name="'+name+'" type="password" required maxlength="256" '+attributes+'><button type="button" class="diary-password-toggle" data-diary-password-toggle data-label="'+label.toLowerCase()+'" aria-label="Show '+label.toLowerCase()+'" title="Show '+label.toLowerCase()+'">'+deskIcon('eye')+'</button></span></label>';
+}
 function hasDiaryRecovery(settings=diaryEncryption) {return Boolean(settings?.verifier?.startsWith('v2.'));}
 async function wrapDiaryKeyForRecovery(key,recoveryCode,salt,primaryVerifier) {
   const recoveryKey=await deriveDiaryKey(recoveryCode,salt);
@@ -74,7 +77,7 @@ function diaryProtectionPanel() {
   const protectedCount=diaryEntries.filter(entry=>entry.protected || entry.locked || String(entry.body||'').startsWith('v1.')).length;
   return '<div class="diary-security-actions"><span class="desk-chip">'+(protectedCount?protectedCount+' protected '+(protectedCount===1?'entry':'entries'):'Entries stay unlocked')+'</span>'+
     (diaryKey?'<button type="button" class="diary-security" data-lock-diary="all" aria-label="Lock open diary entries">'+deskIcon('Diary')+'<span>Lock open entries</span></button>':'')+
-    (diaryKey && diaryEncryption && !hasDiaryRecovery()?'<button type="button" class="desk-link" data-add-diary-recovery>Set up recovery</button>':'')+'</div>';
+    (diaryKey && diaryEncryption?'<button type="button" class="desk-link" data-change-diary-passphrase>Passphrase &amp; recovery</button>':'')+'</div>';
 }
 async function saveDiaryForm(payload) {
   if (!payload.protected && !payload.locked) return await api('/record',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
@@ -101,8 +104,8 @@ function showDiaryLockDialog(id) {
   form.dataset.entry=id;
   form.innerHTML='<div class="diary-lock-dialog-head">'+deskIcon('Diary')+'<div><h2 id="diary-lock-title">'+(existing?'Lock this entry':'Set up a lock for this entry')+'</h2><p>'+
     (existing?'Enter your passphrase. Other entries stay unlocked.':'Create a passphrase for locked entries. Other entries stay unlocked.')+'</p><small>The entry title and text are encrypted; its date remains visible.</small></div></div>'+
-    '<label>'+(existing?'Passphrase or recovery code':'Passphrase')+'<input name="phrase" type="password" required maxlength="256" '+(existing?'autocomplete="current-password"':'minlength="12" autocomplete="new-password"')+'></label>'+
-    (existing?'':'<label>Repeat passphrase<input name="confirm" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></label><label class="diary-confirm"><input name="understand" type="checkbox" required> I saved this passphrase somewhere safe.</label>')+
+    diaryPasswordField(existing?'Passphrase or recovery code':'Passphrase','phrase',existing?'autocomplete="current-password"':'minlength="8" autocomplete="new-password"')+
+    (existing?'':'<p class="hint diary-password-guidance">Use at least 8 characters. A memorable short phrase is easier to recall than a PIN.</p>'+diaryPasswordField('Repeat passphrase','confirm','minlength="8" autocomplete="new-password"')+'<label class="diary-confirm"><input name="understand" type="checkbox" required> I saved this passphrase somewhere safe.</label>')+
     '<p class="error" role="alert" data-diary-lock-error></p><div class="dialog-actions"><button type="button" class="secondary" data-cancel-diary-lock>Cancel</button><button type="submit" class="primary">Lock this entry</button></div>';
   if (dialog.open) dialog.close();
   dialog.showModal();
@@ -162,7 +165,7 @@ async function protectDiaryEntry(form) {
     if (!await finishDiaryEdits() || view!=='Diary') return;
   const data=new FormData(form),phrase=String(data.get('phrase')||'');
     const create=!diaryEncryption;
-    if (create && (phrase.length<12 || phrase!==data.get('confirm') || !data.has('understand'))) throw Error('Use at least 12 characters, repeat the same passphrase, and confirm you saved it.');
+    if (create && (phrase.length<8 || phrase!==data.get('confirm') || !data.has('understand'))) throw Error('Use at least 8 characters, repeat the same passphrase, and confirm you saved it.');
     let settings=diaryEncryption,key,recoveryCode;
     if (create) {
       const salt=diaryEncode(crypto.getRandomValues(new Uint8Array(16)));
@@ -235,8 +238,9 @@ async function removeDiaryEntryLock(id) {
     notice.textContent=error.message;
   }
 }
-function showDiaryRecoveryCode(code) {
+function showDiaryRecoveryCode(code,savedMessage='Diary recovery code saved.') {
   const dialog=$('#diary-recovery-dialog');
+  dialog.dataset.savedMessage=savedMessage;
   $('#diary-recovery-code').textContent=code;
   $('#diary-recovery-status').textContent='';
   const checkbox=dialog.querySelector('[name=saved]');
@@ -261,7 +265,7 @@ diaryRecoveryDialog.addEventListener('submit',event=>{
   if(event.target.id!=='diary-recovery-form')return;
   event.preventDefault();
   $('#diary-recovery-dialog').close();
-  showSaveToast('Diary recovery code saved.');
+  showSaveToast(diaryRecoveryDialog.dataset.savedMessage||'Diary recovery code saved.');
 });
 async function setDiaryRecovery() {
   if(!diaryEncryption || !diaryKey || hasDiaryRecovery())return;
@@ -275,17 +279,88 @@ async function setDiaryRecovery() {
   render();
   showDiaryRecoveryCode(code);
 }
+async function showDiaryPassphraseDialog() {
+  if (!diaryKey || !diaryEncryption) return;
+  if (!await finishDiaryEdits(true) || view!=='Diary') return;
+  const dialog=$('#diary-passphrase-dialog'),form=$('#diary-passphrase-form');
+  form.innerHTML='<div class="diary-lock-dialog-head">'+deskIcon('Diary')+'<div><h2 id="diary-passphrase-title">Change diary passphrase</h2><p>All locked entries will be updated and a new recovery code will be created.</p><small>The old recovery code will stop working. Save the new one before closing.</small></div></div>'+
+    diaryPasswordField('New passphrase','newPhrase','minlength="8" autocomplete="new-password"')+
+    '<p class="hint diary-password-guidance">Use at least 8 characters. A memorable short phrase is easier to recall than a PIN.</p>'+
+    diaryPasswordField('Repeat new passphrase','confirm','minlength="8" autocomplete="new-password"')+
+    '<p id="diary-passphrase-error" class="error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary" data-cancel-diary-passphrase>Cancel</button><button type="submit" class="primary">Change and create recovery code</button></div>';
+  form.dataset.busy='false';
+  if (!dialog.open) dialog.showModal();
+  form.elements.newPhrase.focus();
+}
+async function changeDiaryPassphrase(form) {
+  if (form.dataset.busy==='true') return;
+  if (!diaryKey || !diaryEncryption) {$('#diary-passphrase-error').textContent='Unlock an entry before changing the diary passphrase.';return;}
+  const data=new FormData(form),phrase=String(data.get('newPhrase')||''),confirmation=String(data.get('confirm')||'');
+  const error=$('#diary-passphrase-error'),submit=form.querySelector('[type=submit]');
+  if (phrase.length<8 || phrase!==confirmation) {error.textContent=phrase.length<8?'Use at least 8 characters.':'The passphrases do not match.';return;}
+  form.dataset.busy='true';submit.disabled=true;error.textContent='';
+  const previousLabel=submit.textContent;submit.textContent='Updating locks…';
+  try {
+    const oldKey=diaryKey,oldSettings=diaryEncryption;
+    const protectedEntries=diaryEntries.filter(entry=>entry.protected || entry.cipher || String(entry.body||'').startsWith('v1.'));
+    const plainEntries=await Promise.all(protectedEntries.map(async entry=>{
+      const plain=await decryptDiaryEntry(oldKey,{...entry,title:entry.publicTitle||entry.title,body:entry.cipher||entry.body});
+      if (plain.unreadable) throw Error('A protected entry could not be read. No locks were changed.');
+      return plain;
+    }));
+    const salt=diaryEncode(crypto.getRandomValues(new Uint8Array(16)));
+    const key=await deriveDiaryKey(phrase,salt);
+    const primaryVerifier=await encryptDiaryText(key,diaryVerifier,diaryVerifier);
+    const recoveryCode=diaryEncode(crypto.getRandomValues(new Uint8Array(24)));
+    const verifier=await wrapDiaryKeyForRecovery(key,recoveryCode,salt,primaryVerifier);
+    const updated=await Promise.all(plainEntries.map(async entry=>({
+      id:entry.id,date:entry.date,previousCipher:entry.cipher,cipher:await encryptDiaryEntry(key,entry),entry
+    })));
+    await api('/diary-passphrase',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      oldSalt:oldSettings.salt,oldVerifier:oldSettings.verifier,salt,verifier,
+      entries:updated.map(({id,date,previousCipher,cipher})=>({id,date,previousCipher,cipher}))
+    })});
+    const byId=new Map(updated.map(item=>[item.id,{...item.entry,cipher:item.cipher,protected:true,locked:false}]));
+    diaryEncryption={salt,verifier};
+    diaryKey=key;
+    diaryEntries=diaryEntries.map(entry=>byId.get(entry.id)||entry);
+    $('#diary-passphrase-dialog').close();
+    render();
+    showDiaryRecoveryCode(recoveryCode,'Passphrase changed. New recovery code saved.');
+  } catch(caught) {error.textContent=caught.message||'The passphrase could not be changed. Your entries are unchanged.';}
+  finally {form.dataset.busy='false';submit.disabled=false;submit.textContent=previousLabel;}
+}
 document.addEventListener('click',event=>{
+  if (event.target.closest('[data-cancel-diary-passphrase]')) {$('#diary-passphrase-dialog').close();return;}
+  const toggle=event.target.closest('[data-diary-password-toggle]');
+  if (toggle) {
+    const input=toggle.parentElement.querySelector('input');
+    if (!input) return;
+    const showing=input.type==='password';
+    input.type=showing?'text':'password';
+    const label=showing?'Hide '+(toggle.dataset.label||'passphrase'):'Show '+(toggle.dataset.label||'passphrase');
+    toggle.setAttribute('aria-label',label);toggle.title=label;toggle.innerHTML=deskIcon(showing?'eye-off':'eye');
+    return;
+  }
+  if(event.target.closest('[data-change-diary-passphrase]')) {void showDiaryPassphraseDialog();return;}
   if(!event.target.closest('[data-add-diary-recovery]'))return;
   setDiaryRecovery().catch(error=>{notice.textContent=error.message;});
 });
 document.addEventListener('submit',event=>{
   if (event.target.id==='diary-lock-form') {event.preventDefault();void protectDiaryEntry(event.target);}
   if (event.target.id==='diary-unlock-form') {event.preventDefault();void unlockDiaryEntry(event.target);}
+  if (event.target.id==='diary-passphrase-form') {event.preventDefault();void changeDiaryPassphrase(event.target);}
 });
 const diaryUnlockFeedback=document.getElementById('diary-unlock-feedback');
 diaryUnlockFeedback.addEventListener('click',event=>{
-  if (event.target===diaryUnlockFeedback || event.target.closest('[data-close-diary-unlock-feedback]')) diaryUnlockFeedback.close();
+  if (event.target===diaryUnlockFeedback || event.target.closest('[data-close-diary-unlock-feedback],[data-use-diary-recovery]')) {
+    const useRecovery=Boolean(event.target.closest('[data-use-diary-recovery]'));
+    diaryUnlockFeedback.close();
+    if (useRecovery) {
+      const status=document.querySelector('[data-diary-unlock-status]');
+      if (status) status.textContent='Enter the recovery code you saved when you first locked an entry.';
+    }
+  }
 });
 diaryUnlockFeedback.addEventListener('close',()=>{
   const phrase=document.querySelector('#diary-unlock-form input[name="phrase"]');

@@ -593,6 +593,7 @@ async function handleWorkspace(request,env,identity,page) {
       if (url.pathname === '/api/workspace/diary' && request.method === 'GET') return await loadDiaryRecords(env.DB,owner);
       if (url.pathname === '/api/workspace/diary-encryption') return await updateDiaryEncryption(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/diary-recovery') return await updateDiaryRecovery(request,url,env.DB,owner);
+      if (url.pathname === '/api/workspace/diary-passphrase') return await rotateDiaryPassphrase(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/encrypted-diary') return await putEncryptedDiary(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/diary-lock-entry') return await lockDiaryEntry(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/diary-unlock-entry') return await removeDiaryEntryLock(request,url,env.DB,owner);
