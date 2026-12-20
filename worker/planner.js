@@ -272,7 +272,7 @@ const noteProjectSelect=(name,value,blank)=>noteLinkSelect(name,'Project',value,
 function documentEditor(record,diary=false,shared=false) {
   if (record?.grant && !shared) return sharedNoteReader(record);
   if (!record) return '<p class="empty">'+(diary?'Write your first diary entry.':'Select or add a note.')+'</p>';
-  if (diary && record.locked) return '<div class="diary-entry-unlock"><button type="button" class="desk-link document-back" data-document-list>Back to entries</button><div class="diary-lock-heading">'+deskIcon('Diary')+'<div><h2>Locked entry</h2><p>'+escape(record.date)+'</p></div></div><p class="hint">This entry title and text are encrypted. Enter your passphrase or recovery code to open it.</p><form id="diary-unlock-form" data-entry="'+record.id+'"><label>Passphrase or recovery code<input name="phrase" type="password" required maxlength="256" autocomplete="current-password"></label><p class="error" role="alert" data-diary-unlock-error></p><div class="module-actions"><button class="primary">Unlock entry</button><button type="button" class="desk-link" data-delete-document="'+record.id+'">Delete entry</button></div></form></div>';
+  if (diary && record.locked) return '<div class="diary-entry-unlock"><button type="button" class="desk-link document-back" data-document-list>Back to entries</button><div class="diary-lock-heading">'+deskIcon('Diary')+'<div><h2>Locked entry</h2><p>'+escape(record.date)+'</p></div></div><p class="hint">This entry title and text are encrypted. Enter your passphrase or recovery code to open it.</p><form id="diary-unlock-form" data-entry="'+record.id+'"><label>Passphrase or recovery code<input name="phrase" type="password" required maxlength="256" autocomplete="current-password"></label><p class="hint" role="status" data-diary-unlock-status></p><p class="error" role="alert" data-diary-unlock-error></p><div class="module-actions"><button class="primary">Unlock entry</button><button type="button" class="desk-link" data-delete-document="'+record.id+'">Delete entry</button></div></form></div>';
   const id=record.id;
   const draft=documentDrafts.get(id);
   const fields=draft?.value || documentFields(record);
@@ -281,6 +281,7 @@ function documentEditor(record,diary=false,shared=false) {
   const diarySecurity=diary&&!shared?(!record.protected
     ?'<button type="button" class="small diary-editor-lock" data-protect-diary-entry="'+id+'" aria-label="Lock this entry">'+deskIcon('Diary')+' Lock entry</button>'
     :(diaryKey?'<button type="button" class="small diary-editor-lock" data-lock-diary="all" aria-label="Lock open diary entries">'+deskIcon('Diary')+' Lock entries</button>':'')+
+      (diaryKey?'<button type="button" class="small diary-editor-lock" data-remove-diary-lock="'+id+'" aria-label="Remove lock from this entry" title="Save this entry without encryption">'+deskIcon('DiaryOpen')+' Remove lock</button>':'')+
       (diaryKey && diaryEncryption && !hasDiaryRecovery()?'<button type="button" class="small diary-editor-lock" data-add-diary-recovery aria-label="Set up diary recovery">'+deskIcon('Diary')+' Recovery</button>':'')):
     '';
   return '<form class="note-editor" data-document-form="'+id+'" data-kind="'+record.type+'">'+
@@ -510,8 +511,7 @@ function notesView() {
     '<section class="panel document-reader" id="note-preview" data-document-reader>'+documentEditor(selectedDocument(notes))+'</section></div>';
 }
 function diaryView() {
-  if (diaryLoadError) return '<section class="panel"><p class="error">'+escape(diaryLoadError)+'</p><button class="small" data-retry-diary>Reload diary</button></section>';
-  if (!diaryLoaded) return '<section class="panel"><p class="pending">Loading diary…</p><button class="small" data-retry-diary>Reload diary</button></section>';
+  if (!diaryLoaded) return '<section class="panel"><p class="pending">Loading diary…</p></section>';
   const entries=arrangedList(diaryEntries.filter(entry=>!entry.unreadable),'diary');
   const activeEntry=selectedDocument(entries);
   const prompt='<div class="diary-prompt"><h3>Reflection prompt</h3><p>'+diaryPrompts[diaryPromptIndex]+'</p>'+
@@ -538,11 +538,10 @@ async function loadDiary() {
       plainDiaryVersion=data.version;
       diaryEntries=entries;
       diaryLoaded=true;
-      diaryLoadError='';
       notice.textContent='';
       render();
-    } catch (error) {
-      if (view==='Diary') {diaryLoadError=error.message;diaryLoaded=true;notice.textContent=error.message;render();}
+    } catch {
+      // Keep the existing loading state on a failed request; the next normal reload retries it.
     }
   })();
   try { await diaryRequest; }

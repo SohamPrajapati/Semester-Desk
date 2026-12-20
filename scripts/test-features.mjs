@@ -111,6 +111,10 @@ try {
   assert.equal(sql.prepare('SELECT body FROM records WHERE id=?').get(unlockedDiary.id).body,packet);
   assert.equal((await request(guest,'PUT','/api/workspace/diary-lock-entry',{id:unlockedDiary.id,title:unlockedDiary.title,date:unlockedDiary.date,
     salt:'A'.repeat(22),cipher:packet,previousBody:'[]'})).status,409);
+  assert.equal((await request(guest,'PUT','/api/workspace/diary-unlock-entry',{id:unlockedDiary.id,title:unlockedDiary.title,date:unlockedDiary.date,
+    salt:'A'.repeat(22),cipher:packet,body:'[]'})).status,200);
+  assert.equal(sql.prepare('SELECT title,body FROM records WHERE id=?').get(unlockedDiary.id).title,'Unlocked reflection');
+  assert.equal(sql.prepare('SELECT body FROM records WHERE id=?').get(unlockedDiary.id).body,'[]');
   const task={id:randomUUID(),type:'task',title:'Finish checklist',repeat:'none'};
   assert.equal((await save(task)).status,200);
   assert.equal((await request(guest,'PUT','/api/workspace/completion',{id:task.id,date:'',done:true})).status,200);

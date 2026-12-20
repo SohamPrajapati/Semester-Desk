@@ -595,6 +595,7 @@ async function handleWorkspace(request,env,identity,page) {
       if (url.pathname === '/api/workspace/diary-recovery') return await updateDiaryRecovery(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/encrypted-diary') return await putEncryptedDiary(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/diary-lock-entry') return await lockDiaryEntry(request,url,env.DB,owner);
+      if (url.pathname === '/api/workspace/diary-unlock-entry') return await removeDiaryEntryLock(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/project-status' && request.method === 'PUT') {
         if (request.headers.get('Origin') !== url.origin) return fail('Open the workspace directly and try again.',403);
         const data = await request.json().catch(()=>null);

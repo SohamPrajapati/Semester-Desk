@@ -1307,7 +1307,6 @@ a.inbox-signup:hover strong{text-decoration:underline}
 .diary-lock-heading{display:flex;align-items:center;gap:12px;padding:12px 0 16px}.diary-lock-heading>svg{width:24px;height:24px;color:var(--green)}.diary-lock-heading h2,.diary-lock-heading p{margin:0}.diary-lock-heading p{color:var(--muted);font-size:.875rem}
 .diary-security-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}.diary-recovery-ready{color:var(--green);background:var(--highlight)}#diary-recovery-dialog{width:min(440px,calc(100vw - 28px))}.diary-recovery-code{overflow-wrap:anywhere;white-space:pre-wrap;text-align:center;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--canvas);font:650 1.05rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.045em;color:var(--ink)}.diary-recovery-confirm{display:flex;align-items:center;gap:9px;margin:12px 0}.diary-recovery-confirm input{flex:none;width:17px;height:17px}
 .diary-entry-open{display:inline-flex;vertical-align:-3px;margin-right:6px;color:var(--green)}.diary-entry-open svg{display:block;width:15px;height:15px}
-@media(min-width:687px){.note-editor-head .diary-editor-lock{display:none}}
 :root[data-theme=aurora-light] {
   color-scheme:light;
   --ink:#242043;--muted:#594d72;--soft:var(--muted);
@@ -1554,6 +1553,7 @@ summary::marker{content:""}
 #forecast{margin-top:12px}
 #forecast strong{display:block;font-size:1.04rem;margin-bottom:4px}
 .note-head-actions,.note-head-actions .note-share,#share-activity h2{display:flex;align-items:center;gap:7px}
+.note-head-actions{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
 #share-activity h2 svg{color:var(--accent-ink)}
 #version-content .dialog-actions{display:flex;justify-content:flex-end;margin:16px 0 0;padding:0}
 #version-error:empty{display:none}
@@ -2672,7 +2672,7 @@ const noteProjectSelect=(name,value,blank)=>noteLinkSelect(name,'Project',value,
 function documentEditor(record,diary=false,shared=false) {
   if (record?.grant && !shared) return sharedNoteReader(record);
   if (!record) return '<p class="empty">'+(diary?'Write your first diary entry.':'Select or add a note.')+'</p>';
-  if (diary && record.locked) return '<div class="diary-entry-unlock"><button type="button" class="desk-link document-back" data-document-list>Back to entries</button><div class="diary-lock-heading">'+deskIcon('Diary')+'<div><h2>Locked entry</h2><p>'+escape(record.date)+'</p></div></div><p class="hint">This entry title and text are encrypted. Enter your passphrase or recovery code to open it.</p><form id="diary-unlock-form" data-entry="'+record.id+'"><label>Passphrase or recovery code<input name="phrase" type="password" required maxlength="256" autocomplete="current-password"></label><p class="error" role="alert" data-diary-unlock-error></p><div class="module-actions"><button class="primary">Unlock entry</button><button type="button" class="desk-link" data-delete-document="'+record.id+'">Delete entry</button></div></form></div>';
+  if (diary && record.locked) return '<div class="diary-entry-unlock"><button type="button" class="desk-link document-back" data-document-list>Back to entries</button><div class="diary-lock-heading">'+deskIcon('Diary')+'<div><h2>Locked entry</h2><p>'+escape(record.date)+'</p></div></div><p class="hint">This entry title and text are encrypted. Enter your passphrase or recovery code to open it.</p><form id="diary-unlock-form" data-entry="'+record.id+'"><label>Passphrase or recovery code<input name="phrase" type="password" required maxlength="256" autocomplete="current-password"></label><p class="hint" role="status" data-diary-unlock-status></p><p class="error" role="alert" data-diary-unlock-error></p><div class="module-actions"><button class="primary">Unlock entry</button><button type="button" class="desk-link" data-delete-document="'+record.id+'">Delete entry</button></div></form></div>';
   const id=record.id;
   const draft=documentDrafts.get(id);
   const fields=draft?.value || documentFields(record);
@@ -2681,6 +2681,7 @@ function documentEditor(record,diary=false,shared=false) {
   const diarySecurity=diary&&!shared?(!record.protected
     ?'<button type="button" class="small diary-editor-lock" data-protect-diary-entry="'+id+'" aria-label="Lock this entry">'+deskIcon('Diary')+' Lock entry</button>'
     :(diaryKey?'<button type="button" class="small diary-editor-lock" data-lock-diary="all" aria-label="Lock open diary entries">'+deskIcon('Diary')+' Lock entries</button>':'')+
+      (diaryKey?'<button type="button" class="small diary-editor-lock" data-remove-diary-lock="'+id+'" aria-label="Remove lock from this entry" title="Save this entry without encryption">'+deskIcon('DiaryOpen')+' Remove lock</button>':'')+
       (diaryKey && diaryEncryption && !hasDiaryRecovery()?'<button type="button" class="small diary-editor-lock" data-add-diary-recovery aria-label="Set up diary recovery">'+deskIcon('Diary')+' Recovery</button>':'')):
     '';
   return '<form class="note-editor" data-document-form="'+id+'" data-kind="'+record.type+'">'+
@@ -2910,8 +2911,7 @@ function notesView() {
     '<section class="panel document-reader" id="note-preview" data-document-reader>'+documentEditor(selectedDocument(notes))+'</section></div>';
 }
 function diaryView() {
-  if (diaryLoadError) return '<section class="panel"><p class="error">'+escape(diaryLoadError)+'</p><button class="small" data-retry-diary>Reload diary</button></section>';
-  if (!diaryLoaded) return '<section class="panel"><p class="pending">Loading diary…</p><button class="small" data-retry-diary>Reload diary</button></section>';
+  if (!diaryLoaded) return '<section class="panel"><p class="pending">Loading diary…</p></section>';
   const entries=arrangedList(diaryEntries.filter(entry=>!entry.unreadable),'diary');
   const activeEntry=selectedDocument(entries);
   const prompt='<div class="diary-prompt"><h3>Reflection prompt</h3><p>'+diaryPrompts[diaryPromptIndex]+'</p>'+
@@ -2938,11 +2938,10 @@ async function loadDiary() {
       plainDiaryVersion=data.version;
       diaryEntries=entries;
       diaryLoaded=true;
-      diaryLoadError='';
       notice.textContent='';
       render();
-    } catch (error) {
-      if (view==='Diary') {diaryLoadError=error.message;diaryLoaded=true;notice.textContent=error.message;render();}
+    } catch {
+      // Keep the existing loading state on a failed request; the next normal reload retries it.
     }
   })();
   try { await diaryRequest; }
@@ -3723,7 +3722,6 @@ let diaryKey=null;
 let diaryEncryption=null;
 let plainDiaryVersion=null;
 let diarySetup=false;
-let diaryLoadError='';
 const diaryRecoveryContext='semester-desk-diary-recovery';
 
 function diaryEncode(bytes) {
@@ -3734,7 +3732,8 @@ function diaryEncode(bytes) {
   return btoa(binary).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 }
 function diaryDecode(value) {
-  return Uint8Array.from(atob(value.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+  const base=value.replaceAll('-','+').replaceAll('_','/');
+  return Uint8Array.from(atob(base+'='.repeat((4-base.length%4)%4)),c=>c.charCodeAt(0));
 }
 async function deriveDiaryKey(passphrase,salt) {
   const material=await crypto.subtle.importKey('raw',diaryTextEncoder.encode(passphrase),'PBKDF2',false,['deriveKey']);
@@ -3880,8 +3879,12 @@ async function protectDiaryEntry(form) {
 }
 async function unlockDiaryEntry(form) {
   const id=form.dataset.entry,entry=diaryEntries.find(row=>row.id===id),phrase=String(new FormData(form).get('phrase')||'');
-  if (!entry || !diaryEncryption) return;
+  const message=form.querySelector('[data-diary-unlock-error]');
+  const status=form.querySelector('[data-diary-unlock-status]');
+  if (!entry || !diaryEncryption) {message.textContent='Diary security details are unavailable. Reload the diary and try again.';return;}
   const submit=form.querySelector('[type=submit]');submit.disabled=true;
+  message.textContent='';
+  status.textContent='Checking passphrase…';
   try {
     const key=await verifyDiaryPhrase(phrase,diaryEncryption);
     const raw={...entry,body:entry.cipher || entry.body,title:entry.publicTitle || entry.title};
@@ -3889,10 +3892,28 @@ async function unlockDiaryEntry(form) {
     if (unlocked.unreadable) throw Error('This entry could not be decrypted. Its saved copy is unchanged.');
     diaryKey=key;
     diaryEntries=diaryEntries.map(row=>row.id===id?unlocked:row);
+    rememberLibraryDocument(id);
     render();
   } catch(error) {
-    form.querySelector('[data-diary-unlock-error]').textContent=error.name==='OperationError'?'Incorrect passphrase or recovery code.':error.message;
+    status.textContent='';
+    message.textContent=error.name==='OperationError'?'Incorrect passphrase or recovery code.':error.message;
     submit.disabled=false;
+  }
+}
+async function removeDiaryEntryLock(id) {
+  const entry=diaryEntries.find(row=>row.id===id);
+  if (!entry?.protected || entry.locked || !diaryKey || !entry.cipher) return;
+  if (!confirm('Remove the lock from this entry? Its title and text will be stored as a normal diary entry.')) return;
+  if (!await finishDiaryEdits() || view!=='Diary') return;
+  try {
+    await api('/diary-unlock-entry',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      id:entry.id,title:entry.title,date:entry.date,body:entry.body,cipher:entry.cipher,salt:diaryEncryption.salt
+    })});
+    diaryEntries=diaryEntries.map(row=>row.id===id?{...row,protected:false,locked:false,cipher:'',publicTitle:'',body:entry.body,title:entry.title}:row);
+    render();
+    showSaveToast('Entry lock removed.');
+  } catch(error) {
+    notice.textContent=error.message;
   }
 }
 function showDiaryRecoveryCode(code) {
@@ -3947,6 +3968,8 @@ document.addEventListener('click',event=>{
   if (event.target.closest('[data-cancel-diary-lock]')) $('#diary-lock-dialog').close();
   const button=event.target.closest('[data-protect-diary-entry]');
   if (button) showDiaryLockDialog(button.dataset.protectDiaryEntry);
+  const remove=event.target.closest('[data-remove-diary-lock]');
+  if (remove) void removeDiaryEntryLock(remove.dataset.removeDiaryLock);
 });
 
 async function openWorkspaceTools(mode) {
@@ -6937,7 +6960,6 @@ document.addEventListener('click',event=>{
     view='Tables';
   });
   if (data.command) applyRichCommand(data.command);
-  if ('retryDiary' in data) loadDiary();
   if ('diaryPrompt' in data) {diaryPromptIndex=(diaryPromptIndex+1)%diaryPrompts.length;render();$('[data-diary-prompt]')?.focus();}
   if ('lockDiary' in data) void lockDiary();
   if ('retrySharing' in data) loadSharing();

@@ -122,3 +122,16 @@ async function lockDiaryEntry(request,url,db,owner) {
   ]);
   return updated.meta.changes?json({ok:true}):fail('This diary entry or its lock settings changed. Reload and try again.',409);
 }
+
+async function removeDiaryEntryLock(request,url,db,owner) {
+  if (request.method!=='PUT') return fail('Method unavailable.',405);
+  if (request.headers.get('Origin')!==url.origin) return fail('Open Semester Desk directly and try again.',403);
+  const item=await request.json().catch(()=>null);
+  if (typeof item?.id!=='string' || !idPattern.test(item.id) || !validDate(item.date) || !diarySalt(item.salt) ||
+      !diaryPacket(item.cipher) || typeof item.title!=='string' || !item.title.trim() || item.title.length>180 ||
+      !validDiaryDocumentBody(item.body)) return fail('Invalid diary unlock request.');
+  const result=await db.prepare(`UPDATE records SET title=?,date=?,body=? WHERE owner=? AND id=? AND type='diary'
+    AND body=? AND EXISTS(SELECT 1 FROM diary_encryption WHERE owner=? AND salt=?)`)
+    .bind(item.title.trim(),item.date,item.body,owner,item.id,item.cipher,owner,item.salt).run();
+  return result.meta.changes?json({ok:true}):fail('This diary entry changed. Reload and try again.',409);
+}

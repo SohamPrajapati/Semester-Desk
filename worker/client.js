@@ -1103,7 +1103,6 @@ document.addEventListener('click',event=>{
     view='Tables';
   });
   if (data.command) applyRichCommand(data.command);
-  if ('retryDiary' in data) loadDiary();
   if ('diaryPrompt' in data) {diaryPromptIndex=(diaryPromptIndex+1)%diaryPrompts.length;render();$('[data-diary-prompt]')?.focus();}
   if ('lockDiary' in data) void lockDiary();
   if ('retrySharing' in data) loadSharing();
