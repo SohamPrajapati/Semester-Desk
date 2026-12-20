@@ -803,6 +803,25 @@ progress::-moz-progress-bar{background:var(--card-accent,var(--green));border-ra
 .theme-shortcut:disabled{color:var(--muted)}
 .term-select{display:grid;gap:4px;min-width:0;margin:0!important;font-size:.8125rem;font-weight:650;color:var(--muted)}
 .term-select select{width:100%;min-height:44px;margin:0!important;font-size:1rem;color:var(--ink);background:var(--paper);border:1px solid var(--input-border);border-radius:8px}
+.academic-break-row{align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.academic-break-repeat{display:flex;align-items:center;gap:8px;margin:8px 0!important;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--canvas)}
+.academic-break-repeat input{width:18px;height:18px;margin:0;accent-color:var(--accent-ink)}
+.diary-lock-dialog-head{display:flex;align-items:flex-start;gap:12px;margin:0 0 16px}
+.diary-lock-dialog-head>svg{width:38px;height:38px;padding:8px;flex:none;border:1px solid var(--line);border-radius:11px;background:var(--highlight);color:var(--accent-ink)}
+.diary-lock-dialog-head h2,.diary-lock-dialog-head p{margin:0 0 5px}
+.diary-lock-dialog-head p{color:var(--muted);font-size:.875rem}
+#diary-lock-dialog{width:min(440px,calc(100vw - 28px))}
+.diary-entry-unlock{max-width:520px;margin:0 auto}
+.diary-entry-unlock .diary-lock-heading{margin:22px 0 12px}
+.diary-entry-unlock form{display:grid;gap:10px}
+.diary-entry-unlock .module-actions{margin-top:0}
+.diary-entry-open[aria-label="Diary entry locked"]{color:var(--accent-ink)}
+.all-tasks-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0}
+@media(max-width:480px){
+ .all-tasks-head{align-items:stretch;flex-direction:column;gap:10px}
+ .all-tasks-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ .all-tasks-actions button{width:100%;min-height:42px;padding-inline:8px}
+}
 .timetable-toolbar{display:grid;grid-template-columns:minmax(0,19rem) minmax(0,1fr);align-items:end;gap:10px}
 .timetable-controls{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
 .timetable-controls button,.semester-picker-row button{min-height:44px}

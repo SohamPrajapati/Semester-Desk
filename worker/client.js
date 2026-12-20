@@ -24,6 +24,7 @@ let deadlineLayout='table';
 let openModuleId='';
 let records = [];
 let completions = new Set();
+let completionTimes = new Map();
 let ready = false;
 let formRecord;
 let workspaceOffline;
@@ -85,7 +86,11 @@ function selectedSemester(choice) {
 }
 function classesOn(date) {
   const breaks=dataFor(byId(workspaceAppearanceId)).breaks || [];
-  if (breaks.some(item=>date>=item.start&&date<=item.end)) return [];
+  if (breaks.some(item=>{
+    if (!item.annual) return date>=item.start&&date<=item.end;
+    const from=item.start.slice(5),through=item.end.slice(5),current=date.slice(5);
+    return from<=through?current>=from&&current<=through:current>=from||current<=through;
+  })) return [];
   return records.filter(record=>{
     if (record.type!=='class' || Number(record.weekday)!==utc(date).getUTCDay()) return false;
     const period=semesterPeriod(byId(byId(record.parent)?.parent)?.title);
@@ -189,6 +194,7 @@ function assignmentDefault(module,now = new Date()) {
 }
 
 function itemsOn(date,source=records) {
+  if (!Array.isArray(source)) source=Array.isArray(records)?records:[];
   return source.filter(record => {
     if (['habit','revision'].includes(record.type) || !record.date || record.date > date) return false;
     if (record.date === date) return true;
@@ -261,18 +267,24 @@ function todayView() {
   const dated=calendarItems(today);
   const due=dated.filter(record=>['task','assignment','projectTask'].includes(record.type));
   const personalTasks=records.filter(record=>record.type==='task').concat(sharedRecords('task'));
-  if(showAllTasks) return '<section class="panel"><div class="section-head"><h2>Personal tasks</h2><div class="module-actions"><button class="small primary" data-new="task">+ Add personal task</button>'+
-    '<button class="small" data-all-tasks="back">Back to Today</button></div></div>'+
-    (personalTasks.length ? personalTasks.map(record=>{
-      if(record.grant) return receivedRow(record);
+  if(showAllTasks) {
+    const taskRows=personalTasks.map((source,index)=>{
+      if(source.grant) return {html:receivedRow(source),done:false,time:0,index};
+      let record=source;
       const scheduled=itemsOn(today).find(item=>item.id===record.id);
-      if(scheduled) return entry(scheduled);
+      if(scheduled) record={...record,occurrence:scheduled.occurrence};
       if(record.date && record.repeat!=='none' && record.date<today) {
         const next=Array.from({length:7},(_,i)=>shift(today,i+1)).flatMap(date=>itemsOn(date)).find(item=>item.id===record.id);
-        if(next) return entry(next);
+        if(next) record={...record,occurrence:next.occurrence};
       }
-      return entry(record);
-    }).join('') : '<p class="empty">Add a personal task from Quick add.</p>')+'</section>';
+      const occurrence=record.occurrence || record.date || '';
+      const key=occurrenceKey(record.id,occurrence);
+      return {html:entry(record),done:completions.has(key),time:completionTimes.get(key)||0,index};
+    }).sort((a,b)=>Number(a.done)-Number(b.done) || (a.done ? b.time-a.time : 0) || a.index-b.index);
+    return '<section class="panel"><div class="section-head all-tasks-head"><h2>Personal tasks</h2><div class="module-actions all-tasks-actions"><button class="small primary" data-new="task">+ Add personal task</button>'+ 
+    '<button class="small" data-all-tasks="back">Back to Today</button></div></div>'+
+    (taskRows.length ? taskRows.map(row=>row.html).join('') : '<p class="empty">Add a personal task from Quick add.</p>')+'</section>';
+  }
   const classes=classesOn(today);
   const classSummary=upcomingClassCard();
   const overdue=records.filter(r=>r.date && r.date<today && (projectItem(r)?r.format!=='done':
@@ -725,7 +737,7 @@ function render() {
   document.body.dataset.view=view;
   $('#add').textContent=({University:'+ Add semester',Timetable:'+ Add class',Habits:'+ Add habit',Revision:'+ Add review',Projects:'+ Add project',Tables:'+ Add table',Notes:'+ Add note',Diary:'+ Write today'})[view] || '+ Add task';
   $('#semester-import').hidden=view!=='University';
-  $('#add').disabled=!ready || (view === 'Timetable' && !modules().length) || (view==='Diary' && (!diaryLoaded || diarySetup || (diaryEncryption && !diaryKey)));
+  $('#add').disabled=!ready || (view === 'Timetable' && !modules().length) || (view==='Diary' && !diaryLoaded);
   $('#add').hidden=['Today','Analytics','Calendar','Timetable','Deadlines','Sharing'].includes(view);
   $('#add').dataset.disabledReason=view==='Diary'?'Unlock the diary first.':'Wait for the workspace to load.';
   $('#quick-add').dataset.disabledReason='Wait for the workspace to load.';
@@ -796,6 +808,7 @@ function clearWorkspaceForSignIn() {
   $('#fields').replaceChildren();
   records=[];
   completions.clear();
+  completionTimes.clear();
   habitMinutes.clear();
   ready=false;
   updateInbox();
@@ -818,6 +831,7 @@ async function load() {
   const layoutRevision=listLayoutRevision;
   try {
     const data=await (workspaceOffline ? workspaceOffline.readWorkspace(()=>api()) : api());
+    if (!Array.isArray(data?.records) || !Array.isArray(data?.completions)) throw Error('Your workspace returned an unexpected data format. Reload and try again.');
     records=data.records;
     const workspace=data.workspace || $('.layout').dataset.workspace;
     initializeTableDisplay(workspace);
@@ -832,6 +846,7 @@ async function load() {
     if (!workspaceOffline?.limited) setAdminAccount(data.canManageSite===true);
     reminderMinutes=data.reminderMinutes ?? 1440;
     completions=new Set(data.completions.map(r=>occurrenceKey(r.record_id,r.occurrence)));
+    completionTimes=new Map(data.completions.map((row,index)=>[occurrenceKey(row.record_id,row.occurrence),(Number(row.completed_at)||0)*1000000+(Number(row.completion_order)||index+1)]));
     habitMinutes=new Map(data.completions.filter(item=>item.minutes!=null).map(item=>[occurrenceKey(item.record_id,item.occurrence),item.minutes]));
     for (const key of ['deadlineSemester','semester','noteModule','noteProject']) {
       if (filters[key] && filters[key]!=='all' && !byId(filters[key])) filters[key]=key==='deadlineSemester' || key==='semester'?null:'';
@@ -1090,8 +1105,6 @@ document.addEventListener('click',event=>{
   if (data.command) applyRichCommand(data.command);
   if ('retryDiary' in data) loadDiary();
   if ('diaryPrompt' in data) {diaryPromptIndex=(diaryPromptIndex+1)%diaryPrompts.length;render();$('[data-diary-prompt]')?.focus();}
-  if ('encryptDiary' in data) void openDiaryProtection();
-  if ('cancelDiaryEncryption' in data) {diarySetup=false;render();}
   if ('lockDiary' in data) void lockDiary();
   if ('retrySharing' in data) loadSharing();
   if (data.openShared) openGrant(data.openShared,data.shareKind);
@@ -1371,7 +1384,8 @@ document.addEventListener('change',async event=>{
     } else {
       await api('/completion',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:input.dataset.check,date:input.dataset.date,done:input.checked})});
       const key=occurrenceKey(input.dataset.check,input.dataset.date);
-      if(input.checked) completions.add(key); else completions.delete(key);
+      if(input.checked) {completions.add(key);completionTimes.set(key,Date.now()*1000);}
+      else {completions.delete(key);completionTimes.delete(key);}
     }
     render();
     document.querySelector('[data-check="'+input.dataset.check+'"][data-date="'+input.dataset.date+'"]')?.focus();

@@ -225,7 +225,7 @@ function documentPicker(entries){
   return entries.length?entries.map(record=>{
     const context=record.grant?'':documentContext(record);
     const isPinned=pinned.has(record.id);
-    const diaryState=key==='diary'?'<span class="diary-entry-open" title="Unlocked on this device" aria-label="Diary entry unlocked">'+deskIcon('DiaryOpen')+'</span>':'';
+    const diaryState=key==='diary'?'<span class="diary-entry-open" title="'+(record.locked?'Locked entry':'Unlocked entry')+'" aria-label="Diary entry '+(record.locked?'locked':'unlocked')+'">'+deskIcon(record.locked?'Diary':'DiaryOpen')+'</span>':'';
     return '<div class="document-list-item'+(record.grant?' received-document':'')+'" data-order-item="'+record.id+'" data-order-group="'+(isPinned?'pinned':'normal')+'">'+
       (movable?listMoveHandle(record):'')+
       '<button type="button" class="document-pick" data-select-document="'+record.id+
@@ -272,15 +272,16 @@ const noteProjectSelect=(name,value,blank)=>noteLinkSelect(name,'Project',value,
 function documentEditor(record,diary=false,shared=false) {
   if (record?.grant && !shared) return sharedNoteReader(record);
   if (!record) return '<p class="empty">'+(diary?'Write your first diary entry.':'Select or add a note.')+'</p>';
+  if (diary && record.locked) return '<div class="diary-entry-unlock"><button type="button" class="desk-link document-back" data-document-list>Back to entries</button><div class="diary-lock-heading">'+deskIcon('Diary')+'<div><h2>Locked entry</h2><p>'+escape(record.date)+'</p></div></div><p class="hint">This entry title and text are encrypted. Enter your passphrase or recovery code to open it.</p><form id="diary-unlock-form" data-entry="'+record.id+'"><label>Passphrase or recovery code<input name="phrase" type="password" required maxlength="256" autocomplete="current-password"></label><p class="error" role="alert" data-diary-unlock-error></p><div class="module-actions"><button class="primary">Unlock entry</button><button type="button" class="desk-link" data-delete-document="'+record.id+'">Delete entry</button></div></form></div>';
   const id=record.id;
   const draft=documentDrafts.get(id);
   const fields=draft?.value || documentFields(record);
   const error=documentErrors.get(id);
   const kind=diary?'entry':'note';
-  const diarySecurity=diary&&!shared?(diaryEncryption&&diaryKey
-    ?(!hasDiaryRecovery()?'<button type="button" class="small diary-editor-lock" data-add-diary-recovery aria-label="Set up diary recovery">'+deskIcon('Diary')+' Recovery</button>':'')+
-      '<button type="button" class="small diary-editor-lock" data-lock-diary aria-label="Lock diary">'+deskIcon('Diary')+' Lock</button>'
-    :!diaryEncryption?'<button type="button" class="small diary-editor-lock" data-encrypt-diary aria-label="Protect diary with a passphrase">'+deskIcon('Diary')+' Protect</button>':''):
+  const diarySecurity=diary&&!shared?(!record.protected
+    ?'<button type="button" class="small diary-editor-lock" data-protect-diary-entry="'+id+'" aria-label="Lock this entry">'+deskIcon('Diary')+' Lock entry</button>'
+    :(diaryKey?'<button type="button" class="small diary-editor-lock" data-lock-diary="all" aria-label="Lock open diary entries">'+deskIcon('Diary')+' Lock entries</button>':'')+
+      (diaryKey && diaryEncryption && !hasDiaryRecovery()?'<button type="button" class="small diary-editor-lock" data-add-diary-recovery aria-label="Set up diary recovery">'+deskIcon('Diary')+' Recovery</button>':'')):
     '';
   return '<form class="note-editor" data-document-form="'+id+'" data-kind="'+record.type+'">'+
     '<div class="note-editor-head"><button type="button" class="desk-link document-back" data-document-list>Back to '+(diary?'entries':'notes')+'</button>'+
@@ -509,9 +510,8 @@ function notesView() {
     '<section class="panel document-reader" id="note-preview" data-document-reader>'+documentEditor(selectedDocument(notes))+'</section></div>';
 }
 function diaryView() {
+  if (diaryLoadError) return '<section class="panel"><p class="error">'+escape(diaryLoadError)+'</p><button class="small" data-retry-diary>Reload diary</button></section>';
   if (!diaryLoaded) return '<section class="panel"><p class="pending">Loading diary…</p><button class="small" data-retry-diary>Reload diary</button></section>';
-  if (!diaryEncryption && !diarySetup && !workspaceOffline?.limited) diarySetup=true;
-  if (diarySetup || (diaryEncryption && !diaryKey)) return '<section class="panel diary-locked-state"><div class="diary-lock-heading">'+deskIcon('Diary')+'<div><h2>'+(diaryEncryption?'Diary locked':'Set up diary lock')+'</h2><p>'+(diaryEncryption?'Your entries are encrypted until you unlock them.':'Choose a passphrase to encrypt all diary entries.')+'</p></div></div>'+diaryProtectionPanel()+'</section>';
   const entries=arrangedList(diaryEntries.filter(entry=>!entry.unreadable),'diary');
   const activeEntry=selectedDocument(entries);
   const prompt='<div class="diary-prompt"><h3>Reflection prompt</h3><p>'+diaryPrompts[diaryPromptIndex]+'</p>'+
@@ -530,16 +530,19 @@ async function loadDiary() {
       if (view!=='Diary') return;
       const key=diaryKey;
       const settings=data.encryption;
-      const entries=settings && key ? await Promise.all(data.entries.map(entry=>decryptDiaryEntry(key,entry))) : data.entries;
+      if (!Array.isArray(data?.entries)) throw Error('Diary returned an unexpected data format. Reload and try again.');
+      const entries=settings && key ? await Promise.all(data.entries.map(entry=>String(entry.body||'').startsWith('v1.')?decryptDiaryEntry(key,entry):entry)) :
+        data.entries.map(entry=>String(entry.body||'').startsWith('v1.')?{...entry,publicTitle:entry.title,title:'Locked entry',body:null,cipher:entry.body,protected:true,locked:true}:entry);
       if (view!=='Diary' || (settings && diaryKey!==key)) return;
       diaryEncryption=settings;
       plainDiaryVersion=data.version;
-      diaryEntries=settings && !key ? [] : entries;
+      diaryEntries=entries;
       diaryLoaded=true;
+      diaryLoadError='';
       notice.textContent='';
       render();
     } catch (error) {
-      if (view==='Diary') notice.textContent=error.message;
+      if (view==='Diary') {diaryLoadError=error.message;diaryLoaded=true;notice.textContent=error.message;render();}
     }
   })();
   try { await diaryRequest; }

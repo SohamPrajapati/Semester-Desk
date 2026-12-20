@@ -56,12 +56,15 @@ function studentOpen(kind,title){
   if (!studentDialog().open) studentDialog().showModal();
   return studentState;
 }
-function manageAcademicBreaks(){
+function manageAcademicBreaks(editIndex=-1){
   const state=studentOpen('breaks','Academic breaks');
   const breaks=dataFor(byId(workspaceAppearanceId)).breaks || [];
-  studentPanel().innerHTML='<p class="hint">Recurring classes are hidden from Calendar and Today during these dates. Your class schedule stays saved.</p>'+
-    breaks.map((item,index)=>'<div class="row"><div class="row-info"><strong>'+escape(item.title)+'</strong><small>'+escape(item.start)+' – '+escape(item.end)+'</small></div><button class="small danger" data-remove-break="'+index+'">Remove</button></div>').join('')+
-    '<form id="academic-break-form"><label>Name<input name="title" value="Christmas holidays" maxlength="80" required></label><div class="student-pair"><label>From<input type="date" name="start" value="2026-12-22" required></label><label>Through<input type="date" name="end" value="2027-01-04" required></label></div><button class="primary">Save break</button></form>';
+  const index=Number.isInteger(editIndex)?editIndex:-1,item=breaks[index];
+  if(item) state.editBreak=index;
+  const dateText=value=>new Date(value+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+  studentPanel().innerHTML='<p class="hint">Classes are hidden during these breaks. Choose “Repeats every year” for holidays such as Christmas.</p>'+
+    (breaks.length?breaks.map((row,rowIndex)=>'<div class="row academic-break-row"><div class="row-info"><strong>'+escape(row.title)+'</strong><small>'+escape(dateText(row.start)+' – '+dateText(row.end)+(row.annual?' · Every year':' · '+row.start.slice(0,4)))+'</small></div><div class="module-actions"><button class="small" data-edit-break="'+rowIndex+'">Edit</button><button class="small danger" data-remove-break="'+rowIndex+'">Remove</button></div></div>').join(''):'<p class="empty">No academic breaks added.</p>')+
+    '<form id="academic-break-form" class="academic-break-form"><h3>'+(item?'Edit break':'Add a break')+'</h3><label>Name<input name="title" value="'+escape(item?.title || 'Christmas holidays')+'" maxlength="80" required></label><div class="student-pair"><label>From<input type="date" name="start" value="'+escape(item?.start || '2026-12-22')+'" required></label><label>Through<input type="date" name="end" value="'+escape(item?.end || '2027-01-04')+'" required></label></div><label class="academic-break-repeat"><input type="checkbox" name="annual"'+(item?item.annual?' checked':'':' checked')+'> Repeats every year</label><div class="module-actions"><button type="button" class="secondary" data-cancel-break-edit'+(item?'':' hidden')+'>Cancel edit</button><button class="primary">'+(item?'Save changes':'Save break')+'</button></div></form>';
 }
 function showInstall(){
   studentOpen('install','Install Semester Desk');

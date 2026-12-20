@@ -276,4 +276,4 @@ function receivedModuleCard(item) {
     '<div class="module-card-info">'+deskIcon('Calendar')+count('assessment')+' assessments · '+count('assignment')+' assignments</div>'+
     '<div class="module-card-footer"><button class="desk-link" data-received-module="'+item.id+'">Open module'+deskIcon('chevron')+'</button></div></section>';
 }
-const calendarItems=date=>itemsOn(date,[...records,...['task','assignment','assessment','projectTask','study'].flatMap(sharedRecords)]);
+const calendarItems=date=>itemsOn(date,[...(Array.isArray(records)?records:[]),...['task','assignment','assessment','projectTask','study'].flatMap(sharedRecords)]);

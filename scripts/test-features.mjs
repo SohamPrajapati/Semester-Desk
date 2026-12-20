@@ -81,7 +81,7 @@ try {
     assert.equal((await save({...exam,body:JSON.stringify({estimate:null,result:null})})).status,200);
   }
   const order=['week','schedule','assessments','due','assignments','overdue','revision','habits','project'];
-  const prefs={theme:'solstice',accent:'rose',creditsGoal:180,breaks:[{title:'Christmas holidays',start:'2026-12-22',end:'2027-01-04'}],layout:{order,hidden:['habits']}};
+  const prefs={theme:'solstice',accent:'rose',creditsGoal:180,breaks:[{title:'Christmas holidays',start:'2026-12-22',end:'2027-01-04',annual:true}],layout:{order,hidden:['habits']}};
   const appearance=options=>request(guest,'PUT','/api/workspace/record',{id:'00000000-0000-4000-8000-000000000002',
     type:'appearance',title:'Appearance',body:JSON.stringify(options)});
   assert.equal((await appearance(prefs)).status,200);
@@ -102,5 +102,18 @@ try {
   const recovery='v2.'+packet+'.'+packet;
   assert.equal((await request(guest,'PUT','/api/workspace/diary-recovery',{salt:'A'.repeat(22),currentVerifier:packet,verifier:recovery})).status,200);
   assert.equal((await request(guest,'PUT','/api/workspace/diary-recovery',{salt:'A'.repeat(22),currentVerifier:packet,verifier:recovery})).status,409);
+  const unlockedDiary={...diary,id:randomUUID(),title:'Unlocked reflection'};
+  assert.equal((await save(unlockedDiary)).status,200);
+  assert.equal(sql.prepare('SELECT title,body FROM records WHERE id=?').get(unlockedDiary.id).title,'Unlocked reflection');
+  assert.equal((await request(guest,'PUT','/api/workspace/diary-lock-entry',{id:unlockedDiary.id,title:unlockedDiary.title,date:unlockedDiary.date,
+    salt:'A'.repeat(22),cipher:packet,previousBody:'[]'})).status,200);
+  assert.equal(sql.prepare('SELECT title,body FROM records WHERE id=?').get(unlockedDiary.id).title,'Encrypted diary entry');
+  assert.equal(sql.prepare('SELECT body FROM records WHERE id=?').get(unlockedDiary.id).body,packet);
+  assert.equal((await request(guest,'PUT','/api/workspace/diary-lock-entry',{id:unlockedDiary.id,title:unlockedDiary.title,date:unlockedDiary.date,
+    salt:'A'.repeat(22),cipher:packet,previousBody:'[]'})).status,409);
+  const task={id:randomUUID(),type:'task',title:'Finish checklist',repeat:'none'};
+  assert.equal((await save(task)).status,200);
+  assert.equal((await request(guest,'PUT','/api/workspace/completion',{id:task.id,date:'',done:true})).status,200);
+  assert.ok(Number(sql.prepare('SELECT completed_at FROM completions WHERE record_id=?').get(task.id).completed_at)>0);
   console.log('Pass/fail module validation, capacity, discussion access and moderation, academic breaks, theme, study recurrence, diary encryption and recovery, degree target and dashboard preferences passed.');
 } finally {sql.close();}

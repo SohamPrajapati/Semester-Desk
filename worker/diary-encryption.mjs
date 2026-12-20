@@ -1,6 +1,7 @@
 const encryptedDiaryTitle='Encrypted diary entry';
 const maxDiaryMigrationBytes=1500000;
 const diaryEncoder=new TextEncoder();
+const validDiaryDocumentBody=value=>typeof value==='string' && value.length<=80000 && (()=>{try{return Array.isArray(JSON.parse(value));}catch{return false;}})();
 const diaryPacket=value=>typeof value==='string' && value.length<=330000
   && /^v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,}$/.test(value);
 const diaryVerifierPacket=value=>diaryPacket(value) || (typeof value==='string' && value.length<=200 && (()=>{
@@ -86,18 +87,38 @@ async function putEncryptedDiary(request,url,db,owner) {
   if (request.headers.get('Origin')!==url.origin) return fail('Open Semester Desk directly and try again.',403);
   const item=await request.json().catch(()=>null);
   if (typeof item?.id!=='string' || !idPattern.test(item.id) || !validDate(item.date) || !diarySalt(item.salt)
-      || !diaryPacket(item.cipher) || typeof item.editing!=='boolean') return fail('Invalid encrypted diary entry.');
-  const previous=item.previousCipher ?? null;
-  if (previous!==null && (!item.editing || !diaryPacket(previous))) return fail('Invalid diary version.');
+      || !diaryPacket(item.cipher) || typeof item.title!=='string' || !item.title.trim() || item.title.length>180 || typeof item.editing!=='boolean') return fail('Invalid encrypted diary entry.');
+  const previous=item.previousBody ?? null;
+  if (previous!==null && (!item.editing || typeof previous!=='string' || previous.length>80000 || !(diaryPacket(previous) || validDiaryDocumentBody(previous)))) return fail('Invalid diary version.');
   const result=await db.prepare(
     `INSERT INTO records (owner,id,type,title,date,repeat,body)
       SELECT ?,?,'diary',?,?,'none',?
       WHERE EXISTS (SELECT 1 FROM diary_encryption WHERE owner=? AND salt=?)
         AND (?=0 OR EXISTS (SELECT 1 FROM records WHERE owner=? AND id=? AND type='diary'))
-      ON CONFLICT(owner,id) DO UPDATE SET date=excluded.date,body=excluded.body
+      ON CONFLICT(owner,id) DO UPDATE SET title=excluded.title,date=excluded.date,body=excluded.body
       WHERE records.type='diary' AND (? IS NULL OR records.body=?)`
   ).bind(owner,item.id,encryptedDiaryTitle,item.date,item.cipher,owner,item.salt,item.editing?1:0,owner,item.id,previous,previous).run();
   if (!result.meta.changes && previous!==null)
     return fail('This diary entry changed elsewhere. Copy your draft before opening the latest version.',409);
   return result.meta.changes ? json({ok:true}) : fail('This entry is unavailable. Reopen Diary and try again.',409);
+}
+
+async function lockDiaryEntry(request,url,db,owner) {
+  if (request.method!=='PUT') return fail('Method unavailable.',405);
+  if (request.headers.get('Origin')!==url.origin) return fail('Open Semester Desk directly and try again.',403);
+  const item=await request.json().catch(()=>null);
+  if (typeof item?.id!=='string' || !idPattern.test(item.id) || !validDate(item.date) || !diarySalt(item.salt) ||
+      !diaryPacket(item.cipher) || typeof item.title!=='string' || !item.title.trim() || item.title.length>180 ||
+      typeof item.previousBody!=='string' || item.previousBody.length>80000 || !validDiaryDocumentBody(item.previousBody)) return fail('Invalid diary lock request.');
+  const verifierValid=diaryVerifierPacket(item.verifier) && item.verifier.length<=200;
+  if (item.verifier!==undefined && !verifierValid) return fail('Invalid diary security settings.');
+  const [,updated]=await db.batch([
+    db.prepare(`INSERT INTO diary_encryption(owner,salt,verifier)
+      SELECT ?,?,? WHERE ?=1 AND NOT EXISTS(SELECT 1 FROM diary_encryption WHERE owner=?)
+      ON CONFLICT(owner) DO NOTHING`).bind(owner,item.salt,item.verifier || '',item.verifier?1:0,owner),
+    db.prepare(`UPDATE records SET title=?,body=? WHERE owner=? AND id=? AND type='diary' AND title=? AND date=? AND body=?
+      AND EXISTS(SELECT 1 FROM diary_encryption WHERE owner=? AND salt=?)`)
+      .bind(encryptedDiaryTitle,item.cipher,owner,item.id,item.title.trim(),item.date,item.previousBody,owner,item.salt)
+  ]);
+  return updated.meta.changes?json({ok:true}):fail('This diary entry or its lock settings changed. Reload and try again.',409);
 }

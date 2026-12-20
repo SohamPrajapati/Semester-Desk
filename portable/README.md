@@ -47,6 +47,8 @@ For an **existing** database, apply only the migrations it’s missing, in order
 
 Run the new drizzle/0017_feedback.sql migration before deploying the community board. This creates a separate discussion table and two indexes. Member posts and replies are visible to signed-in users of this installation. They are separate from personal backups. Deleting a topic removes all its replies.
 
+Run drizzle/0018_completion_order.sql before deploying the current release. It adds completion timestamps so the All tasks list can put the most recently checked task first among completed tasks.
+
 For an older deployment, apply drizzle/0015_workspace_history.sql and drizzle/0016_student_tools.sql first. Migration 0016 creates the recycle bin and per-share comments. Restored items remain private. Revoking a share deletes its thread. Migration 0015 creates the note version and sharing activity tables and triggers. Version history starts with the next saved edit. It keeps up to 30 earlier title and content pairs per note, accessible to the owner. Deleted notes and their versions can be recovered for 30 days. The activity feed displays recent edits to currently shared items. Revoking a share removes its events. These histories are separate from workspace snapshot exports.
 
 The admin inbox uses `portable/migrations/0017_account_signup_notifications.sql` to record the first successful sign-in per invited account.

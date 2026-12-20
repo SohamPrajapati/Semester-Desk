@@ -48,7 +48,9 @@ function validatedPlannerBody(type,raw) {
       const options={};
       if (data.accent && ['default','lagoon','rose','iris','gold','blue'].includes(data.accent)) options.accent=data.accent;
       if (data.darkTheme==='solstice') options.darkTheme=data.darkTheme;
-      if (Array.isArray(data.breaks) && data.breaks.length<=24 && data.breaks.every(b=>b&&validDate(b.start)&&validDate(b.end)&&b.end>=b.start&&typeof b.title==='string'&&b.title.length<=80)) options.breaks=data.breaks;
+      if (Array.isArray(data.breaks) && data.breaks.length<=24 && data.breaks.every(b=>b&&validDate(b.start)&&validDate(b.end)&&
+        (b.annual===true || b.end>=b.start)&&typeof b.title==='string'&&b.title.trim().length>0&&b.title.length<=80))
+        options.breaks=data.breaks.map(b=>({title:b.title.trim(),start:b.start,end:b.end,...(b.annual===true?{annual:true}:{})}));
       if (data.creditsGoal!=null && between(data.creditsGoal,1,1000)) options.creditsGoal=data.creditsGoal;
       if (data.layout) {
         const keys=['schedule','assessments','due','assignments','overdue','week','revision','habits','project'];
@@ -215,7 +217,7 @@ async function putRecord(db,owner,data,grant=null) {
   const write = db.prepare(
     `INSERT INTO records (owner,id,parent,type,title,date,time,repeat,format,location,weekday,end_time,project_id,body)
       SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?
-      WHERE (? <> 'diary' OR NOT EXISTS (SELECT 1 FROM diary_encryption WHERE owner=?))
+      WHERE (? <> 'diary' OR NOT EXISTS (SELECT 1 FROM records WHERE owner=? AND id=? AND type='diary' AND body LIKE 'v1.%'))
         AND (? IS NULL OR EXISTS (SELECT 1 FROM records WHERE owner=? AND id=? AND type='project'))
         AND (?=0 OR EXISTS (SELECT 1 FROM records WHERE owner=? AND id=? AND type=?))
         AND (? IS NULL OR EXISTS (
@@ -230,7 +232,7 @@ async function putRecord(db,owner,data,grant=null) {
         AND (?=0 OR (records.title=? AND COALESCE(records.parent,'')=? AND COALESCE(records.project_id,'')=?
           AND COALESCE(NULLIF(records.body,''),'[]')=?))
         AND (?=0 OR (records.title=? AND records.date=? AND COALESCE(NULLIF(records.body,''),'[]')=?))`
-  ).bind(owner,id,parent,type,title,date,time,repeat,format,location,weekday,endTime,projectId,body,type,owner,projectId,owner,projectId,data.editing === true ? 1 : 0,owner,id,type,grant?.id ?? null,owner,id,grant?.id ?? null,grant?.email ?? null,data.mode==='settings'?1:0,((grant && !grant.writeBody) || (type==='assessment' && !Object.hasOwn(planner || {},'result'))) ? 1 : 0,
+  ).bind(owner,id,parent,type,title,date,time,repeat,format,location,weekday,endTime,projectId,body,type,owner,id,projectId,owner,projectId,data.editing === true ? 1 : 0,owner,id,type,grant?.id ?? null,owner,id,grant?.id ?? null,grant?.email ?? null,data.mode==='settings'?1:0,((grant && !grant.writeBody) || (type==='assessment' && !Object.hasOwn(planner || {},'result'))) ? 1 : 0,
     noteBase?1:0,noteBase?.title ?? null,noteBase?.parent ?? null,noteBase?.project_id ?? null,noteBase?.body ?? null,
     diaryBase?1:0,diaryBase?.title ?? null,diaryBase?.date ?? null,diaryBase?.body ?? null);
   const result=grant?await runSharedWrite(db,owner,id,grant.actor,write):await write.run();
@@ -580,7 +582,7 @@ async function handleWorkspace(request,env,identity,page) {
       if (url.pathname === '/api/workspace' && request.method === 'GET') {
         const [records,completions,reminders,layouts] = await env.DB.batch([
           env.DB.prepare("SELECT id,parent,type,title,date,time,repeat,format,location,weekday,end_time,project_id,body FROM records WHERE owner=? AND type != 'diary' ORDER BY rowid").bind(owner),
-          env.DB.prepare('SELECT record_id,occurrence,minutes FROM completions WHERE owner=?').bind(owner),
+      env.DB.prepare('SELECT record_id,occurrence,minutes,completed_at,rowid AS completion_order FROM completions WHERE owner=?').bind(owner),
           env.DB.prepare('SELECT minutes FROM reminder_settings WHERE owner=?').bind(owner),
           env.DB.prepare('SELECT list_key,layout FROM workspace_list_layouts WHERE owner=?').bind(owner)
         ]);
@@ -592,6 +594,7 @@ async function handleWorkspace(request,env,identity,page) {
       if (url.pathname === '/api/workspace/diary-encryption') return await updateDiaryEncryption(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/diary-recovery') return await updateDiaryRecovery(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/encrypted-diary') return await putEncryptedDiary(request,url,env.DB,owner);
+      if (url.pathname === '/api/workspace/diary-lock-entry') return await lockDiaryEntry(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/project-status' && request.method === 'PUT') {
         if (request.headers.get('Origin') !== url.origin) return fail('Open the workspace directly and try again.',403);
         const data = await request.json().catch(()=>null);
@@ -630,7 +633,7 @@ async function handleWorkspace(request,env,identity,page) {
         if (record?.type==='habit' && serverHabitSettings(record.body)?.tracking==='minutes') return fail('Log minutes for this habit.');
         if (!validOccurrence(record,date)) return fail('This occurrence is unavailable.',404);
         const sql = done
-          ? 'INSERT OR IGNORE INTO completions (owner,record_id,occurrence) VALUES (?,?,?)'
+          ? 'INSERT INTO completions (owner,record_id,occurrence,completed_at) VALUES (?,?,?,unixepoch()) ON CONFLICT(owner,record_id,occurrence) DO UPDATE SET completed_at=unixepoch()'
           : 'DELETE FROM completions WHERE owner=? AND record_id=? AND occurrence=?';
         await env.DB.prepare(sql).bind(owner,id,date).run();
         return json({ok:true});

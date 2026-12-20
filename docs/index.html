@@ -980,6 +980,25 @@ progress::-moz-progress-bar{background:var(--card-accent,var(--green));border-ra
 .theme-shortcut:disabled{color:var(--muted)}
 .term-select{display:grid;gap:4px;min-width:0;margin:0!important;font-size:.8125rem;font-weight:650;color:var(--muted)}
 .term-select select{width:100%;min-height:44px;margin:0!important;font-size:1rem;color:var(--ink);background:var(--paper);border:1px solid var(--input-border);border-radius:8px}
+.academic-break-row{align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.academic-break-repeat{display:flex;align-items:center;gap:8px;margin:8px 0!important;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--canvas)}
+.academic-break-repeat input{width:18px;height:18px;margin:0;accent-color:var(--accent-ink)}
+.diary-lock-dialog-head{display:flex;align-items:flex-start;gap:12px;margin:0 0 16px}
+.diary-lock-dialog-head>svg{width:38px;height:38px;padding:8px;flex:none;border:1px solid var(--line);border-radius:11px;background:var(--highlight);color:var(--accent-ink)}
+.diary-lock-dialog-head h2,.diary-lock-dialog-head p{margin:0 0 5px}
+.diary-lock-dialog-head p{color:var(--muted);font-size:.875rem}
+#diary-lock-dialog{width:min(440px,calc(100vw - 28px))}
+.diary-entry-unlock{max-width:520px;margin:0 auto}
+.diary-entry-unlock .diary-lock-heading{margin:22px 0 12px}
+.diary-entry-unlock form{display:grid;gap:10px}
+.diary-entry-unlock .module-actions{margin-top:0}
+.diary-entry-open[aria-label="Diary entry locked"]{color:var(--accent-ink)}
+.all-tasks-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0}
+@media(max-width:480px){
+ .all-tasks-head{align-items:stretch;flex-direction:column;gap:10px}
+ .all-tasks-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ .all-tasks-actions button{width:100%;min-height:42px;padding-inline:8px}
+}
 .timetable-toolbar{display:grid;grid-template-columns:minmax(0,19rem) minmax(0,1fr);align-items:end;gap:10px}
 .timetable-controls{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
 .timetable-controls button,.semester-picker-row button{min-height:44px}
@@ -2044,6 +2063,7 @@ body[data-view=Analytics] main>.top{display:none}
 <div class="dialog-actions"><button class="secondary" type="button" id="table-create-cancel">Cancel</button><button class="primary" type="submit">Create table</button></div></form></dialog>
 <dialog id="workspace-tools" aria-labelledby="workspace-tools-title"><div class="section-head"><h2 id="workspace-tools-title"></h2><button id="workspace-tools-close" class="small">Close</button></div>
 <div id="workspace-tools-body"></div><p id="workspace-tools-status" role="status"></p></dialog>
+<dialog id="diary-lock-dialog" aria-labelledby="diary-lock-title"><form id="diary-lock-form" class="diary-lock-form"></form></dialog>
 <dialog id="diary-recovery-dialog" aria-labelledby="diary-recovery-title"><form id="diary-recovery-form">
 <h2 id="diary-recovery-title">Save your diary recovery code</h2>
 <p>Use this code to unlock your diary if you forget its passphrase. Keep it somewhere private and separate from your device. Semester Desk cannot restore it.</p>
@@ -2605,7 +2625,7 @@ function documentPicker(entries){
   return entries.length?entries.map(record=>{
     const context=record.grant?'':documentContext(record);
     const isPinned=pinned.has(record.id);
-    const diaryState=key==='diary'?'<span class="diary-entry-open" title="Unlocked on this device" aria-label="Diary entry unlocked">'+deskIcon('DiaryOpen')+'</span>':'';
+    const diaryState=key==='diary'?'<span class="diary-entry-open" title="'+(record.locked?'Locked entry':'Unlocked entry')+'" aria-label="Diary entry '+(record.locked?'locked':'unlocked')+'">'+deskIcon(record.locked?'Diary':'DiaryOpen')+'</span>':'';
     return '<div class="document-list-item'+(record.grant?' received-document':'')+'" data-order-item="'+record.id+'" data-order-group="'+(isPinned?'pinned':'normal')+'">'+
       (movable?listMoveHandle(record):'')+
       '<button type="button" class="document-pick" data-select-document="'+record.id+
@@ -2652,15 +2672,16 @@ const noteProjectSelect=(name,value,blank)=>noteLinkSelect(name,'Project',value,
 function documentEditor(record,diary=false,shared=false) {
   if (record?.grant && !shared) return sharedNoteReader(record);
   if (!record) return '<p class="empty">'+(diary?'Write your first diary entry.':'Select or add a note.')+'</p>';
+  if (diary && record.locked) return '<div class="diary-entry-unlock"><button type="button" class="desk-link document-back" data-document-list>Back to entries</button><div class="diary-lock-heading">'+deskIcon('Diary')+'<div><h2>Locked entry</h2><p>'+escape(record.date)+'</p></div></div><p class="hint">This entry title and text are encrypted. Enter your passphrase or recovery code to open it.</p><form id="diary-unlock-form" data-entry="'+record.id+'"><label>Passphrase or recovery code<input name="phrase" type="password" required maxlength="256" autocomplete="current-password"></label><p class="error" role="alert" data-diary-unlock-error></p><div class="module-actions"><button class="primary">Unlock entry</button><button type="button" class="desk-link" data-delete-document="'+record.id+'">Delete entry</button></div></form></div>';
   const id=record.id;
   const draft=documentDrafts.get(id);
   const fields=draft?.value || documentFields(record);
   const error=documentErrors.get(id);
   const kind=diary?'entry':'note';
-  const diarySecurity=diary&&!shared?(diaryEncryption&&diaryKey
-    ?(!hasDiaryRecovery()?'<button type="button" class="small diary-editor-lock" data-add-diary-recovery aria-label="Set up diary recovery">'+deskIcon('Diary')+' Recovery</button>':'')+
-      '<button type="button" class="small diary-editor-lock" data-lock-diary aria-label="Lock diary">'+deskIcon('Diary')+' Lock</button>'
-    :!diaryEncryption?'<button type="button" class="small diary-editor-lock" data-encrypt-diary aria-label="Protect diary with a passphrase">'+deskIcon('Diary')+' Protect</button>':''):
+  const diarySecurity=diary&&!shared?(!record.protected
+    ?'<button type="button" class="small diary-editor-lock" data-protect-diary-entry="'+id+'" aria-label="Lock this entry">'+deskIcon('Diary')+' Lock entry</button>'
+    :(diaryKey?'<button type="button" class="small diary-editor-lock" data-lock-diary="all" aria-label="Lock open diary entries">'+deskIcon('Diary')+' Lock entries</button>':'')+
+      (diaryKey && diaryEncryption && !hasDiaryRecovery()?'<button type="button" class="small diary-editor-lock" data-add-diary-recovery aria-label="Set up diary recovery">'+deskIcon('Diary')+' Recovery</button>':'')):
     '';
   return '<form class="note-editor" data-document-form="'+id+'" data-kind="'+record.type+'">'+
     '<div class="note-editor-head"><button type="button" class="desk-link document-back" data-document-list>Back to '+(diary?'entries':'notes')+'</button>'+
@@ -2889,9 +2910,8 @@ function notesView() {
     '<section class="panel document-reader" id="note-preview" data-document-reader>'+documentEditor(selectedDocument(notes))+'</section></div>';
 }
 function diaryView() {
+  if (diaryLoadError) return '<section class="panel"><p class="error">'+escape(diaryLoadError)+'</p><button class="small" data-retry-diary>Reload diary</button></section>';
   if (!diaryLoaded) return '<section class="panel"><p class="pending">Loading diary…</p><button class="small" data-retry-diary>Reload diary</button></section>';
-  if (!diaryEncryption && !diarySetup && !workspaceOffline?.limited) diarySetup=true;
-  if (diarySetup || (diaryEncryption && !diaryKey)) return '<section class="panel diary-locked-state"><div class="diary-lock-heading">'+deskIcon('Diary')+'<div><h2>'+(diaryEncryption?'Diary locked':'Set up diary lock')+'</h2><p>'+(diaryEncryption?'Your entries are encrypted until you unlock them.':'Choose a passphrase to encrypt all diary entries.')+'</p></div></div>'+diaryProtectionPanel()+'</section>';
   const entries=arrangedList(diaryEntries.filter(entry=>!entry.unreadable),'diary');
   const activeEntry=selectedDocument(entries);
   const prompt='<div class="diary-prompt"><h3>Reflection prompt</h3><p>'+diaryPrompts[diaryPromptIndex]+'</p>'+
@@ -2910,16 +2930,19 @@ async function loadDiary() {
       if (view!=='Diary') return;
       const key=diaryKey;
       const settings=data.encryption;
-      const entries=settings && key ? await Promise.all(data.entries.map(entry=>decryptDiaryEntry(key,entry))) : data.entries;
+      if (!Array.isArray(data?.entries)) throw Error('Diary returned an unexpected data format. Reload and try again.');
+      const entries=settings && key ? await Promise.all(data.entries.map(entry=>String(entry.body||'').startsWith('v1.')?decryptDiaryEntry(key,entry):entry)) :
+        data.entries.map(entry=>String(entry.body||'').startsWith('v1.')?{...entry,publicTitle:entry.title,title:'Locked entry',body:null,cipher:entry.body,protected:true,locked:true}:entry);
       if (view!=='Diary' || (settings && diaryKey!==key)) return;
       diaryEncryption=settings;
       plainDiaryVersion=data.version;
-      diaryEntries=settings && !key ? [] : entries;
+      diaryEntries=entries;
       diaryLoaded=true;
+      diaryLoadError='';
       notice.textContent='';
       render();
     } catch (error) {
-      if (view==='Diary') notice.textContent=error.message;
+      if (view==='Diary') {diaryLoadError=error.message;diaryLoaded=true;notice.textContent=error.message;render();}
     }
   })();
   try { await diaryRequest; }
@@ -3700,6 +3723,7 @@ let diaryKey=null;
 let diaryEncryption=null;
 let plainDiaryVersion=null;
 let diarySetup=false;
+let diaryLoadError='';
 const diaryRecoveryContext='semester-desk-diary-recovery';
 
 function diaryEncode(bytes) {
@@ -3746,15 +3770,16 @@ const encryptDiaryEntry=(key,entry)=>encryptDiaryText(key,JSON.stringify({title:
 async function decryptDiaryEntry(key,entry) {
   try {
     const plain=JSON.parse(await decryptDiaryText(key,entry.body,diaryContext(entry)));
-    return {...entry,title:plain.title,body:plain.body,cipher:entry.body};
+    return {...entry,title:plain.title,body:plain.body,cipher:entry.body,publicTitle:entry.title,protected:true,locked:false};
   } catch {
     return {...entry,title:'Entry could not be unlocked',body:null,unreadable:true};
   }
 }
 function clearDiaryKey() {
   diaryKey=null;
-  diarySetup=false;
-  diaryEntries=[];
+  diaryEntries=diaryEntries.map(entry=>entry.protected || entry.cipher || String(entry.body||'').startsWith('v1.')
+    ? {...entry,title:'Locked entry',publicTitle:entry.publicTitle || entry.title,body:null,locked:true,protected:true,cipher:entry.cipher || entry.body}
+    : entry);
   for (const [id,draft] of documentDrafts) if (draft.type==='diary') discardDocumentDraft(id);
   if (formRecord?.type==='diary') {
     formRecord=null;
@@ -3765,47 +3790,110 @@ function clearDiaryKey() {
 }
 function diaryProtectionPanel() {
   if (!diaryLoaded) return '';
-  if (diaryEncryption && diaryKey) {
-    return '<div class="diary-security-actions">'+(hasDiaryRecovery()?'<span class="desk-chip diary-recovery-ready">Recovery code set</span>':'<button type="button" class="desk-link" data-add-diary-recovery>Set up recovery</button>')+
-      '<button type="button" class="diary-security" data-lock-diary aria-label="Lock diary" title="Diary unlocked">'+deskIcon('Diary')+'<span>Lock diary</span></button></div>';
-  }
-  if (!diaryEncryption && !diarySetup) {
-    return '<button type="button" class="diary-security" data-encrypt-diary aria-label="Protect diary with a passphrase">'+deskIcon('Diary')+'<span>Protect diary</span></button>';
-  }
-  const enable=!diaryEncryption;
-  return '<form id="diary-protection-form" class="diary-protection"><h2>'+(enable?'Set up diary lock':'Unlock diary')+'</h2>'
-    +(enable?'<p>Encrypts titles and text, including existing entries. Entry dates remain visible. You will create a separate recovery code next.</p>':'<p>Enter your passphrase or recovery code to read or edit entries on this device.</p>')
-    +'<label>'+(enable?'Passphrase':'Passphrase or recovery code')+'<input type="password" name="phrase" required maxlength="256" '+(enable?'minlength="12" autocomplete="new-password"':'autocomplete="current-password"')+'></label>'
-    +(enable?'<label>Repeat passphrase<input type="password" name="confirm" required minlength="12" maxlength="256" autocomplete="new-password"></label>'
-      +'<label class="diary-confirm"><input type="checkbox" name="understand" required> I saved my passphrase and want to encrypt my existing entries.</label>':'')
-    +'<div class="module-actions"><button class="primary">'+(enable?'Protect diary':'Unlock diary')+'</button></div><p id="diary-protection-error" role="alert" class="error"></p></form>';
+  const protectedCount=diaryEntries.filter(entry=>entry.protected || entry.locked || String(entry.body||'').startsWith('v1.')).length;
+  return '<div class="diary-security-actions"><span class="desk-chip">'+(protectedCount?protectedCount+' protected '+(protectedCount===1?'entry':'entries'):'Entries stay unlocked')+'</span>'+
+    (diaryKey?'<button type="button" class="diary-security" data-lock-diary="all" aria-label="Lock open diary entries">'+deskIcon('Diary')+'<span>Lock open entries</span></button>':'')+
+    (diaryKey && diaryEncryption && !hasDiaryRecovery()?'<button type="button" class="desk-link" data-add-diary-recovery>Set up recovery</button>':'')+'</div>';
 }
 async function saveDiaryForm(payload) {
-  if (!diaryEncryption) return await api('/record',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if (!payload.protected && !payload.locked) return await api('/record',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   if (!diaryKey) throw Error('Unlock your diary before saving.');
   if (!payload.title.trim() || payload.title.trim().length>180) throw Error('Enter a valid title.');
   if (payload.body.length>80000) throw Error('This entry is too long. Split it into smaller entries.');
   const {salt}=diaryEncryption;
   const cipher=await encryptDiaryEntry(diaryKey,{...payload,title:payload.title.trim()});
   await api('/encrypted-diary',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-    id:payload.id,date:payload.date,editing:payload.editing,salt,cipher,previousCipher:payload.diaryBase?.cipher
+    id:payload.id,title:payload.title.trim(),date:payload.date,editing:payload.editing,salt,cipher,
+    previousBody:payload.diaryBase?.cipher || payload.diaryBase?.body || null
   })});
   return {cipher};
-}
-async function openDiaryProtection() {
-  if (!await finishDiaryEdits() || view!=='Diary' || diaryEncryption) return;
-  // Load the saved snapshot before offering to encrypt it.
-  await loadDiary();
-  if (view!=='Diary' || diaryEncryption) return;
-  diarySetup=true;
-  render();
-  $('#diary-protection-form input')?.focus();
 }
 async function lockDiary() {
   if (!await finishDiaryEdits(true) || view!=='Diary') return;
   clearDiaryKey();
   render();
-  $('#diary-protection-form input')?.focus();
+}
+function showDiaryLockDialog(id) {
+  const entry=diaryEntries.find(row=>row.id===id);
+  if (!entry || entry.locked || entry.protected || String(entry.body||'').startsWith('v1.')) return;
+  const dialog=$('#diary-lock-dialog'),form=$('#diary-lock-form'),existing=Boolean(diaryEncryption);
+  form.dataset.entry=id;
+  form.innerHTML='<div class="diary-lock-dialog-head">'+deskIcon('Diary')+'<div><h2 id="diary-lock-title">'+(existing?'Lock this entry':'Set up a lock for this entry')+'</h2><p>'+
+    (existing?'Enter your passphrase. Other entries stay unlocked.':'Create a passphrase for locked entries. Other entries stay unlocked.')+'</p><small>The entry title and text are encrypted; its date remains visible.</small></div></div>'+
+    '<label>'+(existing?'Passphrase or recovery code':'Passphrase')+'<input name="phrase" type="password" required maxlength="256" '+(existing?'autocomplete="current-password"':'minlength="12" autocomplete="new-password"')+'></label>'+
+    (existing?'':'<label>Repeat passphrase<input name="confirm" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></label><label class="diary-confirm"><input name="understand" type="checkbox" required> I saved this passphrase somewhere safe.</label>')+
+    '<p class="error" role="alert" data-diary-lock-error></p><div class="dialog-actions"><button type="button" class="secondary" data-cancel-diary-lock>Cancel</button><button type="submit" class="primary">Lock this entry</button></div>';
+  if (dialog.open) dialog.close();
+  dialog.showModal();
+  form.elements.phrase.focus();
+}
+async function verifyDiaryPhrase(phrase,settings) {
+  const parts=diaryVerifierParts(settings.verifier);
+  const key=await deriveDiaryKey(phrase,settings.salt);
+  try {
+    if (await decryptDiaryText(key,parts.primary,diaryVerifier)!==diaryVerifier) throw Error('Incorrect passphrase or recovery code.');
+    return key;
+  } catch(primaryError) {
+    if (!parts.wrapped) throw Error('Incorrect passphrase or recovery code.');
+    try {
+      const raw=await decryptDiaryText(key,parts.wrapped,diaryRecoveryContext);
+      const recovered=await crypto.subtle.importKey('raw',diaryDecode(raw),{name:'AES-GCM'},true,['encrypt','decrypt']);
+      if (await decryptDiaryText(recovered,parts.primary,diaryVerifier)!==diaryVerifier) throw Error('Incorrect passphrase or recovery code.');
+      return recovered;
+    } catch {throw Error('Incorrect passphrase or recovery code.');}
+  }
+}
+async function protectDiaryEntry(form) {
+  const id=form.dataset.entry,entry=diaryEntries.find(row=>row.id===id);
+  if (!entry || form.dataset.busy==='true') return;
+  form.dataset.busy='true';
+  const submit=form.querySelector('[type=submit]');submit.disabled=true;
+  try {
+    if (!await finishDiaryEdits() || view!=='Diary') return;
+  const data=new FormData(form),phrase=String(data.get('phrase')||'');
+    const create=!diaryEncryption;
+    if (create && (phrase.length<12 || phrase!==data.get('confirm') || !data.has('understand'))) throw Error('Use at least 12 characters, repeat the same passphrase, and confirm you saved it.');
+    let settings=diaryEncryption,key,recoveryCode;
+    if (create) {
+      const salt=diaryEncode(crypto.getRandomValues(new Uint8Array(16)));
+      key=await deriveDiaryKey(phrase,salt);
+      const primaryVerifier=await encryptDiaryText(key,diaryVerifier,diaryVerifier);
+      recoveryCode=diaryEncode(crypto.getRandomValues(new Uint8Array(24)));
+      const verifier=await wrapDiaryKeyForRecovery(key,recoveryCode,salt,primaryVerifier);
+      settings={salt,verifier};
+    } else key=await verifyDiaryPhrase(phrase,settings);
+    const cipher=await encryptDiaryEntry(key,{...entry,title:entry.title.trim()});
+    await api('/diary-lock-entry',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      id:entry.id,title:entry.title.trim(),date:entry.date,cipher,previousBody:entry.body,salt:settings.salt,...(create?{verifier:settings.verifier}:{})
+    })});
+    diaryEncryption=settings;
+    diaryEntries=diaryEntries.map(row=>row.id===id?{...row,cipher,publicTitle:'Encrypted diary entry',protected:true,locked:false}:row);
+    diaryKey=key;
+    $('#diary-lock-dialog').close();
+    render();
+    showSaveToast('Entry locked.');
+    if (recoveryCode) showDiaryRecoveryCode(recoveryCode);
+  } catch(error) {
+    const message=form.querySelector('[data-diary-lock-error]');
+    if (message) message.textContent=error.name==='OperationError'?'Incorrect passphrase or recovery code.':error.message;
+  } finally {form.dataset.busy='false';submit.disabled=false;}
+}
+async function unlockDiaryEntry(form) {
+  const id=form.dataset.entry,entry=diaryEntries.find(row=>row.id===id),phrase=String(new FormData(form).get('phrase')||'');
+  if (!entry || !diaryEncryption) return;
+  const submit=form.querySelector('[type=submit]');submit.disabled=true;
+  try {
+    const key=await verifyDiaryPhrase(phrase,diaryEncryption);
+    const raw={...entry,body:entry.cipher || entry.body,title:entry.publicTitle || entry.title};
+    const unlocked=await decryptDiaryEntry(key,raw);
+    if (unlocked.unreadable) throw Error('This entry could not be decrypted. Its saved copy is unchanged.');
+    diaryKey=key;
+    diaryEntries=diaryEntries.map(row=>row.id===id?unlocked:row);
+    render();
+  } catch(error) {
+    form.querySelector('[data-diary-unlock-error]').textContent=error.name==='OperationError'?'Incorrect passphrase or recovery code.':error.message;
+    submit.disabled=false;
+  }
 }
 function showDiaryRecoveryCode(code) {
   const dialog=$('#diary-recovery-dialog');
@@ -3851,67 +3939,14 @@ document.addEventListener('click',event=>{
   if(!event.target.closest('[data-add-diary-recovery]'))return;
   setDiaryRecovery().catch(error=>{notice.textContent=error.message;});
 });
-document.addEventListener('submit',async event=>{
-  if (event.target.id!=='diary-protection-form') return;
-  event.preventDefault();
-  const form=event.target;
-  const button=event.submitter;
-  if (button.disabled) return;
-  const enable=!diaryEncryption;
-  const data=new FormData(form);
-  const phrase=data.get('phrase');
-  if (enable && (phrase.length<12 || phrase!==data.get('confirm') || !data.has('understand'))) {
-    $('#diary-protection-error').textContent='Use at least 12 characters and enter the same passphrase twice.';
-    return;
-  }
-  button.disabled=true;
-  form.reset();
-  $('#diary-protection-error').textContent='';
-  const settings=diaryEncryption;
-  try {
-    const salt=settings?.salt || diaryEncode(crypto.getRandomValues(new Uint8Array(16)));
-    const key=await deriveDiaryKey(phrase,salt);
-    if (view!=='Diary' || !form.isConnected) return;
-    if (enable) {
-      const version=plainDiaryVersion;
-      const primaryVerifier=await encryptDiaryText(key,diaryVerifier,diaryVerifier);
-      const recoveryCode=diaryEncode(crypto.getRandomValues(new Uint8Array(24)));
-      const verifier=await wrapDiaryKeyForRecovery(key,recoveryCode,salt,primaryVerifier);
-      const entries=await Promise.all(diaryEntries.map(async entry=>({id:entry.id,cipher:await encryptDiaryEntry(key,entry)})));
-      if (view!=='Diary' || !form.isConnected || !diarySetup) return;
-      await api('/diary-encryption',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({salt,verifier,version,entries})});
-      if (view!=='Diary') return;
-      diaryKey=key;
-      diaryEncryption={salt,verifier};
-      diarySetup=false;
-      await loadDiary();
-      showDiaryRecoveryCode(recoveryCode);
-      return;
-    } else {
-      const parts=diaryVerifierParts(settings.verifier);
-      try {
-        if (await decryptDiaryText(key,parts.primary,diaryVerifier)!==diaryVerifier) throw Error('Incorrect passphrase or recovery code.');
-      } catch(primaryError) {
-        if (!parts.wrapped) throw Error('Incorrect passphrase or recovery code.');
-        try {
-          const recoveryKey=key;
-          const raw=await decryptDiaryText(recoveryKey,parts.wrapped,diaryRecoveryContext);
-          const recovered=await crypto.subtle.importKey('raw',diaryDecode(raw),{name:'AES-GCM'},true,['encrypt','decrypt']);
-          if (await decryptDiaryText(recovered,parts.primary,diaryVerifier)!==diaryVerifier) throw Error('Incorrect passphrase or recovery code.');
-          diaryKey=recovered;
-        } catch {throw Error('Incorrect passphrase or recovery code.');}
-      }
-    }
-    if (view!=='Diary') return;
-    if (form.isConnected && !diaryKey) diaryKey=key;
-    diarySetup=false;
-    await loadDiary();
-  } catch (error) {
-    const message=$('#diary-protection-error');
-    if (message) message.textContent=error.name==='OperationError'?'Incorrect passphrase or recovery code.':error.message;
-  } finally {
-    button.disabled=false;
-  }
+document.addEventListener('submit',event=>{
+  if (event.target.id==='diary-lock-form') {event.preventDefault();void protectDiaryEntry(event.target);}
+  if (event.target.id==='diary-unlock-form') {event.preventDefault();void unlockDiaryEntry(event.target);}
+});
+document.addEventListener('click',event=>{
+  if (event.target.closest('[data-cancel-diary-lock]')) $('#diary-lock-dialog').close();
+  const button=event.target.closest('[data-protect-diary-entry]');
+  if (button) showDiaryLockDialog(button.dataset.protectDiaryEntry);
 });
 
 async function openWorkspaceTools(mode) {
@@ -5211,7 +5246,7 @@ function receivedModuleCard(item) {
     '<div class="module-card-info">'+deskIcon('Calendar')+count('assessment')+' assessments · '+count('assignment')+' assignments</div>'+
     '<div class="module-card-footer"><button class="desk-link" data-received-module="'+item.id+'">Open module'+deskIcon('chevron')+'</button></div></section>';
 }
-const calendarItems=date=>itemsOn(date,[...records,...['task','assignment','assessment','projectTask','study'].flatMap(sharedRecords)]);
+const calendarItems=date=>itemsOn(date,[...(Array.isArray(records)?records:[]),...['task','assignment','assessment','projectTask','study'].flatMap(sharedRecords)]);
 
 const historyStamp=seconds=>new Date(seconds*1000).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'medium'});
 let activityRows=null,activityError='';
@@ -5482,12 +5517,15 @@ function studentOpen(kind,title){
   if (!studentDialog().open) studentDialog().showModal();
   return studentState;
 }
-function manageAcademicBreaks(){
+function manageAcademicBreaks(editIndex=-1){
   const state=studentOpen('breaks','Academic breaks');
   const breaks=dataFor(byId(workspaceAppearanceId)).breaks || [];
-  studentPanel().innerHTML='<p class="hint">Recurring classes are hidden from Calendar and Today during these dates. Your class schedule stays saved.</p>'+
-    breaks.map((item,index)=>'<div class="row"><div class="row-info"><strong>'+escape(item.title)+'</strong><small>'+escape(item.start)+' – '+escape(item.end)+'</small></div><button class="small danger" data-remove-break="'+index+'">Remove</button></div>').join('')+
-    '<form id="academic-break-form"><label>Name<input name="title" value="Christmas holidays" maxlength="80" required></label><div class="student-pair"><label>From<input type="date" name="start" value="2026-12-22" required></label><label>Through<input type="date" name="end" value="2027-01-04" required></label></div><button class="primary">Save break</button></form>';
+  const index=Number.isInteger(editIndex)?editIndex:-1,item=breaks[index];
+  if(item) state.editBreak=index;
+  const dateText=value=>new Date(value+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+  studentPanel().innerHTML='<p class="hint">Classes are hidden during these breaks. Choose “Repeats every year” for holidays such as Christmas.</p>'+
+    (breaks.length?breaks.map((row,rowIndex)=>'<div class="row academic-break-row"><div class="row-info"><strong>'+escape(row.title)+'</strong><small>'+escape(dateText(row.start)+' – '+dateText(row.end)+(row.annual?' · Every year':' · '+row.start.slice(0,4)))+'</small></div><div class="module-actions"><button class="small" data-edit-break="'+rowIndex+'">Edit</button><button class="small danger" data-remove-break="'+rowIndex+'">Remove</button></div></div>').join(''):'<p class="empty">No academic breaks added.</p>')+
+    '<form id="academic-break-form" class="academic-break-form"><h3>'+(item?'Edit break':'Add a break')+'</h3><label>Name<input name="title" value="'+escape(item?.title || 'Christmas holidays')+'" maxlength="80" required></label><div class="student-pair"><label>From<input type="date" name="start" value="'+escape(item?.start || '2026-12-22')+'" required></label><label>Through<input type="date" name="end" value="'+escape(item?.end || '2027-01-04')+'" required></label></div><label class="academic-break-repeat"><input type="checkbox" name="annual"'+(item?item.annual?' checked':'':' checked')+'> Repeats every year</label><div class="module-actions"><button type="button" class="secondary" data-cancel-break-edit'+(item?'':' hidden')+'>Cancel edit</button><button class="primary">'+(item?'Save changes':'Save break')+'</button></div></form>';
 }
 function showInstall(){
   studentOpen('install','Install Semester Desk');
@@ -5820,6 +5858,7 @@ let deadlineLayout='table';
 let openModuleId='';
 let records = [];
 let completions = new Set();
+let completionTimes = new Map();
 let ready = false;
 let formRecord;
 let workspaceOffline;
@@ -5881,7 +5920,11 @@ function selectedSemester(choice) {
 }
 function classesOn(date) {
   const breaks=dataFor(byId(workspaceAppearanceId)).breaks || [];
-  if (breaks.some(item=>date>=item.start&&date<=item.end)) return [];
+  if (breaks.some(item=>{
+    if (!item.annual) return date>=item.start&&date<=item.end;
+    const from=item.start.slice(5),through=item.end.slice(5),current=date.slice(5);
+    return from<=through?current>=from&&current<=through:current>=from||current<=through;
+  })) return [];
   return records.filter(record=>{
     if (record.type!=='class' || Number(record.weekday)!==utc(date).getUTCDay()) return false;
     const period=semesterPeriod(byId(byId(record.parent)?.parent)?.title);
@@ -5985,6 +6028,7 @@ function assignmentDefault(module,now = new Date()) {
 }
 
 function itemsOn(date,source=records) {
+  if (!Array.isArray(source)) source=Array.isArray(records)?records:[];
   return source.filter(record => {
     if (['habit','revision'].includes(record.type) || !record.date || record.date > date) return false;
     if (record.date === date) return true;
@@ -6057,18 +6101,24 @@ function todayView() {
   const dated=calendarItems(today);
   const due=dated.filter(record=>['task','assignment','projectTask'].includes(record.type));
   const personalTasks=records.filter(record=>record.type==='task').concat(sharedRecords('task'));
-  if(showAllTasks) return '<section class="panel"><div class="section-head"><h2>Personal tasks</h2><div class="module-actions"><button class="small primary" data-new="task">+ Add personal task</button>'+
-    '<button class="small" data-all-tasks="back">Back to Today</button></div></div>'+
-    (personalTasks.length ? personalTasks.map(record=>{
-      if(record.grant) return receivedRow(record);
+  if(showAllTasks) {
+    const taskRows=personalTasks.map((source,index)=>{
+      if(source.grant) return {html:receivedRow(source),done:false,time:0,index};
+      let record=source;
       const scheduled=itemsOn(today).find(item=>item.id===record.id);
-      if(scheduled) return entry(scheduled);
+      if(scheduled) record={...record,occurrence:scheduled.occurrence};
       if(record.date && record.repeat!=='none' && record.date<today) {
         const next=Array.from({length:7},(_,i)=>shift(today,i+1)).flatMap(date=>itemsOn(date)).find(item=>item.id===record.id);
-        if(next) return entry(next);
+        if(next) record={...record,occurrence:next.occurrence};
       }
-      return entry(record);
-    }).join('') : '<p class="empty">Add a personal task from Quick add.</p>')+'</section>';
+      const occurrence=record.occurrence || record.date || '';
+      const key=occurrenceKey(record.id,occurrence);
+      return {html:entry(record),done:completions.has(key),time:completionTimes.get(key)||0,index};
+    }).sort((a,b)=>Number(a.done)-Number(b.done) || (a.done ? b.time-a.time : 0) || a.index-b.index);
+    return '<section class="panel"><div class="section-head all-tasks-head"><h2>Personal tasks</h2><div class="module-actions all-tasks-actions"><button class="small primary" data-new="task">+ Add personal task</button>'+ 
+    '<button class="small" data-all-tasks="back">Back to Today</button></div></div>'+
+    (taskRows.length ? taskRows.map(row=>row.html).join('') : '<p class="empty">Add a personal task from Quick add.</p>')+'</section>';
+  }
   const classes=classesOn(today);
   const classSummary=upcomingClassCard();
   const overdue=records.filter(r=>r.date && r.date<today && (projectItem(r)?r.format!=='done':
@@ -6521,7 +6571,7 @@ function render() {
   document.body.dataset.view=view;
   $('#add').textContent=({University:'+ Add semester',Timetable:'+ Add class',Habits:'+ Add habit',Revision:'+ Add review',Projects:'+ Add project',Tables:'+ Add table',Notes:'+ Add note',Diary:'+ Write today'})[view] || '+ Add task';
   $('#semester-import').hidden=view!=='University';
-  $('#add').disabled=!ready || (view === 'Timetable' && !modules().length) || (view==='Diary' && (!diaryLoaded || diarySetup || (diaryEncryption && !diaryKey)));
+  $('#add').disabled=!ready || (view === 'Timetable' && !modules().length) || (view==='Diary' && !diaryLoaded);
   $('#add').hidden=['Today','Analytics','Calendar','Timetable','Deadlines','Sharing'].includes(view);
   $('#add').dataset.disabledReason=view==='Diary'?'Unlock the diary first.':'Wait for the workspace to load.';
   $('#quick-add').dataset.disabledReason='Wait for the workspace to load.';
@@ -6592,6 +6642,7 @@ function clearWorkspaceForSignIn() {
   $('#fields').replaceChildren();
   records=[];
   completions.clear();
+  completionTimes.clear();
   habitMinutes.clear();
   ready=false;
   updateInbox();
@@ -6614,6 +6665,7 @@ async function load() {
   const layoutRevision=listLayoutRevision;
   try {
     const data=await (workspaceOffline ? workspaceOffline.readWorkspace(()=>api()) : api());
+    if (!Array.isArray(data?.records) || !Array.isArray(data?.completions)) throw Error('Your workspace returned an unexpected data format. Reload and try again.');
     records=data.records;
     const workspace=data.workspace || $('.layout').dataset.workspace;
     initializeTableDisplay(workspace);
@@ -6628,6 +6680,7 @@ async function load() {
     if (!workspaceOffline?.limited) setAdminAccount(data.canManageSite===true);
     reminderMinutes=data.reminderMinutes ?? 1440;
     completions=new Set(data.completions.map(r=>occurrenceKey(r.record_id,r.occurrence)));
+    completionTimes=new Map(data.completions.map((row,index)=>[occurrenceKey(row.record_id,row.occurrence),(Number(row.completed_at)||0)*1000000+(Number(row.completion_order)||index+1)]));
     habitMinutes=new Map(data.completions.filter(item=>item.minutes!=null).map(item=>[occurrenceKey(item.record_id,item.occurrence),item.minutes]));
     for (const key of ['deadlineSemester','semester','noteModule','noteProject']) {
       if (filters[key] && filters[key]!=='all' && !byId(filters[key])) filters[key]=key==='deadlineSemester' || key==='semester'?null:'';
@@ -6886,8 +6939,6 @@ document.addEventListener('click',event=>{
   if (data.command) applyRichCommand(data.command);
   if ('retryDiary' in data) loadDiary();
   if ('diaryPrompt' in data) {diaryPromptIndex=(diaryPromptIndex+1)%diaryPrompts.length;render();$('[data-diary-prompt]')?.focus();}
-  if ('encryptDiary' in data) void openDiaryProtection();
-  if ('cancelDiaryEncryption' in data) {diarySetup=false;render();}
   if ('lockDiary' in data) void lockDiary();
   if ('retrySharing' in data) loadSharing();
   if (data.openShared) openGrant(data.openShared,data.shareKind);
@@ -7167,7 +7218,8 @@ document.addEventListener('change',async event=>{
     } else {
       await api('/completion',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:input.dataset.check,date:input.dataset.date,done:input.checked})});
       const key=occurrenceKey(input.dataset.check,input.dataset.date);
-      if(input.checked) completions.add(key); else completions.delete(key);
+      if(input.checked) {completions.add(key);completionTimes.set(key,Date.now()*1000);}
+      else {completions.delete(key);completionTimes.delete(key);}
     }
     render();
     document.querySelector('[data-check="'+input.dataset.check+'"][data-date="'+input.dataset.date+'"]')?.focus();
@@ -9077,7 +9129,16 @@ document.addEventListener('input',e=>{
   if (e.target.closest('#weekly-form') && e.target.name!=='dates') previewWeekly();
 });
 document.addEventListener('submit',async e=>{
-  if(e.target.id==='academic-break-form'){e.preventDefault();const data=new FormData(e.target);if(data.get('end')<data.get('start'))return studentProblem(new Error('Choose an end date on or after the start date.'));const breaks=[...(dataFor(byId(workspaceAppearanceId)).breaks||[])];breaks.push({title:data.get('title').trim(),start:data.get('start'),end:data.get('end')});try{await saveAppearance(currentTheme(),{breaks});studentDialog().close();render();showSaveToast('Academic break saved.')}catch(error){studentProblem(error)}return;}
+  if(e.target.id==='academic-break-form'){
+    e.preventDefault();
+    const data=new FormData(e.target),annual=data.has('annual');
+    if(!annual&&data.get('end')<data.get('start'))return studentProblem(new Error('Choose an end date on or after the start date.'));
+    const breaks=[...(dataFor(byId(workspaceAppearanceId)).breaks||[])],editing=Number.isInteger(studentState?.editBreak)?studentState.editBreak:-1;
+    const item={title:data.get('title').trim(),start:data.get('start'),end:data.get('end'),...(annual?{annual:true}:{})};
+    if(editing>=0)breaks[editing]=item;else breaks.push(item);
+    try{await saveAppearance(currentTheme(),{breaks});studentDialog().close();render();showSaveToast(editing>=0?'Academic break updated.':'Academic break saved.')}catch(error){studentProblem(error)}
+    return;
+  }
   if (!['weekly-form','goal-form'].includes(e.target.id)) return;
   e.preventDefault();
   const state=studentState,submit=e.target.querySelector('button');
@@ -9107,6 +9168,8 @@ document.addEventListener('click',async e=>{
   if ('textStyle' in d) button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded')!=='true'));
   if ('degreeTarget' in d) return editDegreeGoal();
   if ('calendarBreaks' in d) return manageAcademicBreaks();
+  if ('editBreak' in d) return manageAcademicBreaks(Number(d.editBreak));
+  if ('cancelBreakEdit' in d) return manageAcademicBreaks();
   if ('removeBreak' in d) { const breaks=[...(dataFor(byId(workspaceAppearanceId)).breaks||[])]; breaks.splice(Number(d.removeBreak),1); saveAppearance(currentTheme(),{breaks}).then(()=>{manageAcademicBreaks();showSaveToast('Break removed.')}).catch(studentProblem); return; }
   if (d.planCourse) {edit({type:'study',parent:d.planCourse,date:today});return;}
   if (d.weekly) return weeklyAssignments(d.weekly);
