@@ -124,6 +124,35 @@ async function verifyDiaryPhrase(phrase,settings) {
     } catch {throw Error('Incorrect passphrase or recovery code.');}
   }
 }
+async function decryptDiaryEntryWithPhrase(phrase,settings,entry) {
+  const raw={...entry,body:entry.cipher || entry.body,title:entry.publicTitle || entry.title};
+  const tryKey=async key=>{
+    try {
+      const plain=JSON.parse(await decryptDiaryText(key,raw.body,diaryContext(raw)));
+      if (!plain || typeof plain.title!=='string' || typeof plain.body!=='string') return null;
+      return {...raw,title:plain.title,body:plain.body,cipher:raw.body,publicTitle:raw.title,protected:true,locked:false};
+    } catch {return null;}
+  };
+  const key=await deriveDiaryKey(phrase,settings.salt);
+  const parts=diaryVerifierParts(settings.verifier);
+  let phraseMatched=false;
+  try {phraseMatched=await decryptDiaryText(key,parts.primary,diaryVerifier)===diaryVerifier;} catch {}
+  // The entry's AES-GCM tag is the final authority. This also opens older entries
+  // if their saved verifier was damaged while the encrypted content is intact.
+  const direct=await tryKey(key);
+  if (direct) return {key,entry:direct};
+  if (parts.wrapped) {
+    try {
+      const encoded=await decryptDiaryText(key,parts.wrapped,diaryRecoveryContext);
+      const recovered=await crypto.subtle.importKey('raw',diaryDecode(encoded),{name:'AES-GCM'},true,['encrypt','decrypt']);
+      phraseMatched=true;
+      const entryWithRecovery=await tryKey(recovered);
+      if (entryWithRecovery) return {key:recovered,entry:entryWithRecovery};
+    } catch {}
+  }
+  if (phraseMatched) throw Error('The passphrase was accepted, but this entry could not be decrypted. Its saved copy is unchanged.');
+  throw Error('Incorrect passphrase or recovery code.');
+}
 async function protectDiaryEntry(form) {
   const id=form.dataset.entry,entry=diaryEntries.find(row=>row.id===id);
   if (!entry || form.dataset.busy==='true') return;
@@ -164,22 +193,30 @@ async function unlockDiaryEntry(form) {
   const message=form.querySelector('[data-diary-unlock-error]');
   const status=form.querySelector('[data-diary-unlock-status]');
   if (!entry || !diaryEncryption) {message.textContent='Diary security details are unavailable. Reload the diary and try again.';return;}
+  if (form.dataset.busy==='true') return;
+  form.dataset.busy='true';
   const submit=form.querySelector('[type=submit]');submit.disabled=true;
+  const originalLabel=submit.textContent;
+  submit.textContent='Unlocking…';
   message.textContent='';
   status.textContent='Checking passphrase…';
   try {
-    const key=await verifyDiaryPhrase(phrase,diaryEncryption);
-    const raw={...entry,body:entry.cipher || entry.body,title:entry.publicTitle || entry.title};
-    const unlocked=await decryptDiaryEntry(key,raw);
-    if (unlocked.unreadable) throw Error('This entry could not be decrypted. Its saved copy is unchanged.');
-    diaryKey=key;
-    diaryEntries=diaryEntries.map(row=>row.id===id?unlocked:row);
+    const result=await decryptDiaryEntryWithPhrase(phrase,diaryEncryption,entry);
+    diaryKey=result.key;
+    diaryEntries=diaryEntries.map(row=>row.id===id?result.entry:row);
     rememberLibraryDocument(id);
     render();
   } catch(error) {
     status.textContent='';
-    message.textContent=error.name==='OperationError'?'Incorrect passphrase or recovery code.':error.message;
-    submit.disabled=false;
+    const wrongPhrase=error.message==='Incorrect passphrase or recovery code.';
+    if (wrongPhrase) {
+      message.textContent='';
+      const dialog=$('#diary-unlock-feedback');
+      if (!dialog.open) dialog.showModal();
+    } else message.textContent=error.message || 'This entry could not be opened. Its saved copy is unchanged.';
+  } finally {
+    form.dataset.busy='false';
+    if (submit.isConnected) {submit.disabled=false;submit.textContent=originalLabel;}
   }
 }
 async function removeDiaryEntryLock(id) {
@@ -245,6 +282,14 @@ document.addEventListener('click',event=>{
 document.addEventListener('submit',event=>{
   if (event.target.id==='diary-lock-form') {event.preventDefault();void protectDiaryEntry(event.target);}
   if (event.target.id==='diary-unlock-form') {event.preventDefault();void unlockDiaryEntry(event.target);}
+});
+const diaryUnlockFeedback=document.getElementById('diary-unlock-feedback');
+diaryUnlockFeedback.addEventListener('click',event=>{
+  if (event.target===diaryUnlockFeedback || event.target.closest('[data-close-diary-unlock-feedback]')) diaryUnlockFeedback.close();
+});
+diaryUnlockFeedback.addEventListener('close',()=>{
+  const phrase=document.querySelector('#diary-unlock-form input[name="phrase"]');
+  if (phrase?.isConnected) {phrase.focus();phrase.select();}
 });
 document.addEventListener('click',event=>{
   if (event.target.closest('[data-cancel-diary-lock]')) $('#diary-lock-dialog').close();

@@ -114,4 +114,10 @@
 <p id="diary-recovery-status" role="status" class="hint"></p>
 <div class="dialog-actions"><button class="primary" type="submit" disabled>Continue to diary</button></div>
 </form></dialog>
+<dialog id="diary-unlock-feedback" class="diary-unlock-feedback" aria-labelledby="diary-unlock-feedback-title" aria-describedby="diary-unlock-feedback-copy">
+<div class="diary-unlock-feedback-mark" data-desk-icon="Diary" aria-hidden="true"></div>
+<h2 id="diary-unlock-feedback-title">That passphrase didn’t match</h2>
+<p id="diary-unlock-feedback-copy">Check the spelling, or enter your recovery code in the same box. Your diary is still locked and unchanged.</p>
+<div class="dialog-actions"><button type="button" class="primary" data-close-diary-unlock-feedback>Try again</button></div>
+</dialog>
 <script>

@@ -811,6 +811,13 @@ progress::-moz-progress-bar{background:var(--card-accent,var(--green));border-ra
 .diary-lock-dialog-head h2,.diary-lock-dialog-head p{margin:0 0 5px}
 .diary-lock-dialog-head p{color:var(--muted);font-size:.875rem}
 #diary-lock-dialog{width:min(440px,calc(100vw - 28px))}
+#diary-unlock-feedback{width:min(390px,calc(100vw - 28px));padding:24px}
+.diary-unlock-feedback{text-align:center}
+.diary-unlock-feedback-mark{display:grid;place-items:center;width:52px;height:52px;margin:2px auto 14px;border:1px solid color-mix(in srgb,var(--accent-ink) 18%,var(--line));border-radius:16px;background:var(--highlight);color:var(--accent-ink)}
+.diary-unlock-feedback-mark svg{width:24px;height:24px}
+.diary-unlock-feedback h2{margin:0 0 8px;font-size:1.2rem;letter-spacing:-.025em}
+.diary-unlock-feedback p{margin:0 auto 18px;max-width:31ch;color:var(--muted);font-size:.92rem;line-height:1.5}
+.diary-unlock-feedback .dialog-actions{justify-content:center}
 .diary-entry-unlock{max-width:520px;margin:0 auto}
 .diary-entry-unlock .diary-lock-heading{margin:22px 0 12px}
 .diary-entry-unlock form{display:grid;gap:10px}
