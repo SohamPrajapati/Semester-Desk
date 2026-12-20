@@ -27,6 +27,23 @@ function diaryVerifierParts(value) {
   const match=typeof value==='string'&&value.match(/^v2\.(v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,})\.(v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,})$/);
   return match?{primary:match[1],wrapped:match[2]}:{primary:value,wrapped:null};
 }
+function diaryPhraseCandidates(value) {
+  const raw=String(value||''),trimmed=raw.trim(),candidates=[raw];
+  if (trimmed!==raw) candidates.push(trimmed);
+  // Recovery codes are shown in four readable groups. Accept that spacing when
+  // a user types or pastes the displayed code; ordinary passphrases stay exact.
+  if (/^[A-Za-z0-9_-]{4}(?: [A-Za-z0-9_-]{4}){3}$/.test(trimmed)) {
+    const compact=trimmed.replaceAll(' ','');
+    if (!candidates.includes(compact)) candidates.push(compact);
+  }
+  return candidates;
+}
+function newDiaryRecoveryCode() {
+  return diaryEncode(crypto.getRandomValues(new Uint8Array(12)));
+}
+function presentDiaryRecoveryCode(code) {
+  return code.match(/.{1,4}/g)?.join(' ')||code;
+}
 function diaryPasswordField(label,name,attributes='') {
   return '<label>'+label+'<span class="diary-password-field"><input name="'+name+'" type="password" required maxlength="256" '+attributes+'><button type="button" class="diary-password-toggle" data-diary-password-toggle data-label="'+label.toLowerCase()+'" aria-label="Show '+label.toLowerCase()+'" title="Show '+label.toLowerCase()+'">'+deskIcon('eye')+'</button></span></label>';
 }
@@ -105,7 +122,7 @@ function showDiaryLockDialog(id) {
   form.innerHTML='<div class="diary-lock-dialog-head">'+deskIcon('Diary')+'<div><h2 id="diary-lock-title">'+(existing?'Lock this entry':'Set up a lock for this entry')+'</h2><p>'+
     (existing?'Enter your passphrase. Other entries stay unlocked.':'Create a passphrase for locked entries. Other entries stay unlocked.')+'</p><small>The entry title and text are encrypted; its date remains visible.</small></div></div>'+
     diaryPasswordField(existing?'Passphrase or recovery code':'Passphrase','phrase',existing?'autocomplete="current-password"':'minlength="8" autocomplete="new-password"')+
-    (existing?'':'<p class="hint diary-password-guidance">Use at least 8 characters. A memorable short phrase is easier to recall than a PIN.</p>'+diaryPasswordField('Repeat passphrase','confirm','minlength="8" autocomplete="new-password"')+'<label class="diary-confirm"><input name="understand" type="checkbox" required> I saved this passphrase somewhere safe.</label>')+
+    (existing?'<p class="hint diary-password-guidance">Changing the passphrase requires an unlock. If you forget it, use the saved recovery code.</p>':'<p class="hint diary-password-guidance">Use at least 8 characters. A memorable phrase is easier to recall than a PIN.</p>'+diaryPasswordField('Repeat passphrase','confirm','minlength="8" autocomplete="new-password"')+'<label class="diary-confirm"><input name="understand" type="checkbox" required> I saved this passphrase somewhere safe.</label>')+
     '<p class="error" role="alert" data-diary-lock-error></p><div class="dialog-actions"><button type="button" class="secondary" data-cancel-diary-lock>Cancel</button><button type="submit" class="primary">Lock this entry</button></div>';
   if (dialog.open) dialog.close();
   dialog.showModal();
@@ -113,19 +130,20 @@ function showDiaryLockDialog(id) {
 }
 async function verifyDiaryPhrase(phrase,settings) {
   const parts=diaryVerifierParts(settings.verifier);
-  const key=await deriveDiaryKey(phrase,settings.salt);
-  try {
-    if (await decryptDiaryText(key,parts.primary,diaryVerifier)!==diaryVerifier) throw Error('Incorrect passphrase or recovery code.');
-    return key;
-  } catch(primaryError) {
-    if (!parts.wrapped) throw Error('Incorrect passphrase or recovery code.');
+  for (const candidate of diaryPhraseCandidates(phrase)) {
+    const key=await deriveDiaryKey(candidate,settings.salt);
     try {
-      const raw=await decryptDiaryText(key,parts.wrapped,diaryRecoveryContext);
-      const recovered=await crypto.subtle.importKey('raw',diaryDecode(raw),{name:'AES-GCM'},true,['encrypt','decrypt']);
-      if (await decryptDiaryText(recovered,parts.primary,diaryVerifier)!==diaryVerifier) throw Error('Incorrect passphrase or recovery code.');
-      return recovered;
-    } catch {throw Error('Incorrect passphrase or recovery code.');}
+      if (await decryptDiaryText(key,parts.primary,diaryVerifier)===diaryVerifier) return key;
+    } catch {}
+    if (parts.wrapped) {
+      try {
+        const raw=await decryptDiaryText(key,parts.wrapped,diaryRecoveryContext);
+        const recovered=await crypto.subtle.importKey('raw',diaryDecode(raw),{name:'AES-GCM'},true,['encrypt','decrypt']);
+        if (await decryptDiaryText(recovered,parts.primary,diaryVerifier)===diaryVerifier) return recovered;
+      } catch {}
+    }
   }
+  throw Error('Incorrect passphrase or recovery code.');
 }
 async function decryptDiaryEntryWithPhrase(phrase,settings,entry) {
   const raw={...entry,body:entry.cipher || entry.body,title:entry.publicTitle || entry.title};
@@ -136,22 +154,24 @@ async function decryptDiaryEntryWithPhrase(phrase,settings,entry) {
       return {...raw,title:plain.title,body:plain.body,cipher:raw.body,publicTitle:raw.title,protected:true,locked:false};
     } catch {return null;}
   };
-  const key=await deriveDiaryKey(phrase,settings.salt);
   const parts=diaryVerifierParts(settings.verifier);
   let phraseMatched=false;
-  try {phraseMatched=await decryptDiaryText(key,parts.primary,diaryVerifier)===diaryVerifier;} catch {}
   // The entry's AES-GCM tag is the final authority. This also opens older entries
   // if their saved verifier was damaged while the encrypted content is intact.
-  const direct=await tryKey(key);
-  if (direct) return {key,entry:direct};
-  if (parts.wrapped) {
-    try {
-      const encoded=await decryptDiaryText(key,parts.wrapped,diaryRecoveryContext);
-      const recovered=await crypto.subtle.importKey('raw',diaryDecode(encoded),{name:'AES-GCM'},true,['encrypt','decrypt']);
-      phraseMatched=true;
-      const entryWithRecovery=await tryKey(recovered);
-      if (entryWithRecovery) return {key:recovered,entry:entryWithRecovery};
-    } catch {}
+  for (const candidate of diaryPhraseCandidates(phrase)) {
+    const key=await deriveDiaryKey(candidate,settings.salt);
+    try {phraseMatched=await decryptDiaryText(key,parts.primary,diaryVerifier)===diaryVerifier || phraseMatched;} catch {}
+    const direct=await tryKey(key);
+    if (direct) return {key,entry:direct};
+    if (parts.wrapped) {
+      try {
+        const encoded=await decryptDiaryText(key,parts.wrapped,diaryRecoveryContext);
+        const recovered=await crypto.subtle.importKey('raw',diaryDecode(encoded),{name:'AES-GCM'},true,['encrypt','decrypt']);
+        phraseMatched=true;
+        const entryWithRecovery=await tryKey(recovered);
+        if (entryWithRecovery) return {key:recovered,entry:entryWithRecovery};
+      } catch {}
+    }
   }
   if (phraseMatched) throw Error('The passphrase was accepted, but this entry could not be decrypted. Its saved copy is unchanged.');
   throw Error('Incorrect passphrase or recovery code.');
@@ -171,7 +191,7 @@ async function protectDiaryEntry(form) {
       const salt=diaryEncode(crypto.getRandomValues(new Uint8Array(16)));
       key=await deriveDiaryKey(phrase,salt);
       const primaryVerifier=await encryptDiaryText(key,diaryVerifier,diaryVerifier);
-      recoveryCode=diaryEncode(crypto.getRandomValues(new Uint8Array(24)));
+      recoveryCode=newDiaryRecoveryCode();
       const verifier=await wrapDiaryKeyForRecovery(key,recoveryCode,salt,primaryVerifier);
       settings={salt,verifier};
     } else key=await verifyDiaryPhrase(phrase,settings);
@@ -241,7 +261,7 @@ async function removeDiaryEntryLock(id) {
 function showDiaryRecoveryCode(code,savedMessage='Diary recovery code saved.') {
   const dialog=$('#diary-recovery-dialog');
   dialog.dataset.savedMessage=savedMessage;
-  $('#diary-recovery-code').textContent=code;
+  $('#diary-recovery-code').textContent=presentDiaryRecoveryCode(code);
   $('#diary-recovery-status').textContent='';
   const checkbox=dialog.querySelector('[name=saved]');
   checkbox.checked=false;
@@ -270,7 +290,7 @@ diaryRecoveryDialog.addEventListener('submit',event=>{
 async function setDiaryRecovery() {
   if(!diaryEncryption || !diaryKey || hasDiaryRecovery())return;
   if(!await finishDiaryEdits() || view!=='Diary')return;
-  const code=diaryEncode(crypto.getRandomValues(new Uint8Array(24)));
+  const code=newDiaryRecoveryCode();
   const verifier=await wrapDiaryKeyForRecovery(diaryKey,code,diaryEncryption.salt,diaryVerifierParts(diaryEncryption.verifier).primary);
   await api('/diary-recovery',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({
     salt:diaryEncryption.salt,currentVerifier:diaryEncryption.verifier,verifier
@@ -283,7 +303,7 @@ async function showDiaryPassphraseDialog() {
   if (!diaryKey || !diaryEncryption) return;
   if (!await finishDiaryEdits(true) || view!=='Diary') return;
   const dialog=$('#diary-passphrase-dialog'),form=$('#diary-passphrase-form');
-  form.innerHTML='<div class="diary-lock-dialog-head">'+deskIcon('Diary')+'<div><h2 id="diary-passphrase-title">Change diary passphrase</h2><p>All locked entries will be updated and a new recovery code will be created.</p><small>The old recovery code will stop working. Save the new one before closing.</small></div></div>'+
+  form.innerHTML='<div class="diary-lock-dialog-head">'+deskIcon('Diary')+'<div><h2 id="diary-passphrase-title">Change diary passphrase</h2><p>All locked entries will be updated and a new recovery code will be created.</p><small>The old recovery code will stop working. Save the new 16-character code before closing.</small></div></div>'+
     diaryPasswordField('New passphrase','newPhrase','minlength="8" autocomplete="new-password"')+
     '<p class="hint diary-password-guidance">Use at least 8 characters. A memorable short phrase is easier to recall than a PIN.</p>'+
     diaryPasswordField('Repeat new passphrase','confirm','minlength="8" autocomplete="new-password"')+
@@ -311,7 +331,7 @@ async function changeDiaryPassphrase(form) {
     const salt=diaryEncode(crypto.getRandomValues(new Uint8Array(16)));
     const key=await deriveDiaryKey(phrase,salt);
     const primaryVerifier=await encryptDiaryText(key,diaryVerifier,diaryVerifier);
-    const recoveryCode=diaryEncode(crypto.getRandomValues(new Uint8Array(24)));
+    const recoveryCode=newDiaryRecoveryCode();
     const verifier=await wrapDiaryKeyForRecovery(key,recoveryCode,salt,primaryVerifier);
     const updated=await Promise.all(plainEntries.map(async entry=>({
       id:entry.id,date:entry.date,previousCipher:entry.cipher,cipher:await encryptDiaryEntry(key,entry),entry
