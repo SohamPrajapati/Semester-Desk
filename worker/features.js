@@ -245,6 +245,7 @@ document.addEventListener('input',e=>{
   if (e.target.closest('#weekly-form') && e.target.name!=='dates') previewWeekly();
 });
 document.addEventListener('submit',async e=>{
+  if(e.target.id==='academic-break-form'){e.preventDefault();const data=new FormData(e.target);if(data.get('end')<data.get('start'))return studentProblem(new Error('Choose an end date on or after the start date.'));const breaks=[...(dataFor(byId(workspaceAppearanceId)).breaks||[])];breaks.push({title:data.get('title').trim(),start:data.get('start'),end:data.get('end')});try{await saveAppearance(currentTheme(),{breaks});studentDialog().close();render();showSaveToast('Academic break saved.')}catch(error){studentProblem(error)}return;}
   if (!['weekly-form','goal-form'].includes(e.target.id)) return;
   e.preventDefault();
   const state=studentState,submit=e.target.querySelector('button');
@@ -273,6 +274,8 @@ document.addEventListener('click',async e=>{
   const d=button.dataset;
   if ('textStyle' in d) button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded')!=='true'));
   if ('degreeTarget' in d) return editDegreeGoal();
+  if ('calendarBreaks' in d) return manageAcademicBreaks();
+  if ('removeBreak' in d) { const breaks=[...(dataFor(byId(workspaceAppearanceId)).breaks||[])]; breaks.splice(Number(d.removeBreak),1); saveAppearance(currentTheme(),{breaks}).then(()=>{manageAcademicBreaks();showSaveToast('Break removed.')}).catch(studentProblem); return; }
   if (d.planCourse) {edit({type:'study',parent:d.planCourse,date:today});return;}
   if (d.weekly) return weeklyAssignments(d.weekly);
   if ('layoutToday' in d) return customizeToday();

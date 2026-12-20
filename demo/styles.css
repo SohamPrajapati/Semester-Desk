@@ -13,7 +13,7 @@
 .demo-banner span {color:var(--muted)}
 .demo-banner button {min-height:32px}
 [data-demo] :is([data-share-record],[data-share-table],[data-workspace-tools],[data-inbox-settings],
-  [data-encrypt-diary],[data-lock-diary],[data-sharing-tab="compose"],[data-sharing-tab="sent"],
+  [data-sharing-tab="compose"],[data-sharing-tab="sent"],
   [data-copy-share],[data-table-create]) {display:none!important}
 @media(max-width:520px){
  .demo-banner{flex-wrap:nowrap;gap:6px;padding-block:6px}

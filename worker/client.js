@@ -84,6 +84,8 @@ function selectedSemester(choice) {
   return (active || previous || choices[0])?.term.id || '';
 }
 function classesOn(date) {
+  const breaks=dataFor(byId(workspaceAppearanceId)).breaks || [];
+  if (breaks.some(item=>date>=item.start&&date<=item.end)) return [];
   return records.filter(record=>{
     if (record.type!=='class' || Number(record.weekday)!==utc(date).getUTCDay()) return false;
     const period=semesterPeriod(byId(byId(record.parent)?.parent)?.title);
@@ -190,6 +192,10 @@ function itemsOn(date,source=records) {
   return source.filter(record => {
     if (['habit','revision'].includes(record.type) || !record.date || record.date > date) return false;
     if (record.date === date) return true;
+    if(record.type==='study') {
+      const settings=dataFor(record);
+      if(settings.days?.length) return (!settings.until || date<=settings.until) && settings.days.includes(utc(date).getUTCDay());
+    }
     if (record.repeat === 'daily') return true;
     return record.repeat === 'weekly' && utc(date).getUTCDay() === utc(record.date).getUTCDay();
   }).map(record => ({...record, occurrence:date})).sort((a,b) => (a.time || '').localeCompare(b.time || ''));
@@ -201,7 +207,7 @@ function entry(record,compact=false) {
   const date = record.occurrence || record.date || '';
   const planned = projectItem(record);
   const done = planned ? record.format==='done' : completions.has(occurrenceKey(record.id,date));
-  const check = ['assessment','study'].includes(record.type) ? '' : '<input type="checkbox" class="check" data-check="' + record.id + '" data-date="' + date + '"' + (planned ? ' data-planned="true"' : '') + ' aria-label="Complete ' + escape(record.title) + '"' + (done ? ' checked' : '') + '>';
+  const check = ['assessment','study','class'].includes(record.type) ? '' : '<input type="checkbox" class="check" data-check="' + record.id + '" data-date="' + date + '"' + (planned ? ' data-planned="true"' : '') + ' aria-label="Complete ' + escape(record.title) + '"' + (done ? ' checked' : '') + '>';
   const related=record.type==='study' ? [byId(dataFor(record).reference)?.title,planMinutes(dataFor(record).duration||0).trim()] : [];
   if (record.type==='assessment' && openModuleId===record.parent) related.push(assessmentCaption(record));
   const details = [byId(record.parent)?.title,label[record.type],!compact&&date&&dayLabel(date),
@@ -255,8 +261,8 @@ function todayView() {
   const dated=calendarItems(today);
   const due=dated.filter(record=>['task','assignment','projectTask'].includes(record.type));
   const personalTasks=records.filter(record=>record.type==='task').concat(sharedRecords('task'));
-  if(showAllTasks) return '<section class="panel"><div class="section-head"><h2>Personal tasks</h2>'+
-    '<button class="small" data-all-tasks="back">Back to Today</button></div>'+
+  if(showAllTasks) return '<section class="panel"><div class="section-head"><h2>Personal tasks</h2><div class="module-actions"><button class="small primary" data-new="task">+ Add personal task</button>'+
+    '<button class="small" data-all-tasks="back">Back to Today</button></div></div>'+
     (personalTasks.length ? personalTasks.map(record=>{
       if(record.grant) return receivedRow(record);
       const scheduled=itemsOn(today).find(item=>item.id===record.id);
@@ -373,7 +379,7 @@ function calendarView() {
     move('Previous',-1)+'<h2>'+escape(title)+'</h2>'+move('Next',1)+'</div>'+
     '<div class="calendar-display" role="group" aria-label="Calendar view">'+toggles+'</div>'+
     '<button class="small calendar-add" data-new="study">Add study block</button></div>'+grid+
-    '<div class="calendar-utils"><button class="desk-link" data-calendar-today>Today</button>'+
+    '<div class="calendar-utils"><button class="desk-link" data-calendar-today>Today</button><button class="desk-link" data-calendar-breaks>Academic breaks</button>'+
     '<details><summary>Calendar tools</summary><div class="calendar-file-actions"><button class="small" data-student="schedule">Check schedule</button><button class="small" data-export-month>Export month (.ics)</button>'+
     '<button class="small" data-workspace-tools="calendar">Subscriptions &amp; notifications</button></div>'+alarmChoice+'</details></div></section>'+dayPanel+'</div>'+
     (inWeek && !workspaceOffline?.limited?weeklyWorkload(selected):'');
@@ -402,6 +408,7 @@ function universityView() {
   const boards=(items)=>'<div class="module-grid">'+items.map(subject=>{
       if (subject.grant) return receivedModuleCard(subject);
       const exams=records.filter(record=>record.type==='assessment'&&record.parent===subject.id);
+      const completedTests=exams.filter(record=>record.date<today).length;
       const classes=[...new Set(records.filter(record=>record.type==='class'&&record.parent===subject.id).map(record=>record.format))];
       const work=assignments.filter(record=>record.parent===subject.id);
       const finished=work.filter(record=>liveDeadlineStatus(record)==='Done').length;
@@ -414,7 +421,7 @@ function universityView() {
         '<div class="module-card-tags"><span class="desk-chip">'+escape(subject.format)+'</span>'+(settings.code?'<span class="desk-chip">'+escape(settings.code)+'</span>':'')+
         (settings.credits?'<span class="desk-chip">'+escape(settings.credits)+(settings.scale==='india'?' credits':' ECTS')+'</span>':'')+'</div></div>'+
         '<h2>'+escape(subject.title)+'</h2><p class="hint">'+escape(classes.join(' · ') || 'No classes yet')+'</p>'+
-        '<div class="module-card-info"><span>'+deskIcon('Calendar')+exams.length+(exams.length===1?' assessment':' assessments')+'</span>'+
+        '<div class="module-card-info"><span>'+deskIcon('Calendar')+exams.length+(exams.length===1?' assessment':' assessments')+(subject.format==='MCA'?' · '+completedTests+'/'+exams.length+' completed':'')+'</span>'+
         (passOnly(subject.format)?'<span class="'+(failed?'module-failed':'')+'">'+deskIcon(passed?'check':'University')+(passed?'Passed':failed?'Failed':'Pass / fail')+'</span>':gradeText || failed?'<span class="'+(failed?'module-failed':'')+'">'+deskIcon('check')+
           (gradeText?'Grade '+escape(gradeText)+(failed?' · ':''):'')+(failed?'Failed':'')+'</span>':'')+'</div>'+
         (work.length?'<div class="module-progress"><small>'+finished+' of '+work.length+' assignments done</small>'+
@@ -456,7 +463,8 @@ function moduleDetails(id,itemId) {
   $('#module-details-close').textContent='Back to '+view;
   const children=records.filter(record=>record.parent===id);
   const byDate=(a,b)=>(a.date || '').localeCompare(b.date || '');
-  const schedule=children.filter(record=>['assignment','class'].includes(record.type)).sort(byDate);
+  const assignments=children.filter(record=>record.type==='assignment').sort(byDate);
+  const lessons=children.filter(record=>record.type==='class').sort((a,b)=>a.weekday-b.weekday||a.time.localeCompare(b.time));
   const assessments=children.filter(record=>record.type==='assessment').sort(byDate);
   const legacy=children.filter(record=>record.type==='gradeComponent');
   const links=children.filter(record=>['project','note'].includes(record.type));
@@ -471,9 +479,10 @@ function moduleDetails(id,itemId) {
     (assessments.length?assessments.map(record=>entry(record)).join(''):(passOnly(subject.format)?'<p class="empty">Add assessment dates here. Set the result once for the module.</p>':'<p class="empty">Add an assessment to record its date and result.</p>'))+
     (legacy.length && !passOnly(subject.format)?'<details class="legacy-scores"><summary>Earlier score entries ('+legacy.length+')</summary>'+
       legacy.map(record=>row(record,dataFor(record).score+'% earned · '+dataFor(record).weight+'% module weight')).join('')+'</details>':'')+
-    '</section><section class="module-dialog-section"><div class="section-head"><h2>'+deskIcon('Timetable')+' Assignments and classes</h2><div class="module-actions">'+
-    add('assignment','Add assignment')+add('class','Add class')+'</div></div>'+
-    '<button type="button" class="desk-link simulate-link" data-weekly="'+id+'">'+deskIcon('Calendar')+' Schedule weekly assignments</button>'+schedule.map(record=>entry(record)).join('')+'</section>'+
+    '</section><section class="module-dialog-section"><div class="section-head"><h2>'+deskIcon('Timetable')+' Assignments</h2><div class="module-actions">'+
+    add('assignment','Add assignment')+'</div></div>'+assignments.map(record=>entry(record)).join('')+
+    (assignments.length?'':'<p class="empty">No assignments yet.</p>')+'<button type="button" class="desk-link simulate-link" data-weekly="'+id+'">'+deskIcon('Calendar')+' Schedule weekly assignments</button></section>'+
+    '<section class="module-dialog-section"><div class="section-head"><h2>'+deskIcon('Timetable')+' Classes</h2>'+add('class','Add class')+'</div>'+(lessons.length?lessons.map(record=>entry(record)).join(''):'<p class="empty">No classes scheduled.</p>')+'</section>'+
     '<section class="module-dialog-section"><div class="section-head"><h2>'+(passOnly(subject.format)?'Result':'Grading')+' &amp; recurring deadlines</h2>'+
     '<button type="button" class="small" data-module-settings="'+id+'">Open settings</button></div>'+
     (subject.weekday?'<p class="hint">'+escape(weekLabel(subject.weekday)+' · '+subject.time)+'</p>':'<p class="hint">No weekly default set.</p>')+'</section>'+
@@ -1149,6 +1158,20 @@ document.addEventListener('click',event=>{
   }
   if ('retry' in data) load();
 });
+let calendarTouchStart;
+document.addEventListener('pointerdown',event=>{
+  if(event.pointerType!=='touch'||!event.target.closest('.calendar-panel')||event.target.closest('input,select,textarea,a,.calendar-arrow,.calendar-display,.calendar-add')){calendarTouchStart=null;return;}
+  calendarTouchStart={x:event.clientX,y:event.clientY};
+},{passive:true});
+document.addEventListener('pointerup',event=>{
+  if(!calendarTouchStart||event.pointerType!=='touch')return;
+  const dx=event.clientX-calendarTouchStart.x,dy=event.clientY-calendarTouchStart.y;calendarTouchStart=null;
+  if(Math.abs(dx)<64||Math.abs(dy)>58)return;
+  event.preventDefault();const step=dx<0?1:-1;
+  if(filters.calendarLayout==='week') selected=shift(selected,7*step);
+  else {const first=utc(month+'-01');first.setUTCMonth(first.getUTCMonth()+step);month=first.toISOString().slice(0,7);selected=month+'-01';}
+  month=selected.slice(0,7);render();
+},{passive:false});
 deadlineDialog().querySelector('form').addEventListener('submit',event=>{
   event.preventDefault();
   const data=new FormData(event.target);
@@ -1396,6 +1419,12 @@ editor.addEventListener('change',event=>{
     const custom=event.target.value==='custom';
     $('#habit-days').hidden=$('#habit-days').disabled=!custom;
     $('#habit-goal').hidden=event.target.value!=='flexible';
+    return;
+  }
+  if(formRecord?.type==='study' && event.target.name==='parent') {
+    const reference=editor.querySelector('[name=reference]');
+    const rows=records.filter(row=>['assignment','assessment','projectTask'].includes(row.type)&&(!event.target.value||row.parent===event.target.value));
+    reference.innerHTML='<option value="">No linked deadline</option>'+optionsFor(rows,'').slice(1).map(([id,title])=>'<option value="'+escape(id)+'">'+escape(title)+'</option>').join('');
     return;
   }
   if (formRecord?.type==='module' && event.target.name==='format') {

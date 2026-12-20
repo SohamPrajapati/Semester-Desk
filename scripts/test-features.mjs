@@ -81,12 +81,26 @@ try {
     assert.equal((await save({...exam,body:JSON.stringify({estimate:null,result:null})})).status,200);
   }
   const order=['week','schedule','assessments','due','assignments','overdue','revision','habits','project'];
-  const prefs={theme:'solstice',accent:'rose',creditsGoal:180,layout:{order,hidden:['habits']}};
+  const prefs={theme:'solstice',accent:'rose',creditsGoal:180,breaks:[{title:'Christmas holidays',start:'2026-12-22',end:'2027-01-04'}],layout:{order,hidden:['habits']}};
   const appearance=options=>request(guest,'PUT','/api/workspace/record',{id:'00000000-0000-4000-8000-000000000002',
     type:'appearance',title:'Appearance',body:JSON.stringify(options)});
   assert.equal((await appearance(prefs)).status,200);
   assert.equal((await appearance({...prefs,layout:{order,hidden:order}})).status,400);
   const workspace=await (await request(guest,'GET','/api/workspace')).json();
   assert.deepEqual(JSON.parse(workspace.records.find(r=>r.type==='appearance').body),prefs);
-  console.log('Pass/fail module validation, capacity, discussion access and moderation, theme, degree target and dashboard preferences passed.');
+  const moduleId=sql.prepare("SELECT id FROM records WHERE type='module' LIMIT 1").get().id;
+  const study={id:randomUUID(),type:'study',parent:moduleId,title:'Recurring revision',date:'2026-12-20',time:'15:00',repeat:'none',
+    body:JSON.stringify({duration:45,actual:null,reference:null,days:[1,3],until:'2027-01-12'})};
+  assert.equal((await save(study)).status,200);
+  assert.equal((await save({...study,id:randomUUID(),body:JSON.stringify({duration:45,days:[],until:'2027-01-12'})})).status,400);
+  const diary={id:randomUUID(),type:'diary',title:'Private entry',date:'2026-12-20',repeat:'none',body:'[]'};
+  assert.equal((await save(diary)).status,200);
+  const snapshot=await (await request(guest,'GET','/api/workspace/diary')).json();
+  const packet='v1.'+'A'.repeat(16)+'.'+'B'.repeat(24);
+  assert.equal((await request(guest,'PUT','/api/workspace/diary-encryption',{salt:'A'.repeat(22),verifier:packet,version:snapshot.version,
+    entries:[{id:diary.id,cipher:packet}]})).status,200);
+  const recovery='v2.'+packet+'.'+packet;
+  assert.equal((await request(guest,'PUT','/api/workspace/diary-recovery',{salt:'A'.repeat(22),currentVerifier:packet,verifier:recovery})).status,200);
+  assert.equal((await request(guest,'PUT','/api/workspace/diary-recovery',{salt:'A'.repeat(22),currentVerifier:packet,verifier:recovery})).status,409);
+  console.log('Pass/fail module validation, capacity, discussion access and moderation, academic breaks, theme, study recurrence, diary encryption and recovery, degree target and dashboard preferences passed.');
 } finally {sql.close();}

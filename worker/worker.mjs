@@ -48,6 +48,7 @@ function validatedPlannerBody(type,raw) {
       const options={};
       if (data.accent && ['default','lagoon','rose','iris','gold','blue'].includes(data.accent)) options.accent=data.accent;
       if (data.darkTheme==='solstice') options.darkTheme=data.darkTheme;
+      if (Array.isArray(data.breaks) && data.breaks.length<=24 && data.breaks.every(b=>b&&validDate(b.start)&&validDate(b.end)&&b.end>=b.start&&typeof b.title==='string'&&b.title.length<=80)) options.breaks=data.breaks;
       if (data.creditsGoal!=null && between(data.creditsGoal,1,1000)) options.creditsGoal=data.creditsGoal;
       if (data.layout) {
         const keys=['schedule','assessments','due','assignments','overdue','week','revision','habits','project'];
@@ -70,8 +71,10 @@ function validatedPlannerBody(type,raw) {
       const reference=data.reference ?? null;
       if (reference!==null && (typeof reference!=='string' || !idPattern.test(reference))) return null;
       if (type==='study') return Number.isInteger(data.duration)&&between(data.duration,5,720) &&
+        (data.days===undefined || Array.isArray(data.days)&&data.days.length>0&&data.days.length<=7&&data.days.every(day=>Number.isInteger(day)&&day>=0&&day<=6)) &&
+        (data.until===undefined || validDate(data.until)) &&
         (data.actual==null || Number.isInteger(data.actual) && between(data.actual,0,1440))?
-        {duration:data.duration,reference,...(data.actual!=null?{actual:data.actual}:{})}:null;
+        {duration:data.duration,reference,...(data.days?{days:data.days}:{}),...(data.until?{until:data.until}:{}),...(data.actual!=null?{actual:data.actual}:{})}:null;
       return ['Low','Medium','High'].includes(data.confidence)?{confidence:data.confidence,reference}:null;
     }
     if (type==='gradeComponent') return between(data.score,0,100)&&between(data.weight,.01,100)?{score:data.score,weight:data.weight}:null;
@@ -587,6 +590,7 @@ async function handleWorkspace(request,env,identity,page) {
       }
       if (url.pathname === '/api/workspace/diary' && request.method === 'GET') return await loadDiaryRecords(env.DB,owner);
       if (url.pathname === '/api/workspace/diary-encryption') return await updateDiaryEncryption(request,url,env.DB,owner);
+      if (url.pathname === '/api/workspace/diary-recovery') return await updateDiaryRecovery(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/encrypted-diary') return await putEncryptedDiary(request,url,env.DB,owner);
       if (url.pathname === '/api/workspace/project-status' && request.method === 'PUT') {
         if (request.headers.get('Origin') !== url.origin) return fail('Open the workspace directly and try again.',403);

@@ -3,6 +3,10 @@ const maxDiaryMigrationBytes=1500000;
 const diaryEncoder=new TextEncoder();
 const diaryPacket=value=>typeof value==='string' && value.length<=330000
   && /^v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,}$/.test(value);
+const diaryVerifierPacket=value=>diaryPacket(value) || (typeof value==='string' && value.length<=200 && (()=>{
+  const parts=value.match(/^v2\.(v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,})\.(v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,})$/);
+  return Boolean(parts && diaryPacket(parts[1]) && diaryPacket(parts[2]));
+})());
 const diarySalt=value=>typeof value==='string' && /^[A-Za-z0-9_-]{22}$/.test(value);
 
 async function diaryVersion(entries) {
@@ -26,7 +30,7 @@ async function updateDiaryEncryption(request,url,db,owner) {
   if (request.method!=='PUT') return fail('Method unavailable.',405);
   if (request.headers.get('Origin')!==url.origin) return fail('Open Semester Desk directly and try again.',403);
   const input=await request.json().catch(()=>null);
-  if (!diarySalt(input?.salt) || !diaryPacket(input?.verifier) || input.verifier.length>200
+  if (!diarySalt(input?.salt) || !diaryVerifierPacket(input?.verifier) || input.verifier.length>200
       || !Array.isArray(input.entries) || typeof input.version!=='string') return fail('Invalid diary encryption data.');
   const [rows,settings]=await db.batch(diaryQueries(db,owner));
   if (settings.results.length) return fail('Diary encryption is already enabled. Reopen Diary and unlock it.',409);
@@ -64,6 +68,17 @@ async function updateDiaryEncryption(request,url,db,owner) {
       .bind(encryptedDiaryTitle,after,owner,owner,input.salt,input.verifier)
   ]);
   return created.meta.changes ? json({ok:true}) : fail('Your diary changed. Reopen Diary before enabling encryption.',409);
+}
+
+async function updateDiaryRecovery(request,url,db,owner) {
+  if (request.method!=='PUT') return fail('Method unavailable.',405);
+  if (request.headers.get('Origin')!==url.origin) return fail('Open Semester Desk directly and try again.',403);
+  const input=await request.json().catch(()=>null);
+  if (!diarySalt(input?.salt) || !diaryVerifierPacket(input?.currentVerifier) || !diaryVerifierPacket(input?.verifier) ||
+      !input.verifier.startsWith('v2.')) return fail('Invalid diary recovery data.');
+  const result=await db.prepare('UPDATE diary_encryption SET verifier=? WHERE owner=? AND salt=? AND verifier=?')
+    .bind(input.verifier,owner,input.salt,input.currentVerifier).run();
+  return result.meta.changes ? json({ok:true}) : fail('Diary security changed. Reload Diary and try again.',409);
 }
 
 async function putEncryptedDiary(request,url,db,owner) {

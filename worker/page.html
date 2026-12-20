@@ -104,4 +104,13 @@
 <div class="dialog-actions"><button class="secondary" type="button" id="table-create-cancel">Cancel</button><button class="primary" type="submit">Create table</button></div></form></dialog>
 <dialog id="workspace-tools" aria-labelledby="workspace-tools-title"><div class="section-head"><h2 id="workspace-tools-title"></h2><button id="workspace-tools-close" class="small">Close</button></div>
 <div id="workspace-tools-body"></div><p id="workspace-tools-status" role="status"></p></dialog>
+<dialog id="diary-recovery-dialog" aria-labelledby="diary-recovery-title"><form id="diary-recovery-form">
+<h2 id="diary-recovery-title">Save your diary recovery code</h2>
+<p>Use this code to unlock your diary if you forget its passphrase. Keep it somewhere private and separate from your device. Semester Desk cannot restore it.</p>
+<pre id="diary-recovery-code" class="diary-recovery-code"></pre>
+<div class="dialog-actions"><button type="button" class="secondary" data-copy-diary-recovery>Copy code</button></div>
+<label class="diary-recovery-confirm"><input type="checkbox" name="saved"> I saved this code somewhere safe.</label>
+<p id="diary-recovery-status" role="status" class="hint"></p>
+<div class="dialog-actions"><button class="primary" type="submit" disabled>Continue to diary</button></div>
+</form></dialog>
 <script>

@@ -75,6 +75,12 @@ function inboxItems() {
     syncNotice=null;
     writeTableDisplay('inbox-sync',null);
   }
+  for (const record of dueReminders()) {
+    const date=record.occurrence||record.date;
+    items.push({id:'reminder:'+record.id+':'+date,kind:'deadline',target:record.id,icon:record.type==='assessment'?'University':'Deadlines',
+      title:(record.type==='assessment'?'Upcoming assessment':record.type==='projectTask'?'Project task due':'Deadline approaching')+' · '+record.title,
+      detail:[byId(record.parent)?.title,shortDay(date),record.time].filter(Boolean).join(' · ')});
+  }
   for (const record of records) {
     if (pastAssessmentState(record)!=='grade-needed') continue;
     const context=[byId(record.parent)?.title,shortDay(record.date)].filter(Boolean).join(' · ');
@@ -192,6 +198,7 @@ $('#inbox-dialog').addEventListener('click',event=>{
   $('#inbox-dialog').close();
   if (action==='sync') $('#sync-indicator').click();
   if (action==='grade') openAssessmentGrade(button.dataset.inboxTarget);
+  if (action==='deadline') { const row=byId(button.dataset.inboxTarget); if(row){changeDeskScreen(()=>{view='Calendar';selected=row.occurrence||row.date;month=selected.slice(0,7)});render();} }
   if (action==='sharing') {
     const share=shareData?.incoming?.find(item=>item.share_id===button.dataset.inboxTarget);
     changeDeskScreen(()=>{sharingTab='received';view='Sharing';});

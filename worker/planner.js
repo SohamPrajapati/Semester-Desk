@@ -225,10 +225,11 @@ function documentPicker(entries){
   return entries.length?entries.map(record=>{
     const context=record.grant?'':documentContext(record);
     const isPinned=pinned.has(record.id);
+    const diaryState=key==='diary'?'<span class="diary-entry-open" title="Unlocked on this device" aria-label="Diary entry unlocked">'+deskIcon('DiaryOpen')+'</span>':'';
     return '<div class="document-list-item'+(record.grant?' received-document':'')+'" data-order-item="'+record.id+'" data-order-group="'+(isPinned?'pinned':'normal')+'">'+
       (movable?listMoveHandle(record):'')+
       '<button type="button" class="document-pick" data-select-document="'+record.id+
-      '" aria-pressed="'+String(record.id===active)+'"><strong>'+escape(record.title)+(record.grant?sharedSignature(record):'')+'</strong>'+
+      '" aria-pressed="'+String(record.id===active)+'"><strong>'+diaryState+escape(record.title)+(record.grant?sharedSignature(record):'')+'</strong>'+
       (context?'<small>'+context+'</small>':'')+'</button>'+
       (online?'<button type="button" class="document-pin" data-list-pin aria-pressed="'+isPinned+'" aria-label="Pin '+escape(record.title)+
         '" title="'+(isPinned?'Unpin':'Pin to top')+'">'+deskIcon('pin')+'</button>':
@@ -276,10 +277,15 @@ function documentEditor(record,diary=false,shared=false) {
   const fields=draft?.value || documentFields(record);
   const error=documentErrors.get(id);
   const kind=diary?'entry':'note';
+  const diarySecurity=diary&&!shared?(diaryEncryption&&diaryKey
+    ?(!hasDiaryRecovery()?'<button type="button" class="small diary-editor-lock" data-add-diary-recovery aria-label="Set up diary recovery">'+deskIcon('Diary')+' Recovery</button>':'')+
+      '<button type="button" class="small diary-editor-lock" data-lock-diary aria-label="Lock diary">'+deskIcon('Diary')+' Lock</button>'
+    :!diaryEncryption?'<button type="button" class="small diary-editor-lock" data-encrypt-diary aria-label="Protect diary with a passphrase">'+deskIcon('Diary')+' Protect</button>':''):
+    '';
   return '<form class="note-editor" data-document-form="'+id+'" data-kind="'+record.type+'">'+
     '<div class="note-editor-head"><button type="button" class="desk-link document-back" data-document-list>Back to '+(diary?'entries':'notes')+'</button>'+
       '<label class="note-title"><span class="screen-reader">'+(diary?'Entry':'Note')+' title</span><input name="title" value="'+escape(fields.title)+'" maxlength="180" required></label>'+
-      '<div class="note-head-actions">'+(!shared && !diary?'<button type="button" class="small note-share" data-share-record="'+id+'" aria-label="Share note" title="Share note">'+deskIcon('sharing')+'<span>Share</span></button>':'')+
+      '<div class="note-head-actions">'+(!shared && !diary?'<button type="button" class="small note-share" data-share-record="'+id+'" aria-label="Share note" title="Share note">'+deskIcon('sharing')+'<span>Share</span></button>':'')+diarySecurity+
       '<button type="submit" class="primary note-save"'+(!draft || documentWrites.has(id) || error?.conflict?' disabled':'')+'>Save<span class="screen-reader"> '+kind+'</span></button></div></div>'+
     (shared?sharedSignature(record,true)+'<input type="hidden" name="parent"><input type="hidden" name="project_id">':diary?'<label class="diary-date">Entry date<input name="date" type="date" required value="'+escape(fields.date)+'"></label>':
       '<div class="note-links" role="group" aria-label="Note organization">'+
@@ -504,15 +510,17 @@ function notesView() {
 }
 function diaryView() {
   if (!diaryLoaded) return '<section class="panel"><p class="pending">Loading diary…</p><button class="small" data-retry-diary>Reload diary</button></section>';
-  if (diarySetup || (diaryEncryption && !diaryKey)) return '<section class="panel">'+diaryProtectionPanel()+'</section>';
+  if (!diaryEncryption && !diarySetup && !workspaceOffline?.limited) diarySetup=true;
+  if (diarySetup || (diaryEncryption && !diaryKey)) return '<section class="panel diary-locked-state"><div class="diary-lock-heading">'+deskIcon('Diary')+'<div><h2>'+(diaryEncryption?'Diary locked':'Set up diary lock')+'</h2><p>'+(diaryEncryption?'Your entries are encrypted until you unlock them.':'Choose a passphrase to encrypt all diary entries.')+'</p></div></div>'+diaryProtectionPanel()+'</section>';
   const entries=arrangedList(diaryEntries.filter(entry=>!entry.unreadable),'diary');
+  const activeEntry=selectedDocument(entries);
   const prompt='<div class="diary-prompt"><h3>Reflection prompt</h3><p>'+diaryPrompts[diaryPromptIndex]+'</p>'+
     '<button type="button" class="desk-link" data-diary-prompt>Another prompt</button></div>';
   return '<div class="document-workspace" data-document-detail="'+String(documentDetail && Boolean(entries.length))+'">'+
     '<section class="panel" data-document-list-pane>'+prompt+'<div class="diary-list-head"><h2>Entries</h2>'+diaryProtectionPanel()+'</div>'+
     (entries.length!==diaryEntries.length?'<p class="error">An entry could not be unlocked. Its saved copy is intact.</p>':'')+
     '<div id="diary-results" data-order-scope="diary">'+documentPicker(entries)+'</div></section><section class="panel document-reader" data-document-reader>'+
-    documentEditor(selectedDocument(entries),true)+'</section></div>';
+    documentEditor(activeEntry,true)+'</section></div>';
 }
 async function loadDiary() {
   if (diaryRequest) return diaryRequest;

@@ -31,7 +31,7 @@ async function openWorkspaceTools(mode) {
       '<div class="module-actions"><button class="primary" data-calendar-service="create-calendar">'+(settings.calendarActive?'Replace link':'Create subscription link')+'</button>'+
       (settings.calendarActive?'<button class="secondary" data-calendar-service="revoke-calendar">Revoke link</button>':'')+'</div><div id="calendar-link"></div></section></div>'+
       '<div data-tools-panel="reminders" hidden><section class="tools-section"><div class="tools-heading">'+deskIcon('bell')+
-      '<div><h3>Browser notifications</h3><p>Turn on reminders for this device.</p></div>'+
+      '<div><h3>Browser notifications</h3><p>Enable alerts outside Semester Desk on this device. Upcoming reminders also appear in the bell while you are signed in.</p></div>'+
       '<span class="desk-chip">'+(subscription?'Enabled':'Off on this device')+'</span></div>'+
       (settings.pushKey && 'PushManager' in window?'<div class="module-actions">'+
         (subscription?'<button class="secondary" data-push-action="test-push">Send test</button><button class="secondary" data-push-action="remove-push">Turn off on this device</button>'+

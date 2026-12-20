@@ -1280,6 +1280,15 @@ a.inbox-signup:hover strong{text-decoration:underline}
   .shared-card-heading{gap:7px}
   .shared-launch .card-icon,.shared-card-heading .card-icon,.shared-byline .card-icon{width:27px;height:27px}
 }
+
+.study-repeat{display:grid;gap:8px;border:1px solid var(--line);border-radius:13px;padding:12px;background:var(--canvas)}
+.study-repeat legend{font-weight:650}.study-repeat-toggle,.study-days label{display:flex;align-items:center;gap:7px}.study-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.study-days label{justify-content:center;flex-direction:column;padding:7px 2px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-size:.77rem}.study-days input,.study-repeat-toggle input{width:17px;height:17px;margin:0;accent-color:var(--green)}
+.calendar-panel{touch-action:pan-y}.profile-photo-field label:has(input[name=removeAvatar]){display:flex;align-items:center;gap:9px;min-height:40px;padding:8px 10px;margin-top:8px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}.profile-photo-field input[name=removeAvatar]{width:17px;height:17px;flex:none;margin:0}
+.semester-compare .compare-term{transition:background .16s ease,border-color .16s ease,transform .16s ease;border:1px solid transparent;border-radius:11px;padding:10px 12px}.semester-compare .compare-term:hover{background:var(--highlight);border-color:var(--line);transform:translateY(-1px)}.semester-compare .compare-term:active{transform:translateY(0)}
+.diary-lock-heading{display:flex;align-items:center;gap:12px;padding:12px 0 16px}.diary-lock-heading>svg{width:24px;height:24px;color:var(--green)}.diary-lock-heading h2,.diary-lock-heading p{margin:0}.diary-lock-heading p{color:var(--muted);font-size:.875rem}
+.diary-security-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}.diary-recovery-ready{color:var(--green);background:var(--highlight)}#diary-recovery-dialog{width:min(440px,calc(100vw - 28px))}.diary-recovery-code{overflow-wrap:anywhere;white-space:pre-wrap;text-align:center;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--canvas);font:650 1.05rem/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.045em;color:var(--ink)}.diary-recovery-confirm{display:flex;align-items:center;gap:9px;margin:12px 0}.diary-recovery-confirm input{flex:none;width:17px;height:17px}
+.diary-entry-open{display:inline-flex;vertical-align:-3px;margin-right:6px;color:var(--green)}.diary-entry-open svg{display:block;width:15px;height:15px}
+@media(min-width:687px){.note-editor-head .diary-editor-lock{display:none}}
 :root[data-theme=aurora-light] {
   color-scheme:light;
   --ink:#242043;--muted:#594d72;--soft:var(--muted);
@@ -1931,7 +1940,7 @@ body[data-view=Analytics] main>.top{display:none}
 .demo-banner span {color:var(--muted)}
 .demo-banner button {min-height:32px}
 [data-demo] :is([data-share-record],[data-share-table],[data-workspace-tools],[data-inbox-settings],
-  [data-encrypt-diary],[data-lock-diary],[data-sharing-tab="compose"],[data-sharing-tab="sent"],
+  [data-sharing-tab="compose"],[data-sharing-tab="sent"],
   [data-copy-share],[data-table-create]) {display:none!important}
 @media(max-width:520px){
  .demo-banner{flex-wrap:nowrap;gap:6px;padding-block:6px}
@@ -2035,6 +2044,15 @@ body[data-view=Analytics] main>.top{display:none}
 <div class="dialog-actions"><button class="secondary" type="button" id="table-create-cancel">Cancel</button><button class="primary" type="submit">Create table</button></div></form></dialog>
 <dialog id="workspace-tools" aria-labelledby="workspace-tools-title"><div class="section-head"><h2 id="workspace-tools-title"></h2><button id="workspace-tools-close" class="small">Close</button></div>
 <div id="workspace-tools-body"></div><p id="workspace-tools-status" role="status"></p></dialog>
+<dialog id="diary-recovery-dialog" aria-labelledby="diary-recovery-title"><form id="diary-recovery-form">
+<h2 id="diary-recovery-title">Save your diary recovery code</h2>
+<p>Use this code to unlock your diary if you forget its passphrase. Keep it somewhere private and separate from your device. Semester Desk cannot restore it.</p>
+<pre id="diary-recovery-code" class="diary-recovery-code"></pre>
+<div class="dialog-actions"><button type="button" class="secondary" data-copy-diary-recovery>Copy code</button></div>
+<label class="diary-recovery-confirm"><input type="checkbox" name="saved"> I saved this code somewhere safe.</label>
+<p id="diary-recovery-status" role="status" class="hint"></p>
+<div class="dialog-actions"><button class="primary" type="submit" disabled>Continue to diary</button></div>
+</form></dialog>
 <script>
 const richTags = new Set(['p','div','br','h2','h3','strong','b','em','i','u','ol','ul','li','span','font']);
 const richColors = ['#192a24','#22533f','#9a351f','#244d92','#803c83'];
@@ -2587,10 +2605,11 @@ function documentPicker(entries){
   return entries.length?entries.map(record=>{
     const context=record.grant?'':documentContext(record);
     const isPinned=pinned.has(record.id);
+    const diaryState=key==='diary'?'<span class="diary-entry-open" title="Unlocked on this device" aria-label="Diary entry unlocked">'+deskIcon('DiaryOpen')+'</span>':'';
     return '<div class="document-list-item'+(record.grant?' received-document':'')+'" data-order-item="'+record.id+'" data-order-group="'+(isPinned?'pinned':'normal')+'">'+
       (movable?listMoveHandle(record):'')+
       '<button type="button" class="document-pick" data-select-document="'+record.id+
-      '" aria-pressed="'+String(record.id===active)+'"><strong>'+escape(record.title)+(record.grant?sharedSignature(record):'')+'</strong>'+
+      '" aria-pressed="'+String(record.id===active)+'"><strong>'+diaryState+escape(record.title)+(record.grant?sharedSignature(record):'')+'</strong>'+
       (context?'<small>'+context+'</small>':'')+'</button>'+
       (online?'<button type="button" class="document-pin" data-list-pin aria-pressed="'+isPinned+'" aria-label="Pin '+escape(record.title)+
         '" title="'+(isPinned?'Unpin':'Pin to top')+'">'+deskIcon('pin')+'</button>':
@@ -2638,10 +2657,15 @@ function documentEditor(record,diary=false,shared=false) {
   const fields=draft?.value || documentFields(record);
   const error=documentErrors.get(id);
   const kind=diary?'entry':'note';
+  const diarySecurity=diary&&!shared?(diaryEncryption&&diaryKey
+    ?(!hasDiaryRecovery()?'<button type="button" class="small diary-editor-lock" data-add-diary-recovery aria-label="Set up diary recovery">'+deskIcon('Diary')+' Recovery</button>':'')+
+      '<button type="button" class="small diary-editor-lock" data-lock-diary aria-label="Lock diary">'+deskIcon('Diary')+' Lock</button>'
+    :!diaryEncryption?'<button type="button" class="small diary-editor-lock" data-encrypt-diary aria-label="Protect diary with a passphrase">'+deskIcon('Diary')+' Protect</button>':''):
+    '';
   return '<form class="note-editor" data-document-form="'+id+'" data-kind="'+record.type+'">'+
     '<div class="note-editor-head"><button type="button" class="desk-link document-back" data-document-list>Back to '+(diary?'entries':'notes')+'</button>'+
       '<label class="note-title"><span class="screen-reader">'+(diary?'Entry':'Note')+' title</span><input name="title" value="'+escape(fields.title)+'" maxlength="180" required></label>'+
-      '<div class="note-head-actions">'+(!shared && !diary?'<button type="button" class="small note-share" data-share-record="'+id+'" aria-label="Share note" title="Share note">'+deskIcon('sharing')+'<span>Share</span></button>':'')+
+      '<div class="note-head-actions">'+(!shared && !diary?'<button type="button" class="small note-share" data-share-record="'+id+'" aria-label="Share note" title="Share note">'+deskIcon('sharing')+'<span>Share</span></button>':'')+diarySecurity+
       '<button type="submit" class="primary note-save"'+(!draft || documentWrites.has(id) || error?.conflict?' disabled':'')+'>Save<span class="screen-reader"> '+kind+'</span></button></div></div>'+
     (shared?sharedSignature(record,true)+'<input type="hidden" name="parent"><input type="hidden" name="project_id">':diary?'<label class="diary-date">Entry date<input name="date" type="date" required value="'+escape(fields.date)+'"></label>':
       '<div class="note-links" role="group" aria-label="Note organization">'+
@@ -2866,15 +2890,17 @@ function notesView() {
 }
 function diaryView() {
   if (!diaryLoaded) return '<section class="panel"><p class="pending">Loading diary…</p><button class="small" data-retry-diary>Reload diary</button></section>';
-  if (diarySetup || (diaryEncryption && !diaryKey)) return '<section class="panel">'+diaryProtectionPanel()+'</section>';
+  if (!diaryEncryption && !diarySetup && !workspaceOffline?.limited) diarySetup=true;
+  if (diarySetup || (diaryEncryption && !diaryKey)) return '<section class="panel diary-locked-state"><div class="diary-lock-heading">'+deskIcon('Diary')+'<div><h2>'+(diaryEncryption?'Diary locked':'Set up diary lock')+'</h2><p>'+(diaryEncryption?'Your entries are encrypted until you unlock them.':'Choose a passphrase to encrypt all diary entries.')+'</p></div></div>'+diaryProtectionPanel()+'</section>';
   const entries=arrangedList(diaryEntries.filter(entry=>!entry.unreadable),'diary');
+  const activeEntry=selectedDocument(entries);
   const prompt='<div class="diary-prompt"><h3>Reflection prompt</h3><p>'+diaryPrompts[diaryPromptIndex]+'</p>'+
     '<button type="button" class="desk-link" data-diary-prompt>Another prompt</button></div>';
   return '<div class="document-workspace" data-document-detail="'+String(documentDetail && Boolean(entries.length))+'">'+
     '<section class="panel" data-document-list-pane>'+prompt+'<div class="diary-list-head"><h2>Entries</h2>'+diaryProtectionPanel()+'</div>'+
     (entries.length!==diaryEntries.length?'<p class="error">An entry could not be unlocked. Its saved copy is intact.</p>':'')+
     '<div id="diary-results" data-order-scope="diary">'+documentPicker(entries)+'</div></section><section class="panel document-reader" data-document-reader>'+
-    documentEditor(selectedDocument(entries),true)+'</section></div>';
+    documentEditor(activeEntry,true)+'</section></div>';
 }
 async function loadDiary() {
   if (diaryRequest) return diaryRequest;
@@ -3674,6 +3700,7 @@ let diaryKey=null;
 let diaryEncryption=null;
 let plainDiaryVersion=null;
 let diarySetup=false;
+const diaryRecoveryContext='semester-desk-diary-recovery';
 
 function diaryEncode(bytes) {
   let binary='';
@@ -3689,7 +3716,18 @@ async function deriveDiaryKey(passphrase,salt) {
   const material=await crypto.subtle.importKey('raw',diaryTextEncoder.encode(passphrase),'PBKDF2',false,['deriveKey']);
   return await crypto.subtle.deriveKey({
     name:'PBKDF2',hash:'SHA-256',salt:diaryDecode(salt),iterations:600000
-  },material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  },material,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+}
+function diaryVerifierParts(value) {
+  const match=typeof value==='string'&&value.match(/^v2\.(v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,})\.(v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,})$/);
+  return match?{primary:match[1],wrapped:match[2]}:{primary:value,wrapped:null};
+}
+function hasDiaryRecovery(settings=diaryEncryption) {return Boolean(settings?.verifier?.startsWith('v2.'));}
+async function wrapDiaryKeyForRecovery(key,recoveryCode,salt,primaryVerifier) {
+  const recoveryKey=await deriveDiaryKey(recoveryCode,salt);
+  const raw=await crypto.subtle.exportKey('raw',key);
+  const wrapped=await encryptDiaryText(recoveryKey,diaryEncode(new Uint8Array(raw)),diaryRecoveryContext);
+  return 'v2.'+primaryVerifier+'.'+wrapped;
 }
 async function encryptDiaryText(key,text,context) {
   const iv=crypto.getRandomValues(new Uint8Array(12));
@@ -3728,19 +3766,19 @@ function clearDiaryKey() {
 function diaryProtectionPanel() {
   if (!diaryLoaded) return '';
   if (diaryEncryption && diaryKey) {
-    return '<button type="button" class="diary-security" data-lock-diary aria-label="Lock diary" title="Diary unlocked">'+deskIcon('Diary')+'<span>Lock diary</span></button>';
+    return '<div class="diary-security-actions">'+(hasDiaryRecovery()?'<span class="desk-chip diary-recovery-ready">Recovery code set</span>':'<button type="button" class="desk-link" data-add-diary-recovery>Set up recovery</button>')+
+      '<button type="button" class="diary-security" data-lock-diary aria-label="Lock diary" title="Diary unlocked">'+deskIcon('Diary')+'<span>Lock diary</span></button></div>';
   }
   if (!diaryEncryption && !diarySetup) {
     return '<button type="button" class="diary-security" data-encrypt-diary aria-label="Protect diary with a passphrase">'+deskIcon('Diary')+'<span>Protect diary</span></button>';
   }
   const enable=!diaryEncryption;
-  return '<form id="diary-protection-form" class="diary-protection"><h2>'+(enable?'Encrypt your diary':'Unlock diary')+'</h2>'
-    +(enable?'<p>Encrypts titles and text, including existing entries. Entry dates remain visible. Save your passphrase somewhere safe because it cannot be recovered.</p>':'<p>Enter your diary passphrase to read or edit entries on this device.</p>')
-    +'<label>Passphrase<input type="password" name="phrase" required maxlength="256" '+(enable?'minlength="12" autocomplete="new-password"':'autocomplete="current-password"')+'></label>'
+  return '<form id="diary-protection-form" class="diary-protection"><h2>'+(enable?'Set up diary lock':'Unlock diary')+'</h2>'
+    +(enable?'<p>Encrypts titles and text, including existing entries. Entry dates remain visible. You will create a separate recovery code next.</p>':'<p>Enter your passphrase or recovery code to read or edit entries on this device.</p>')
+    +'<label>'+(enable?'Passphrase':'Passphrase or recovery code')+'<input type="password" name="phrase" required maxlength="256" '+(enable?'minlength="12" autocomplete="new-password"':'autocomplete="current-password"')+'></label>'
     +(enable?'<label>Repeat passphrase<input type="password" name="confirm" required minlength="12" maxlength="256" autocomplete="new-password"></label>'
       +'<label class="diary-confirm"><input type="checkbox" name="understand" required> I saved my passphrase and want to encrypt my existing entries.</label>':'')
-    +'<div class="module-actions"><button class="primary">'+(enable?'Encrypt diary':'Unlock diary')+'</button>'
-    +(enable?'<button type="button" class="secondary" data-cancel-diary-encryption>Cancel</button>':'')+'</div><p id="diary-protection-error" role="alert" class="error"></p></form>';
+    +'<div class="module-actions"><button class="primary">'+(enable?'Protect diary':'Unlock diary')+'</button></div><p id="diary-protection-error" role="alert" class="error"></p></form>';
 }
 async function saveDiaryForm(payload) {
   if (!diaryEncryption) return await api('/record',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
@@ -3769,6 +3807,50 @@ async function lockDiary() {
   render();
   $('#diary-protection-form input')?.focus();
 }
+function showDiaryRecoveryCode(code) {
+  const dialog=$('#diary-recovery-dialog');
+  $('#diary-recovery-code').textContent=code;
+  $('#diary-recovery-status').textContent='';
+  const checkbox=dialog.querySelector('[name=saved]');
+  checkbox.checked=false;
+  dialog.querySelector('[type=submit]').disabled=true;
+  dialog.showModal();
+}
+const diaryRecoveryDialog=document.getElementById('diary-recovery-dialog');
+diaryRecoveryDialog.addEventListener('cancel',event=>event.preventDefault());
+diaryRecoveryDialog.addEventListener('click',event=>{if(event.target===diaryRecoveryDialog)event.preventDefault();});
+window.addEventListener('beforeunload',event=>{if(diaryRecoveryDialog.open){event.preventDefault();event.returnValue='';}});
+diaryRecoveryDialog.querySelector('[name=saved]').addEventListener('change',event=>{
+  diaryRecoveryDialog.querySelector('[type=submit]').disabled=!event.target.checked;
+});
+diaryRecoveryDialog.addEventListener('click',async event=>{
+  if(!event.target.closest('[data-copy-diary-recovery]'))return;
+  const button=event.target.closest('[data-copy-diary-recovery]');
+  try {await navigator.clipboard.writeText($('#diary-recovery-code').textContent);$('#diary-recovery-status').textContent='Recovery code copied.';button.textContent='Copied';}
+  catch {$('#diary-recovery-status').textContent='Copy is unavailable here. Select and copy the code above.';}
+});
+diaryRecoveryDialog.addEventListener('submit',event=>{
+  if(event.target.id!=='diary-recovery-form')return;
+  event.preventDefault();
+  $('#diary-recovery-dialog').close();
+  showSaveToast('Diary recovery code saved.');
+});
+async function setDiaryRecovery() {
+  if(!diaryEncryption || !diaryKey || hasDiaryRecovery())return;
+  if(!await finishDiaryEdits() || view!=='Diary')return;
+  const code=diaryEncode(crypto.getRandomValues(new Uint8Array(24)));
+  const verifier=await wrapDiaryKeyForRecovery(diaryKey,code,diaryEncryption.salt,diaryVerifierParts(diaryEncryption.verifier).primary);
+  await api('/diary-recovery',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    salt:diaryEncryption.salt,currentVerifier:diaryEncryption.verifier,verifier
+  })});
+  diaryEncryption={...diaryEncryption,verifier};
+  render();
+  showDiaryRecoveryCode(code);
+}
+document.addEventListener('click',event=>{
+  if(!event.target.closest('[data-add-diary-recovery]'))return;
+  setDiaryRecovery().catch(error=>{notice.textContent=error.message;});
+});
 document.addEventListener('submit',async event=>{
   if (event.target.id!=='diary-protection-form') return;
   event.preventDefault();
@@ -3792,20 +3874,41 @@ document.addEventListener('submit',async event=>{
     if (view!=='Diary' || !form.isConnected) return;
     if (enable) {
       const version=plainDiaryVersion;
-      const verifier=await encryptDiaryText(key,diaryVerifier,diaryVerifier);
+      const primaryVerifier=await encryptDiaryText(key,diaryVerifier,diaryVerifier);
+      const recoveryCode=diaryEncode(crypto.getRandomValues(new Uint8Array(24)));
+      const verifier=await wrapDiaryKeyForRecovery(key,recoveryCode,salt,primaryVerifier);
       const entries=await Promise.all(diaryEntries.map(async entry=>({id:entry.id,cipher:await encryptDiaryEntry(key,entry)})));
       if (view!=='Diary' || !form.isConnected || !diarySetup) return;
       await api('/diary-encryption',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({salt,verifier,version,entries})});
+      if (view!=='Diary') return;
+      diaryKey=key;
+      diaryEncryption={salt,verifier};
+      diarySetup=false;
+      await loadDiary();
+      showDiaryRecoveryCode(recoveryCode);
+      return;
     } else {
-      if (await decryptDiaryText(key,settings.verifier,diaryVerifier)!==diaryVerifier) throw Error('Incorrect diary passphrase.');
+      const parts=diaryVerifierParts(settings.verifier);
+      try {
+        if (await decryptDiaryText(key,parts.primary,diaryVerifier)!==diaryVerifier) throw Error('Incorrect passphrase or recovery code.');
+      } catch(primaryError) {
+        if (!parts.wrapped) throw Error('Incorrect passphrase or recovery code.');
+        try {
+          const recoveryKey=key;
+          const raw=await decryptDiaryText(recoveryKey,parts.wrapped,diaryRecoveryContext);
+          const recovered=await crypto.subtle.importKey('raw',diaryDecode(raw),{name:'AES-GCM'},true,['encrypt','decrypt']);
+          if (await decryptDiaryText(recovered,parts.primary,diaryVerifier)!==diaryVerifier) throw Error('Incorrect passphrase or recovery code.');
+          diaryKey=recovered;
+        } catch {throw Error('Incorrect passphrase or recovery code.');}
+      }
     }
     if (view!=='Diary') return;
-    if (form.isConnected) diaryKey=key;
+    if (form.isConnected && !diaryKey) diaryKey=key;
     diarySetup=false;
     await loadDiary();
   } catch (error) {
     const message=$('#diary-protection-error');
-    if (message) message.textContent=error.name==='OperationError'?'Incorrect diary passphrase.':error.message;
+    if (message) message.textContent=error.name==='OperationError'?'Incorrect passphrase or recovery code.':error.message;
   } finally {
     button.disabled=false;
   }
@@ -3844,7 +3947,7 @@ async function openWorkspaceTools(mode) {
       '<div class="module-actions"><button class="primary" data-calendar-service="create-calendar">'+(settings.calendarActive?'Replace link':'Create subscription link')+'</button>'+
       (settings.calendarActive?'<button class="secondary" data-calendar-service="revoke-calendar">Revoke link</button>':'')+'</div><div id="calendar-link"></div></section></div>'+
       '<div data-tools-panel="reminders" hidden><section class="tools-section"><div class="tools-heading">'+deskIcon('bell')+
-      '<div><h3>Browser notifications</h3><p>Turn on reminders for this device.</p></div>'+
+      '<div><h3>Browser notifications</h3><p>Enable alerts outside Semester Desk on this device. Upcoming reminders also appear in the bell while you are signed in.</p></div>'+
       '<span class="desk-chip">'+(subscription?'Enabled':'Off on this device')+'</span></div>'+
       (settings.pushKey && 'PushManager' in window?'<div class="module-actions">'+
         (subscription?'<button class="secondary" data-push-action="test-push">Send test</button><button class="secondary" data-push-action="remove-push">Turn off on this device</button>'+
@@ -4130,7 +4233,8 @@ function focusAction(id){
 function weeklyWorkload(date){
   const start=habitMonday(date),end=shift(start,6);
   const due=records.filter(r=>estimatedTypes.includes(r.type)&&r.date>=start&&r.date<=end&&liveDeadlineStatus(r)!=='Done');
-  const planned=records.filter(r=>r.type==='study'&&r.date>=start&&r.date<=end).reduce((sum,r)=>sum+(dataFor(r).duration||0),0);
+  const planned=Array.from({length:7},(_,offset)=>shift(start,offset)).flatMap(day=>itemsOn(day))
+    .filter(record=>record.type==='study').reduce((sum,record)=>sum+(dataFor(record).duration||0),0);
   const estimated=due.reduce((sum,r)=>sum+(liveEstimate(r)??0),0);
   const missing=due.filter(r=>liveEstimate(r)===null).length;
   const difference=estimated-planned;
@@ -4396,9 +4500,10 @@ function extraFields(record){
     (accountEmail?'<div class="profile-email"><small>Email address</small><strong>'+escape(accountEmail)+
       '</strong><a href="/account">Change email</a></div>':'');
   const reference=(type,title,choices)=>select('reference',title,data.reference || '',optionsFor(records.filter(item=>choices.includes(item.type)),'No linked '+type));
-  if(record.type==='study') return linkedModuleFields(record)+reference('item','Project or deadline',['project','assignment','assessment','projectTask'])+field('date','Date',record.date||selected,'date',true)+
+  if(record.type==='study') return linkedModuleFields(record)+select('reference','Related deadline',data.reference || '',optionsFor(records.filter(item=>['assignment','assessment','projectTask'].includes(item.type)&&(!record.parent||item.parent===record.parent)),'No linked deadline'))+field('date','First study date',record.date||selected,'date',true)+
     field('time','Start time (Berlin)',record.time||'15:00','time',true)+numberField('duration','Planned minutes',data.duration??45,5,720,1,true)+
-    numberField('actual','Minutes studied (optional)',data.actual??'',0,1440)+'<p class="hint">Log time after studying to update Study analytics.</p>';
+    '<fieldset class="study-repeat"><legend>Repeat this block</legend><label class="study-repeat-toggle"><input type="checkbox" name="repeatStudy"'+(data.days?.length?' checked':'')+'> Weekly on selected days</label><div class="study-days">'+weekdays.map(([day,name])=>'<label><input type="checkbox" name="studyDay" value="'+day+'"'+(data.days?.includes(Number(day))?' checked':'')+'>'+name.slice(0,3)+'</label>').join('')+'</div>'+field('until','Repeat until (optional)',data.until||'','date')+'</fieldset>'+
+    numberField('actual','Minutes studied (optional)',data.actual??'',0,1440)+'<p class="hint">The block appears on Calendar and Today. Log minutes after studying to update Analytics.</p>';
   if(record.type==='revision') return linkedModuleFields(record)+reference('note','Linked note',['note'])+field('date','Next review',record.date||today,'date',true)+
     select('confidence','Confidence',data.confidence||'Low',['Low','Medium','High'].map(item=>[item,item]));
   if(record.type==='gradeComponent') return numberField('score','Score earned (%)',data.score??'',0,100,.01,true)+
@@ -4419,7 +4524,7 @@ function extraPayload(payload,form){
   const number=value=>value==='' || value==null ? null : Number(value);
   const type=payload.type;
   if(type==='profile') return JSON.stringify({first:payload.first,last:payload.last,avatar:payload.avatar});
-  if(type==='study') return JSON.stringify({duration:Number(payload.duration),actual:number(payload.actual),reference:payload.reference || null});
+  if(type==='study') { const days=payload.repeatStudy==='on'?form.querySelectorAll('[name=studyDay]:checked'):[]; const selectedDays=Array.from(days,input=>Number(input.value)); if(payload.repeatStudy==='on'&&!selectedDays.length)throw Error('Choose at least one weekday.'); if(payload.repeatStudy==='on'&&payload.until&&payload.until<payload.date)throw Error('Choose a repeat end date on or after the first study date.'); return JSON.stringify({duration:Number(payload.duration),actual:number(payload.actual),reference:payload.reference||null,...(selectedDays.length?{days:selectedDays}:{}),...(payload.until?{until:payload.until}:{})}); }
   if(type==='revision') return JSON.stringify({confidence:payload.confidence,reference:payload.reference || null});
   if(type==='gradeComponent') return JSON.stringify({score:Number(payload.score),weight:Number(payload.weight)});
   if(type==='assessment') {
@@ -4454,6 +4559,7 @@ function extraPayload(payload,form){
  */
 const deskIcons={"Today":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M12 2v2"}],["path",{"d":"M12 20v2"}],["path",{"d":"m4.93 4.93 1.41 1.41"}],["path",{"d":"m17.66 17.66 1.41 1.41"}],["path",{"d":"M2 12h2"}],["path",{"d":"M20 12h2"}],["path",{"d":"m6.34 17.66-1.41 1.41"}],["path",{"d":"m19.07 4.93-1.41 1.41"}]]],"Plan":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M8 2v4"}],["path",{"d":"M16 2v4"}],["rect",{"width":"18","height":"18","x":"3","y":"4","rx":"2"}],["path",{"d":"M3 10h18"}],["path",{"d":"M8 14h.01"}],["path",{"d":"M12 14h.01"}],["path",{"d":"M16 14h.01"}],["path",{"d":"M8 18h.01"}],["path",{"d":"M12 18h.01"}],["path",{"d":"M16 18h.01"}]]],"University":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"}],["path",{"d":"M22 10v6"}],["path",{"d":"M6 12.5V16a6 3 0 0 0 12 0v-3.5"}]]],"Projects":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"}]]],"Library":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M12 7v14"}],["path",{"d":"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"}]]],"Calendar":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M8 2v4"}],["path",{"d":"M16 2v4"}],["rect",{"width":"18","height":"18","x":"3","y":"4","rx":"2"}],["path",{"d":"M3 10h18"}]]],"Timetable":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["rect",{"width":"7","height":"7","x":"3","y":"3","rx":"1"}],["rect",{"width":"7","height":"7","x":"14","y":"3","rx":"1"}],["rect",{"width":"7","height":"7","x":"14","y":"14","rx":"1"}],["rect",{"width":"7","height":"7","x":"3","y":"14","rx":"1"}]]],"Deadlines":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"m3 17 2 2 4-4"}],["path",{"d":"m3 7 2 2 4-4"}],["path",{"d":"M13 6h8"}],["path",{"d":"M13 12h8"}],["path",{"d":"M13 18h8"}]]],"Habits":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"m17 2 4 4-4 4"}],["path",{"d":"M3 11v-1a4 4 0 0 1 4-4h14"}],["path",{"d":"m7 22-4-4 4-4"}],["path",{"d":"M21 13v1a4 4 0 0 1-4 4H3"}]]],"Revision":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"}],["path",{"d":"M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"}],["path",{"d":"M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"}],["path",{"d":"M17.599 6.5a3 3 0 0 0 .399-1.375"}],["path",{"d":"M6.003 5.125A3 3 0 0 0 6.401 6.5"}],["path",{"d":"M3.477 10.896a4 4 0 0 1 .585-.396"}],["path",{"d":"M19.938 10.5a4 4 0 0 1 .585.396"}],["path",{"d":"M6 18a4 4 0 0 1-1.967-.516"}],["path",{"d":"M19.967 17.484A4 4 0 0 1 18 18"}]]],"Notes":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{"d":"M2 6h4"}],["path",{"d":"M2 10h4"}],["path",{"d":"M2 14h4"}],["path",{"d":"M2 18h4"}],["path",{"d":"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]]],"Tables":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"}]]],"Diary":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"12","cy":"16","r":"1"}],["rect",{"x":"3","y":"10","width":"18","height":"12","rx":"2"}],["path",{"d":"M7 10V7a5 5 0 0 1 10 0v3"}]]],"add":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]]],"account":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"12","cy":"8","r":"5"}],["path",{"d":"M20 21a8 8 0 0 0-16 0"}]]],"clock":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"12","cy":"12","r":"10"}],["polyline",{"points":"12 6 12 12 16.5 12"}]]],"check":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"m9 12 2 2 4-4"}]]],"chevron":["svg",{"xmlns":"http://www.w3.org/2000/svg","width":24,"height":24,"viewBox":"0 0 24 24","fill":"none","stroke":"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"},[["path",{"d":"m9 18 6-6-6-6"}]]]};
 function deskIcon(name){
+  if(name==='DiaryOpen') return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 9.6-1.6"/></svg>';
   if (name==='brand') return '<svg viewBox="0 0 64 64" width="20" height="20" fill="currentColor" aria-hidden="true">'+
     '<path d="M11 11h32a8 8 0 0 1 8 8v5H29L18 35h-7z"/><path d="M53 53H21a8 8 0 0 1-8-8v-5h22l11-11h7z" opacity=".72"/></svg>';
 
@@ -5376,6 +5482,13 @@ function studentOpen(kind,title){
   if (!studentDialog().open) studentDialog().showModal();
   return studentState;
 }
+function manageAcademicBreaks(){
+  const state=studentOpen('breaks','Academic breaks');
+  const breaks=dataFor(byId(workspaceAppearanceId)).breaks || [];
+  studentPanel().innerHTML='<p class="hint">Recurring classes are hidden from Calendar and Today during these dates. Your class schedule stays saved.</p>'+
+    breaks.map((item,index)=>'<div class="row"><div class="row-info"><strong>'+escape(item.title)+'</strong><small>'+escape(item.start)+' – '+escape(item.end)+'</small></div><button class="small danger" data-remove-break="'+index+'">Remove</button></div>').join('')+
+    '<form id="academic-break-form"><label>Name<input name="title" value="Christmas holidays" maxlength="80" required></label><div class="student-pair"><label>From<input type="date" name="start" value="2026-12-22" required></label><label>Through<input type="date" name="end" value="2027-01-04" required></label></div><button class="primary">Save break</button></form>';
+}
 function showInstall(){
   studentOpen('install','Install Semester Desk');
   const standalone=matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -5767,6 +5880,8 @@ function selectedSemester(choice) {
   return (active || previous || choices[0])?.term.id || '';
 }
 function classesOn(date) {
+  const breaks=dataFor(byId(workspaceAppearanceId)).breaks || [];
+  if (breaks.some(item=>date>=item.start&&date<=item.end)) return [];
   return records.filter(record=>{
     if (record.type!=='class' || Number(record.weekday)!==utc(date).getUTCDay()) return false;
     const period=semesterPeriod(byId(byId(record.parent)?.parent)?.title);
@@ -5873,6 +5988,10 @@ function itemsOn(date,source=records) {
   return source.filter(record => {
     if (['habit','revision'].includes(record.type) || !record.date || record.date > date) return false;
     if (record.date === date) return true;
+    if(record.type==='study') {
+      const settings=dataFor(record);
+      if(settings.days?.length) return (!settings.until || date<=settings.until) && settings.days.includes(utc(date).getUTCDay());
+    }
     if (record.repeat === 'daily') return true;
     return record.repeat === 'weekly' && utc(date).getUTCDay() === utc(record.date).getUTCDay();
   }).map(record => ({...record, occurrence:date})).sort((a,b) => (a.time || '').localeCompare(b.time || ''));
@@ -5884,7 +6003,7 @@ function entry(record,compact=false) {
   const date = record.occurrence || record.date || '';
   const planned = projectItem(record);
   const done = planned ? record.format==='done' : completions.has(occurrenceKey(record.id,date));
-  const check = ['assessment','study'].includes(record.type) ? '' : '<input type="checkbox" class="check" data-check="' + record.id + '" data-date="' + date + '"' + (planned ? ' data-planned="true"' : '') + ' aria-label="Complete ' + escape(record.title) + '"' + (done ? ' checked' : '') + '>';
+  const check = ['assessment','study','class'].includes(record.type) ? '' : '<input type="checkbox" class="check" data-check="' + record.id + '" data-date="' + date + '"' + (planned ? ' data-planned="true"' : '') + ' aria-label="Complete ' + escape(record.title) + '"' + (done ? ' checked' : '') + '>';
   const related=record.type==='study' ? [byId(dataFor(record).reference)?.title,planMinutes(dataFor(record).duration||0).trim()] : [];
   if (record.type==='assessment' && openModuleId===record.parent) related.push(assessmentCaption(record));
   const details = [byId(record.parent)?.title,label[record.type],!compact&&date&&dayLabel(date),
@@ -5938,8 +6057,8 @@ function todayView() {
   const dated=calendarItems(today);
   const due=dated.filter(record=>['task','assignment','projectTask'].includes(record.type));
   const personalTasks=records.filter(record=>record.type==='task').concat(sharedRecords('task'));
-  if(showAllTasks) return '<section class="panel"><div class="section-head"><h2>Personal tasks</h2>'+
-    '<button class="small" data-all-tasks="back">Back to Today</button></div>'+
+  if(showAllTasks) return '<section class="panel"><div class="section-head"><h2>Personal tasks</h2><div class="module-actions"><button class="small primary" data-new="task">+ Add personal task</button>'+
+    '<button class="small" data-all-tasks="back">Back to Today</button></div></div>'+
     (personalTasks.length ? personalTasks.map(record=>{
       if(record.grant) return receivedRow(record);
       const scheduled=itemsOn(today).find(item=>item.id===record.id);
@@ -6056,7 +6175,7 @@ function calendarView() {
     move('Previous',-1)+'<h2>'+escape(title)+'</h2>'+move('Next',1)+'</div>'+
     '<div class="calendar-display" role="group" aria-label="Calendar view">'+toggles+'</div>'+
     '<button class="small calendar-add" data-new="study">Add study block</button></div>'+grid+
-    '<div class="calendar-utils"><button class="desk-link" data-calendar-today>Today</button>'+
+    '<div class="calendar-utils"><button class="desk-link" data-calendar-today>Today</button><button class="desk-link" data-calendar-breaks>Academic breaks</button>'+
     '<details><summary>Calendar tools</summary><div class="calendar-file-actions"><button class="small" data-student="schedule">Check schedule</button><button class="small" data-export-month>Export month (.ics)</button>'+
     '<button class="small" data-workspace-tools="calendar">Subscriptions &amp; notifications</button></div>'+alarmChoice+'</details></div></section>'+dayPanel+'</div>'+
     (inWeek && !workspaceOffline?.limited?weeklyWorkload(selected):'');
@@ -6085,6 +6204,7 @@ function universityView() {
   const boards=(items)=>'<div class="module-grid">'+items.map(subject=>{
       if (subject.grant) return receivedModuleCard(subject);
       const exams=records.filter(record=>record.type==='assessment'&&record.parent===subject.id);
+      const completedTests=exams.filter(record=>record.date<today).length;
       const classes=[...new Set(records.filter(record=>record.type==='class'&&record.parent===subject.id).map(record=>record.format))];
       const work=assignments.filter(record=>record.parent===subject.id);
       const finished=work.filter(record=>liveDeadlineStatus(record)==='Done').length;
@@ -6097,7 +6217,7 @@ function universityView() {
         '<div class="module-card-tags"><span class="desk-chip">'+escape(subject.format)+'</span>'+(settings.code?'<span class="desk-chip">'+escape(settings.code)+'</span>':'')+
         (settings.credits?'<span class="desk-chip">'+escape(settings.credits)+(settings.scale==='india'?' credits':' ECTS')+'</span>':'')+'</div></div>'+
         '<h2>'+escape(subject.title)+'</h2><p class="hint">'+escape(classes.join(' · ') || 'No classes yet')+'</p>'+
-        '<div class="module-card-info"><span>'+deskIcon('Calendar')+exams.length+(exams.length===1?' assessment':' assessments')+'</span>'+
+        '<div class="module-card-info"><span>'+deskIcon('Calendar')+exams.length+(exams.length===1?' assessment':' assessments')+(subject.format==='MCA'?' · '+completedTests+'/'+exams.length+' completed':'')+'</span>'+
         (passOnly(subject.format)?'<span class="'+(failed?'module-failed':'')+'">'+deskIcon(passed?'check':'University')+(passed?'Passed':failed?'Failed':'Pass / fail')+'</span>':gradeText || failed?'<span class="'+(failed?'module-failed':'')+'">'+deskIcon('check')+
           (gradeText?'Grade '+escape(gradeText)+(failed?' · ':''):'')+(failed?'Failed':'')+'</span>':'')+'</div>'+
         (work.length?'<div class="module-progress"><small>'+finished+' of '+work.length+' assignments done</small>'+
@@ -6139,7 +6259,8 @@ function moduleDetails(id,itemId) {
   $('#module-details-close').textContent='Back to '+view;
   const children=records.filter(record=>record.parent===id);
   const byDate=(a,b)=>(a.date || '').localeCompare(b.date || '');
-  const schedule=children.filter(record=>['assignment','class'].includes(record.type)).sort(byDate);
+  const assignments=children.filter(record=>record.type==='assignment').sort(byDate);
+  const lessons=children.filter(record=>record.type==='class').sort((a,b)=>a.weekday-b.weekday||a.time.localeCompare(b.time));
   const assessments=children.filter(record=>record.type==='assessment').sort(byDate);
   const legacy=children.filter(record=>record.type==='gradeComponent');
   const links=children.filter(record=>['project','note'].includes(record.type));
@@ -6154,9 +6275,10 @@ function moduleDetails(id,itemId) {
     (assessments.length?assessments.map(record=>entry(record)).join(''):(passOnly(subject.format)?'<p class="empty">Add assessment dates here. Set the result once for the module.</p>':'<p class="empty">Add an assessment to record its date and result.</p>'))+
     (legacy.length && !passOnly(subject.format)?'<details class="legacy-scores"><summary>Earlier score entries ('+legacy.length+')</summary>'+
       legacy.map(record=>row(record,dataFor(record).score+'% earned · '+dataFor(record).weight+'% module weight')).join('')+'</details>':'')+
-    '</section><section class="module-dialog-section"><div class="section-head"><h2>'+deskIcon('Timetable')+' Assignments and classes</h2><div class="module-actions">'+
-    add('assignment','Add assignment')+add('class','Add class')+'</div></div>'+
-    '<button type="button" class="desk-link simulate-link" data-weekly="'+id+'">'+deskIcon('Calendar')+' Schedule weekly assignments</button>'+schedule.map(record=>entry(record)).join('')+'</section>'+
+    '</section><section class="module-dialog-section"><div class="section-head"><h2>'+deskIcon('Timetable')+' Assignments</h2><div class="module-actions">'+
+    add('assignment','Add assignment')+'</div></div>'+assignments.map(record=>entry(record)).join('')+
+    (assignments.length?'':'<p class="empty">No assignments yet.</p>')+'<button type="button" class="desk-link simulate-link" data-weekly="'+id+'">'+deskIcon('Calendar')+' Schedule weekly assignments</button></section>'+
+    '<section class="module-dialog-section"><div class="section-head"><h2>'+deskIcon('Timetable')+' Classes</h2>'+add('class','Add class')+'</div>'+(lessons.length?lessons.map(record=>entry(record)).join(''):'<p class="empty">No classes scheduled.</p>')+'</section>'+
     '<section class="module-dialog-section"><div class="section-head"><h2>'+(passOnly(subject.format)?'Result':'Grading')+' &amp; recurring deadlines</h2>'+
     '<button type="button" class="small" data-module-settings="'+id+'">Open settings</button></div>'+
     (subject.weekday?'<p class="hint">'+escape(weekLabel(subject.weekday)+' · '+subject.time)+'</p>':'<p class="hint">No weekly default set.</p>')+'</section>'+
@@ -6832,6 +6954,20 @@ document.addEventListener('click',event=>{
   }
   if ('retry' in data) load();
 });
+let calendarTouchStart;
+document.addEventListener('pointerdown',event=>{
+  if(event.pointerType!=='touch'||!event.target.closest('.calendar-panel')||event.target.closest('input,select,textarea,a,.calendar-arrow,.calendar-display,.calendar-add')){calendarTouchStart=null;return;}
+  calendarTouchStart={x:event.clientX,y:event.clientY};
+},{passive:true});
+document.addEventListener('pointerup',event=>{
+  if(!calendarTouchStart||event.pointerType!=='touch')return;
+  const dx=event.clientX-calendarTouchStart.x,dy=event.clientY-calendarTouchStart.y;calendarTouchStart=null;
+  if(Math.abs(dx)<64||Math.abs(dy)>58)return;
+  event.preventDefault();const step=dx<0?1:-1;
+  if(filters.calendarLayout==='week') selected=shift(selected,7*step);
+  else {const first=utc(month+'-01');first.setUTCMonth(first.getUTCMonth()+step);month=first.toISOString().slice(0,7);selected=month+'-01';}
+  month=selected.slice(0,7);render();
+},{passive:false});
 deadlineDialog().querySelector('form').addEventListener('submit',event=>{
   event.preventDefault();
   const data=new FormData(event.target);
@@ -7079,6 +7215,12 @@ editor.addEventListener('change',event=>{
     const custom=event.target.value==='custom';
     $('#habit-days').hidden=$('#habit-days').disabled=!custom;
     $('#habit-goal').hidden=event.target.value!=='flexible';
+    return;
+  }
+  if(formRecord?.type==='study' && event.target.name==='parent') {
+    const reference=editor.querySelector('[name=reference]');
+    const rows=records.filter(row=>['assignment','assessment','projectTask'].includes(row.type)&&(!event.target.value||row.parent===event.target.value));
+    reference.innerHTML='<option value="">No linked deadline</option>'+optionsFor(rows,'').slice(1).map(([id,title])=>'<option value="'+escape(id)+'">'+escape(title)+'</option>').join('');
     return;
   }
   if (formRecord?.type==='module' && event.target.name==='format') {
@@ -8048,6 +8190,12 @@ function inboxItems() {
     syncNotice=null;
     writeTableDisplay('inbox-sync',null);
   }
+  for (const record of dueReminders()) {
+    const date=record.occurrence||record.date;
+    items.push({id:'reminder:'+record.id+':'+date,kind:'deadline',target:record.id,icon:record.type==='assessment'?'University':'Deadlines',
+      title:(record.type==='assessment'?'Upcoming assessment':record.type==='projectTask'?'Project task due':'Deadline approaching')+' · '+record.title,
+      detail:[byId(record.parent)?.title,shortDay(date),record.time].filter(Boolean).join(' · ')});
+  }
   for (const record of records) {
     if (pastAssessmentState(record)!=='grade-needed') continue;
     const context=[byId(record.parent)?.title,shortDay(record.date)].filter(Boolean).join(' · ');
@@ -8165,6 +8313,7 @@ $('#inbox-dialog').addEventListener('click',event=>{
   $('#inbox-dialog').close();
   if (action==='sync') $('#sync-indicator').click();
   if (action==='grade') openAssessmentGrade(button.dataset.inboxTarget);
+  if (action==='deadline') { const row=byId(button.dataset.inboxTarget); if(row){changeDeskScreen(()=>{view='Calendar';selected=row.occurrence||row.date;month=selected.slice(0,7)});render();} }
   if (action==='sharing') {
     const share=shareData?.incoming?.find(item=>item.share_id===button.dataset.inboxTarget);
     changeDeskScreen(()=>{sharingTab='received';view='Sharing';});
@@ -8928,6 +9077,7 @@ document.addEventListener('input',e=>{
   if (e.target.closest('#weekly-form') && e.target.name!=='dates') previewWeekly();
 });
 document.addEventListener('submit',async e=>{
+  if(e.target.id==='academic-break-form'){e.preventDefault();const data=new FormData(e.target);if(data.get('end')<data.get('start'))return studentProblem(new Error('Choose an end date on or after the start date.'));const breaks=[...(dataFor(byId(workspaceAppearanceId)).breaks||[])];breaks.push({title:data.get('title').trim(),start:data.get('start'),end:data.get('end')});try{await saveAppearance(currentTheme(),{breaks});studentDialog().close();render();showSaveToast('Academic break saved.')}catch(error){studentProblem(error)}return;}
   if (!['weekly-form','goal-form'].includes(e.target.id)) return;
   e.preventDefault();
   const state=studentState,submit=e.target.querySelector('button');
@@ -8956,6 +9106,8 @@ document.addEventListener('click',async e=>{
   const d=button.dataset;
   if ('textStyle' in d) button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded')!=='true'));
   if ('degreeTarget' in d) return editDegreeGoal();
+  if ('calendarBreaks' in d) return manageAcademicBreaks();
+  if ('removeBreak' in d) { const breaks=[...(dataFor(byId(workspaceAppearanceId)).breaks||[])]; breaks.splice(Number(d.removeBreak),1); saveAppearance(currentTheme(),{breaks}).then(()=>{manageAcademicBreaks();showSaveToast('Break removed.')}).catch(studentProblem); return; }
   if (d.planCourse) {edit({type:'study',parent:d.planCourse,date:today});return;}
   if (d.weekly) return weeklyAssignments(d.weekly);
   if ('layoutToday' in d) return customizeToday();
@@ -9465,7 +9617,8 @@ function readDemoRoute(path,id) {
     case '/account-signups':
       return {signups:demoSignups};
     case '/diary':
-      return {entries:demoData.records.filter(record=>record.type==='diary'),encryption:null};
+      return {entries:demoData.records.filter(record=>record.type==='diary'),encryption:demoData.diaryEncryption || null,
+        version:demoData.diaryEncryption?null:'demo-diary-snapshot'};
     case '/custom-data':
       return demoData.table;
     case '/note-versions':return {versions:demoData.versions?.[id] || []};
@@ -9484,6 +9637,29 @@ function updateDemoRoute(method,path,query,input) {
     if (!validShortcutPreferences(input)) throw Error('Check your shortcut choices.');
     demoData.shortcuts={...input,revision:crypto.randomUUID()};
     return {shortcuts:demoData.shortcuts};
+  }
+  if (path==='/diary-encryption' && method==='PUT') {
+    for (const encrypted of input.entries || []) {
+      const entry=demoData.records.find(row=>row.type==='diary'&&row.id===encrypted.id);
+      if (!entry || typeof encrypted.cipher!=='string') throw Error('A diary entry changed. Reopen Diary and try again.');
+      entry.title='Encrypted diary entry';entry.body=encrypted.cipher;
+    }
+    demoData.diaryEncryption={salt:input.salt,verifier:input.verifier};
+    return {ok:true};
+  }
+  if (path==='/diary-recovery' && method==='PUT') {
+    if (!demoData.diaryEncryption || demoData.diaryEncryption.salt!==input.salt || demoData.diaryEncryption.verifier!==input.currentVerifier)
+      throw Error('Diary security changed. Reload Diary and try again.');
+    demoData.diaryEncryption.verifier=input.verifier;
+    return {ok:true};
+  }
+  if (path==='/encrypted-diary' && method==='PUT') {
+    const entry=demoData.records.find(row=>row.type==='diary'&&row.id===input.id);
+    if (entry && entry.body!==input.previousCipher) throw Error('This diary entry changed elsewhere.');
+    if (!entry && input.editing) throw Error('This diary entry is unavailable.');
+    if (entry) {entry.date=input.date;entry.body=input.cipher;entry.title='Encrypted diary entry';}
+    else demoData.records.push({id:input.id,type:'diary',title:'Encrypted diary entry',date:input.date,repeat:'none',body:input.cipher});
+    return {ok:true};
   }
   if (path==='/comments') {
     const comments=(demoData.comments??={})[id]??=[];

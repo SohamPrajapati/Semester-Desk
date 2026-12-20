@@ -56,6 +56,13 @@ function studentOpen(kind,title){
   if (!studentDialog().open) studentDialog().showModal();
   return studentState;
 }
+function manageAcademicBreaks(){
+  const state=studentOpen('breaks','Academic breaks');
+  const breaks=dataFor(byId(workspaceAppearanceId)).breaks || [];
+  studentPanel().innerHTML='<p class="hint">Recurring classes are hidden from Calendar and Today during these dates. Your class schedule stays saved.</p>'+
+    breaks.map((item,index)=>'<div class="row"><div class="row-info"><strong>'+escape(item.title)+'</strong><small>'+escape(item.start)+' – '+escape(item.end)+'</small></div><button class="small danger" data-remove-break="'+index+'">Remove</button></div>').join('')+
+    '<form id="academic-break-form"><label>Name<input name="title" value="Christmas holidays" maxlength="80" required></label><div class="student-pair"><label>From<input type="date" name="start" value="2026-12-22" required></label><label>Through<input type="date" name="end" value="2027-01-04" required></label></div><button class="primary">Save break</button></form>';
+}
 function showInstall(){
   studentOpen('install','Install Semester Desk');
   const standalone=matchMedia('(display-mode: standalone)').matches || navigator.standalone;

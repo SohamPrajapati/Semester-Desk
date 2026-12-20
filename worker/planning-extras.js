@@ -41,7 +41,8 @@ function focusAction(id){
 function weeklyWorkload(date){
   const start=habitMonday(date),end=shift(start,6);
   const due=records.filter(r=>estimatedTypes.includes(r.type)&&r.date>=start&&r.date<=end&&liveDeadlineStatus(r)!=='Done');
-  const planned=records.filter(r=>r.type==='study'&&r.date>=start&&r.date<=end).reduce((sum,r)=>sum+(dataFor(r).duration||0),0);
+  const planned=Array.from({length:7},(_,offset)=>shift(start,offset)).flatMap(day=>itemsOn(day))
+    .filter(record=>record.type==='study').reduce((sum,record)=>sum+(dataFor(record).duration||0),0);
   const estimated=due.reduce((sum,r)=>sum+(liveEstimate(r)??0),0);
   const missing=due.filter(r=>liveEstimate(r)===null).length;
   const difference=estimated-planned;
@@ -307,9 +308,10 @@ function extraFields(record){
     (accountEmail?'<div class="profile-email"><small>Email address</small><strong>'+escape(accountEmail)+
       '</strong><a href="/account">Change email</a></div>':'');
   const reference=(type,title,choices)=>select('reference',title,data.reference || '',optionsFor(records.filter(item=>choices.includes(item.type)),'No linked '+type));
-  if(record.type==='study') return linkedModuleFields(record)+reference('item','Project or deadline',['project','assignment','assessment','projectTask'])+field('date','Date',record.date||selected,'date',true)+
+  if(record.type==='study') return linkedModuleFields(record)+select('reference','Related deadline',data.reference || '',optionsFor(records.filter(item=>['assignment','assessment','projectTask'].includes(item.type)&&(!record.parent||item.parent===record.parent)),'No linked deadline'))+field('date','First study date',record.date||selected,'date',true)+
     field('time','Start time (Berlin)',record.time||'15:00','time',true)+numberField('duration','Planned minutes',data.duration??45,5,720,1,true)+
-    numberField('actual','Minutes studied (optional)',data.actual??'',0,1440)+'<p class="hint">Log time after studying to update Study analytics.</p>';
+    '<fieldset class="study-repeat"><legend>Repeat this block</legend><label class="study-repeat-toggle"><input type="checkbox" name="repeatStudy"'+(data.days?.length?' checked':'')+'> Weekly on selected days</label><div class="study-days">'+weekdays.map(([day,name])=>'<label><input type="checkbox" name="studyDay" value="'+day+'"'+(data.days?.includes(Number(day))?' checked':'')+'>'+name.slice(0,3)+'</label>').join('')+'</div>'+field('until','Repeat until (optional)',data.until||'','date')+'</fieldset>'+
+    numberField('actual','Minutes studied (optional)',data.actual??'',0,1440)+'<p class="hint">The block appears on Calendar and Today. Log minutes after studying to update Analytics.</p>';
   if(record.type==='revision') return linkedModuleFields(record)+reference('note','Linked note',['note'])+field('date','Next review',record.date||today,'date',true)+
     select('confidence','Confidence',data.confidence||'Low',['Low','Medium','High'].map(item=>[item,item]));
   if(record.type==='gradeComponent') return numberField('score','Score earned (%)',data.score??'',0,100,.01,true)+
@@ -330,7 +332,7 @@ function extraPayload(payload,form){
   const number=value=>value==='' || value==null ? null : Number(value);
   const type=payload.type;
   if(type==='profile') return JSON.stringify({first:payload.first,last:payload.last,avatar:payload.avatar});
-  if(type==='study') return JSON.stringify({duration:Number(payload.duration),actual:number(payload.actual),reference:payload.reference || null});
+  if(type==='study') { const days=payload.repeatStudy==='on'?form.querySelectorAll('[name=studyDay]:checked'):[]; const selectedDays=Array.from(days,input=>Number(input.value)); if(payload.repeatStudy==='on'&&!selectedDays.length)throw Error('Choose at least one weekday.'); if(payload.repeatStudy==='on'&&payload.until&&payload.until<payload.date)throw Error('Choose a repeat end date on or after the first study date.'); return JSON.stringify({duration:Number(payload.duration),actual:number(payload.actual),reference:payload.reference||null,...(selectedDays.length?{days:selectedDays}:{}),...(payload.until?{until:payload.until}:{})}); }
   if(type==='revision') return JSON.stringify({confidence:payload.confidence,reference:payload.reference || null});
   if(type==='gradeComponent') return JSON.stringify({score:Number(payload.score),weight:Number(payload.weight)});
   if(type==='assessment') {

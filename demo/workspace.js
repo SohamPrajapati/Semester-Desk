@@ -175,7 +175,8 @@ function readDemoRoute(path,id) {
     case '/account-signups':
       return {signups:demoSignups};
     case '/diary':
-      return {entries:demoData.records.filter(record=>record.type==='diary'),encryption:null};
+      return {entries:demoData.records.filter(record=>record.type==='diary'),encryption:demoData.diaryEncryption || null,
+        version:demoData.diaryEncryption?null:'demo-diary-snapshot'};
     case '/custom-data':
       return demoData.table;
     case '/note-versions':return {versions:demoData.versions?.[id] || []};
@@ -194,6 +195,29 @@ function updateDemoRoute(method,path,query,input) {
     if (!validShortcutPreferences(input)) throw Error('Check your shortcut choices.');
     demoData.shortcuts={...input,revision:crypto.randomUUID()};
     return {shortcuts:demoData.shortcuts};
+  }
+  if (path==='/diary-encryption' && method==='PUT') {
+    for (const encrypted of input.entries || []) {
+      const entry=demoData.records.find(row=>row.type==='diary'&&row.id===encrypted.id);
+      if (!entry || typeof encrypted.cipher!=='string') throw Error('A diary entry changed. Reopen Diary and try again.');
+      entry.title='Encrypted diary entry';entry.body=encrypted.cipher;
+    }
+    demoData.diaryEncryption={salt:input.salt,verifier:input.verifier};
+    return {ok:true};
+  }
+  if (path==='/diary-recovery' && method==='PUT') {
+    if (!demoData.diaryEncryption || demoData.diaryEncryption.salt!==input.salt || demoData.diaryEncryption.verifier!==input.currentVerifier)
+      throw Error('Diary security changed. Reload Diary and try again.');
+    demoData.diaryEncryption.verifier=input.verifier;
+    return {ok:true};
+  }
+  if (path==='/encrypted-diary' && method==='PUT') {
+    const entry=demoData.records.find(row=>row.type==='diary'&&row.id===input.id);
+    if (entry && entry.body!==input.previousCipher) throw Error('This diary entry changed elsewhere.');
+    if (!entry && input.editing) throw Error('This diary entry is unavailable.');
+    if (entry) {entry.date=input.date;entry.body=input.cipher;entry.title='Encrypted diary entry';}
+    else demoData.records.push({id:input.id,type:'diary',title:'Encrypted diary entry',date:input.date,repeat:'none',body:input.cipher});
+    return {ok:true};
   }
   if (path==='/comments') {
     const comments=(demoData.comments??={})[id]??=[];
